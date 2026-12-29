@@ -26,13 +26,18 @@ class Found:
 class Straw:
 	extends RefCounted
 	var cuts: Array[Found] = []
-	## The second cut's effect, when it falls, and whether the scythe has been drawn back for it.
+	## The second cut's effect, when it falls, and whether the scythe has been drawn back for it; and
+	## as it comes down, on which spot of the floor, and how tall it stands there.
 	var second: AbilityEffect
 	var falls: float = 0.0
 	var swung: bool = false
+	var on: Vector2 = Vector2.ZERO
+	var tall: float = 0.0
 	## The blade takes more light, and some of it goes to the Reaper.
 	var more: bool = false
 	var heals: bool = false
+	## When the fight was over.
+	var over: float = INF
 
 
 ## The second cut as it has come down: on whom, and how tall it stands there.
@@ -40,6 +45,13 @@ class Fall:
 	extends RefCounted
 	var those: Reached
 	var tall: float = 0.0
+
+
+## The allies the light is passed to, and the box of each one's weapon on its sheet.
+class Passed:
+	extends RefCounted
+	var ids := PackedInt32Array()
+	var weapons: Array[Rect2] = []
 
 
 const ID: StringName = &"last_straw"
@@ -71,9 +83,10 @@ const MOTE_RISES: float = 0.13
 const MOTE_AFTER: float = 0.03
 const MOTE_BOWS: float = 9.0
 ## The blade once it is full: the pixels that the light over it stands off, and how long after the
-## second cut it goes out.
+## second cut it goes out; and how long the light takes to run out of it once the fight is over.
 const FULL_OFF: float = 1.0
 const GOES_OUT: float = 0.1
+const RUNS_OUT: float = 0.2
 ## The light once round it, off its middle line, and the seconds that takes.
 const ROUND_OFF: float = 3.0
 const ROUND: float = 0.3
@@ -146,7 +159,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
 	if effect.does == AbilityEffect.Does.STATUS:
 		if effect.status == AbilityEffect.Status.MIGHTY:
-			drawer.keep(drawer.begin(&"passed", event, JUMPS + RUNS_UP), those_reached())
+			_pass_round(event)
 		else:
 			drawer.keep(drawer.begin(&"cold", event, effect.seconds), those_reached())
 	elif augment == PICK:
@@ -155,10 +168,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		_come_down(event)
 
 
+## What has been cut closes, and what light is on its way gets there; no second cut comes.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look == &"straw":
-		act.life = minf(act.life, act.age + CUT_GONE)
-	else:
+		(drawer.shape_of(act) as Straw).over = act.age
+	elif act.look == &"cold":
 		act.life = minf(act.life, act.age + HELD_LEANS_IN)
 
 
@@ -186,7 +200,7 @@ func draw(act: ClassDrawer.Act) -> void:
 		&"fall":
 			_draw_fall(act, drawer.shape_of(act) as Fall)
 		&"passed":
-			_draw_passed(act, drawer.shape_of(act) as Reached)
+			_draw_passed(act, drawer.shape_of(act) as Passed)
 		&"cold":
 			for id: int in (drawer.shape_of(act) as Reached).ids:
 				if has_status(id, AbilityEffect.Status.STUNNED):
@@ -233,7 +247,8 @@ func _draw_lights(act: ClassDrawer.Act) -> void:
 
 
 func _draw_straw(act: ClassDrawer.Act, straw: Straw) -> void:
-	var sprite: CharacterSprite = drawer.figures.of(act)
+	var goes_on: bool = straw.over == INF
+	var sprite: CharacterSprite = _drawn_on(act, not goes_on)
 	for found: Found in straw.cuts:
 		if drawer.standing(found.id):
 			found.at = drawer.middle_of(found.id)
@@ -245,12 +260,16 @@ func _draw_straw(act: ClassDrawer.Act, straw: Straw) -> void:
 				_draw_returning(sprite, found, act.facing, since - LEAVES)
 	if sprite == null:
 		return
-	draw_smear(sprite, _swung, act.age)
+	if goes_on:
+		draw_smear(sprite, _swung, act.age)
 	if straw.heals:
 		_draw_thread(sprite, act.age)
 	if straw.falls > 0.0:
 		_draw_full_blade(sprite, straw, act.age)
-		_draw_second_swing(sprite, act, straw)
+		if goes_on:
+			var smear: ReaperSmear = _swung_more if straw.more else _swung_pale
+			draw_smear(sprite, smear, act.age - straw.falls, true)
+		_draw_coming_down(act, straw)
 
 
 ## The line from the blade of [param sprite] to the thin cut on [param at], [param since] seconds
@@ -336,19 +355,22 @@ func _draw_thread(sprite: CharacterSprite, age: float) -> void:
 
 
 ## The blade of [param sprite], [param age] seconds after the use: lit still as the light comes
-## back, full of it from then on, and out soon after the second cut.
+## back, full of it from then on, and out soon after the second cut. As the fight is over it runs
+## out of the blade, from the tip to the haft.
 func _draw_full_blade(sprite: CharacterSprite, straw: Straw, age: float) -> void:
-	if age >= straw.falls + GOES_OUT:
+	var left: float = 1.0 - clampf((age - straw.over) / RUNS_OUT, 0.0, 1.0)
+	var out: float = straw.falls + GOES_OUT
+	if left <= 0.0 or (age >= out and straw.over >= out):
 		return
 	var home: float = LEAVES + RETURNS + MOTE_RISES * 0.5
 	if age < home:
-		draw_blade(sprite, tone().colour)
+		draw_blade(sprite, tone().colour, left)
 		return
-	var full: float = clampf((age - home) / GOES_OUT, 0.0, 1.0)
+	var full: float = minf((age - home) / GOES_OUT, left)
 	_draw_beside_blade(sprite, FULL_OFF, tone().hot, full)
 	if straw.more:
 		_draw_beside_blade(sprite, FULL_OFF * 2.0, tone().colour, full)
-	draw_blade(sprite, Color.WHITE)
+	draw_blade(sprite, Color.WHITE, left)
 	if not straw.more or age >= home + ROUND:
 		return
 	for i: int in ROUND_TAIL:
@@ -381,17 +403,28 @@ static func _beside_blade(share: float, off: float) -> Vector2:
 # --- The second cut -----------------------------------------------------------------
 
 
-## The second swing, and its cut on its way down to whoever is the nearest now, until it lands.
-func _draw_second_swing(sprite: CharacterSprite, act: ClassDrawer.Act, straw: Straw) -> void:
-	var since: float = act.age - straw.falls
-	draw_smear(sprite, _swung_more if straw.more else _swung_pale, since, true)
+## The second cut on its way down to whoever is the nearest now, until it lands. As the fight is
+## over it comes no further, and closes.
+func _draw_coming_down(act: ClassDrawer.Act, straw: Straw) -> void:
+	var since: float = minf(act.age, straw.over) - straw.falls
 	if since <= -FALLS_FROM or drawer.find(&"fall", act.source) != null:
 		return
-	var id: int = would_find(act, straw.second)
-	if id >= 0:
-		var at := Vector2(drawer.middle_of(id).x, drawer.floor_row())
-		var open: float = minf(1.0 + since / FALLS_FROM, 1.0)
-		_draw_pale_cut(at, act.facing, _tall_on(id, straw.more), Vector2(0.0, open))
+	if straw.over == INF:
+		var id: int = would_find(act, straw.second)
+		if id < 0:
+			return
+		straw.on = Vector2(drawer.middle_of(id).x, drawer.floor_row())
+		straw.tall = _tall_on(id, straw.more)
+	var closed: float = _closed_by(act.age - straw.over)
+	var part := Vector2(closed * closed, minf(1.0 + since / FALLS_FROM, 1.0))
+	if straw.tall > 0.0:
+		_draw_pale_cut(straw.on, act.facing, straw.tall, part)
+
+
+## The share of its time to close that the second cut has had, [param since] seconds after it began
+## to.
+static func _closed_by(since: float) -> float:
+	return clampf(since / (FALL_GONE - FALL_STANDS), 0.0, 1.0)
 
 
 ## The second cut lands: sparks fly from the floor.
@@ -410,7 +443,7 @@ func _come_down(event: SimEvent) -> void:
 
 func _draw_fall(act: ClassDrawer.Act, fall: Fall) -> void:
 	var at := Vector2(struck_at(fall.those, 0).x, drawer.floor_row())
-	var closed: float = clampf((act.age - FALL_STANDS) / (FALL_GONE - FALL_STANDS), 0.0, 1.0)
+	var closed: float = _closed_by(act.age - FALL_STANDS)
 	if closed < 1.0:
 		_draw_pale_cut(at, act.facing, fall.tall, Vector2(closed * closed, 1.0))
 	DrawerEffects.floor_wave(drawer, at.x, act.age, WAVE, fall.tall * WAVE_WIDE, tone())
@@ -424,10 +457,7 @@ func _tall_on(id: int, more: bool) -> float:
 	if sprite != null:
 		tall = maxf(tall, SpriteBounds.body_rect(sprite).size.y + OVER_IT)
 	tall += TALL if more else 0.0
-	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
-	if room == null:
-		return tall
-	return minf(tall, drawer.floor_row() - room.rect.position.y * World.TILE - UNDER_ROOF)
+	return minf(tall, drawer.floor_row() - _room().position.y - UNDER_ROOF)
 
 
 ## The second cut down to the floor at [param at], [param tall] rows of it, of which those are seen
@@ -462,21 +492,32 @@ func _draw_run(x: int, y: int, way: int, long: int, colour: Color) -> void:
 # --- What it does to the others -------------------------------------------------------
 
 
+## The light is passed to all that [param event] reached.
+func _pass_round(event: SimEvent) -> void:
+	var passed := Passed.new()
+	for id: int in those_reached().ids:
+		var ally: CharacterSprite = drawer.world().character(id)
+		if ally != null and id != event.source_id:
+			passed.ids.append(id)
+			passed.weapons.append(box_of(ally, SCYTHE))
+	drawer.keep(drawer.begin(&"passed", event, JUMPS + RUNS_UP), passed)
+
+
 ## The light jumps from the blade to the weapon of each ally, and runs along it. The Reaper's own
 ## has it.
-func _draw_passed(act: ClassDrawer.Act, those: Reached) -> void:
+func _draw_passed(act: ClassDrawer.Act, passed: Passed) -> void:
 	var reaper: CharacterSprite = drawer.world().character(act.source)
 	if reaper == null:
 		return
 	var from: Vector2 = on_blade(reaper, 0.7)
-	for id: int in those.ids:
-		var ally: CharacterSprite = drawer.world().character(id)
-		if ally == null or ally.is_dead() or ally == reaper:
+	for i: int in passed.ids.size():
+		if not drawer.standing(passed.ids[i]):
 			continue
+		var ally: CharacterSprite = drawer.world().character(passed.ids[i])
 		if act.age >= JUMPS:
-			_draw_on_weapon(ally, (act.age - JUMPS) / RUNS_UP)
+			_draw_on_weapon(ally, passed.weapons[i], (act.age - JUMPS) / RUNS_UP)
 			continue
-		var to: Vector2 = _on_weapon(ally, 0.0)
+		var to: Vector2 = _on_weapon(ally, passed.weapons[i], 0.0)
 		for tail: int in JUMP_TAIL:
 			var share: float = act.age / JUMPS - tail * 0.07
 			if share > 0.0:
@@ -485,22 +526,20 @@ func _draw_passed(act: ClassDrawer.Act, those: Reached) -> void:
 				drawer.px(at, Color.WHITE if tail < 2 else tone().hot)
 
 
-## The light [param share] of its way along the weapon of [param sprite], from its lower end to its
-## upper one.
-func _draw_on_weapon(sprite: CharacterSprite, share: float) -> void:
+## The light [param share] of its way along the weapon of [param sprite], which is [param box] of
+## its sheet, from its lower end to its upper one.
+func _draw_on_weapon(sprite: CharacterSprite, box: Rect2, share: float) -> void:
 	if share <= 0.0 or share >= 1.0:
 		return
 	var far: float = share * (1.0 + RUN_LONG)
-	var from: Vector2 = _on_weapon(sprite, clampf(far - RUN_LONG, 0.0, 1.0))
-	var to: Vector2 = _on_weapon(sprite, clampf(far, 0.0, 1.0))
+	var from: Vector2 = _on_weapon(sprite, box, clampf(far - RUN_LONG, 0.0, 1.0))
+	var to: Vector2 = _on_weapon(sprite, box, clampf(far, 0.0, 1.0))
 	drawer.line(from + Vector2.RIGHT, to + Vector2.RIGHT, tone().hot)
 	drawer.line(from, to, Color.WHITE)
 
 
 ## The place on the weapon of [param sprite], as it is held now, that is [param share] of the way up
-## through its middle.
-func _on_weapon(sprite: CharacterSprite, share: float) -> Vector2:
-	var drawn := sprite.get_node(SCYTHE) as Sprite2D
-	var box := Rect2(SpriteBounds.opaque(drawn.texture as AtlasTexture))
+## through the middle of its [param box].
+func _on_weapon(sprite: CharacterSprite, box: Rect2, share: float) -> Vector2:
 	var row: float = lerpf(box.end.y - 1.0, box.position.y, share)
 	return on_figure(sprite, SCYTHE, Vector2(box.get_center().x, row))

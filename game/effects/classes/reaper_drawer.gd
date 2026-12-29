@@ -47,22 +47,42 @@ func lost(id: int) -> void:
 	(_looks[ReaperHarvestMoon.ID] as ReaperHarvestMoon).broken_off(id)
 
 
+## Nor when it is another ability that begins. When whoever a wind-up was for falls, the next begins
+## with nothing told between: what the first has up ends here, once the next has had it to go on
+## from.
+func _started(event: SimEvent, ability: AbilityDef) -> void:
+	if event.ability_id != ReaperHarvestMoon.ID:
+		(_looks[ReaperHarvestMoon.ID] as ReaperHarvestMoon).broken_off(event.source_id)
+	var given_up: Array = _winding.get(event.source_id, [])
+	_winding.erase(event.source_id)
+	super(event, ability)
+	for act: Act in given_up:
+		_acts.erase(act)
+
+
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
-		_learn_their_eyes()
+		_look_them_over()
 	elif event.kind in HEARD and _world.may_animate(event):
 		for ability_id: StringName in _looks:
 			(_looks[ability_id] as ReaperLook).heard(event)
 
 
-func _learn_their_eyes() -> void:
+## What the looks go by on the sheets of the others is read before anybody strikes: where the
+## enemies have their eyes, how large their bodies are, and how large the heroes' weapons.
+func _look_them_over() -> void:
 	var battle: Battle = _world.simulation.expedition.battle
 	if battle == null:
 		return
-	for monster: Combatant in battle.monsters:
-		var sprite: CharacterSprite = _world.character(monster.id)
-		if sprite != null:
+	for fighter: Combatant in battle.fighters():
+		var sprite: CharacterSprite = _world.character(fighter.id)
+		if sprite == null:
+			continue
+		if battle.heroes.has(fighter):
+			ReaperLook.box_of(sprite, ReaperLook.SCYTHE)
+		else:
+			ReaperLook.box_of(sprite, ReaperSowAndReap.BODY)
 			eyes.learn(sprite)
 
 

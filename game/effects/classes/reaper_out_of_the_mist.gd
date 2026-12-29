@@ -16,8 +16,9 @@ extends ReaperLook
 ## What one use has going on. Times are game seconds after it.
 class Mist:
 	extends RefCounted
-	## How long it wound up.
+	## How long it wound up, and how much of that had been done as it began.
 	var wound: float = 0.0
+	var began: float = 0.0
 	## When it cuts, and when its Reaper is there again.
 	var cuts := PackedFloat32Array()
 	var back: float = 0.0
@@ -26,8 +27,10 @@ class Mist:
 	## Its cuts run along the floor; they reach further, and a spark comes before each.
 	var low: bool = false
 	var keen: bool = false
-	## The columns the enemies stood between last, and how tall the tallest was.
+	## The columns the enemies stood between last, those it lies between, which come after them, and
+	## how tall the tallest was.
 	var row: Vector2 = Vector2.ZERO
+	var lies: Vector2 = Vector2.ZERO
 	var tall: float = 0.0
 	## The enemies that turn this way and that, and until when.
 	var lost := PackedInt32Array()
@@ -35,8 +38,17 @@ class Mist:
 	## How many cuts have landed, and the one it swung for last.
 	var made: int = 0
 	var swung: int = -1
+	## The cut its Reaper came for last, and where its feet are as it makes that.
+	var comes: int = -1
+	var stands: Vector2 = Vector2.ZERO
 	## When it began to go, its Reaper let go of: it lies where it is and thins.
 	var goes: float = INF
+
+	## It lies where [param before] lay.
+	func follow(before: Mist) -> void:
+		row = before.row
+		lies = before.lies
+		tall = before.tall
 
 
 ## The cuts that stay: for each enemy, where each begins and ends, from its middle.
@@ -71,6 +83,8 @@ const ROLLS: float = 0.3
 const APART: float = 0.18
 const ROLLS_FROM: float = 0.04
 const ROLLS_BACK: float = 0.36
+## How many pixels a second it draws in or out, as those at an end of the row fall or walk.
+const DRAWS_IN: float = 240.0
 ## Seconds it takes to thin away.
 const THINS: float = 0.3
 ## The share of the wind-up from which the figure comes apart. As it is back it comes together over
@@ -139,10 +153,16 @@ func dress() -> void:
 	_old = tone().colour.darkened(OLD)
 
 
+## When whoever it was for fell and it is begun again, the figure goes on from where it is.
 func started(event: SimEvent, ability: AbilityDef) -> void:
+	var before: ClassDrawer.Act = drawer.find(&"in", event.source_id)
 	var act: ClassDrawer.Act = drawer.begin(&"in", event, windup_of(event) + SLACK)
 	var mist: Mist = _mist_of(ability)
 	mist.wound = windup_of(event)
+	if before != null:
+		var was := drawer.shape_of(before) as Mist
+		mist.began = minf(_wound_up(before, was), 1.0)
+		mist.follow(was)
 	drawer.keep(act, mist)
 	drawer.figures.take(act)
 
@@ -154,8 +174,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if going != null:
 		var came := drawer.shape_of(going) as Mist
 		mist.wound = came.wound
-		mist.row = came.row
-		mist.tall = came.tall
+		mist.follow(came)
 		going.life = 0.0
 	var act: ClassDrawer.Act = drawer.begin(&"mist", event, mist.back + THINS)
 	drawer.keep(act, mist)
@@ -206,12 +225,12 @@ func ending(act: ClassDrawer.Act) -> void:
 		act.end_tick = 0
 
 
-func tick(act: ClassDrawer.Act, _delta: float) -> void:
+func tick(act: ClassDrawer.Act, delta: float) -> void:
 	match act.look:
 		&"in":
-			_go_in(act, drawer.shape_of(act) as Mist)
+			_go_in(act, drawer.shape_of(act) as Mist, delta)
 		&"mist":
-			_stay(act, drawer.shape_of(act) as Mist)
+			_stay(act, drawer.shape_of(act) as Mist, delta)
 		&"wounds":
 			_heal(act, drawer.shape_of(act) as Wounds)
 
@@ -238,10 +257,14 @@ func draw(act: ClassDrawer.Act) -> void:
 
 ## The mist of [param act] lies where it is by now: it runs to the enemies, one edge ahead of the
 ## other, lies over them wherever they go, and rolls back in the same way.
-func _roll(act: ClassDrawer.Act, mist: Mist, now: float) -> void:
+func _roll(act: ClassDrawer.Act, mist: Mist, now: float, delta: float) -> void:
 	var box: Rect2 = box_of_enemies()
 	if box.size.x > 0.0:
 		mist.row = Vector2(box.position.x, box.end.x)
+		if mist.tall <= 0.0:
+			mist.lies = mist.row
+		mist.lies.x = move_toward(mist.lies.x, mist.row.x, DRAWS_IN * delta)
+		mist.lies.y = move_toward(mist.lies.y, mist.row.y, DRAWS_IN * delta)
 		mist.tall = drawer.floor_row() - box.position.y
 	elif mist.tall <= 0.0:
 		return  # told of when the fight was won already: there never was anybody to lie over
@@ -257,8 +280,8 @@ func _roll(act: ClassDrawer.Act, mist: Mist, now: float) -> void:
 		var left: float = now - mist.back + ROLLS_BACK
 		behind = 1.0 - _rolled(left)
 		ahead = 1.0 - _rolled(left - APART)
-	var near: float = mist.row.x if toward > 0.0 else mist.row.y
-	var far: float = mist.row.y if toward > 0.0 else mist.row.x
+	var near: float = mist.lies.x if toward > 0.0 else mist.lies.y
+	var far: float = mist.lies.y if toward > 0.0 else mist.lies.x
 	near = lerpf(home - AT_HOME.x * toward, near - PAST_THEM * toward, behind)
 	far = lerpf(home + AT_HOME.x * toward, far + PAST_THEM * toward, ahead)
 	var thins: float = minf(mist.goes, mist.back)
@@ -280,13 +303,18 @@ func _let_it_go(act: ClassDrawer.Act, mist: Mist) -> void:
 
 
 ## The figure comes apart as it winds up, and the mist runs ahead.
-func _go_in(act: ClassDrawer.Act, mist: Mist) -> void:
+func _go_in(act: ClassDrawer.Act, mist: Mist, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
-	_roll(act, mist, act.age - mist.wound)
-	var share: float = act.age / maxf(mist.wound, 0.01)
+	var share: float = _wound_up(act, mist)
+	_roll(act, mist, (share - 1.0) * mist.wound, delta)
 	_be_apart(sprite, (share - COMES_APART) / (1.0 - COMES_APART))
+
+
+## How much of its wind-up is done, from 0 to 1 as it comes to its use.
+static func _wound_up(act: ClassDrawer.Act, mist: Mist) -> float:
+	return lerpf(mist.began, 1.0, act.age / maxf(mist.wound, 0.01))
 
 
 ## The figure of [param sprite] is [param share] of the way apart, not there at all at 1.
@@ -299,12 +327,12 @@ func _be_apart(sprite: CharacterSprite, share: float) -> void:
 
 
 ## The mist lies over them, and the figure is in it.
-func _stay(act: ClassDrawer.Act, mist: Mist) -> void:
+func _stay(act: ClassDrawer.Act, mist: Mist, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null and act.age < mist.back and act.age > _last_cut(mist):
 		_let_it_go(act, mist)
 	if act.age < minf(mist.goes, mist.back) + THINS:
-		_roll(act, mist, act.age)
+		_roll(act, mist, act.age, delta)
 	if act.age < mist.lost_until:
 		_turn_them(act, mist)
 	if sprite == null:
@@ -336,7 +364,10 @@ static func _cut_near(mist: Mist, now: float) -> int:
 func _come_out(act: ClassDrawer.Act, mist: Mist, sprite: CharacterSprite, index: int) -> void:
 	var since: float = act.age - mist.cuts[index]
 	var faces: float = act.facing if index % 2 == 0 else -act.facing
-	sprite.loans.move_figure(_stands_at(act, mist, index, since) - sprite.position)
+	if mist.comes != index:
+		mist.comes = index
+		mist.stands = _place_for(act, mist, index)
+	sprite.loans.move_figure(_stands_at(mist, index, since) - sprite.position)
 	if faces != sprite.seat.facing:
 		sprite.loans.squeeze(Vector2(-1.0, 1.0))
 	if since < -THERE:
@@ -348,25 +379,32 @@ func _come_out(act: ClassDrawer.Act, mist: Mist, sprite: CharacterSprite, index:
 		swing(sprite, -since)
 
 
-## Where its feet are, [param since] seconds after cut [param index]: at the near end of the row, at
-## its far end, then over the middle of it, coming down on them.
-func _stands_at(act: ClassDrawer.Act, mist: Mist, index: int, since: float) -> Vector2:
+## Where its feet are as it makes cut [param index]: at the near end of the row, at its far end,
+## then over the middle of it on either side. It is worked out once for a cut, so that the figure
+## does not slide along with a row that somebody falls out of.
+func _place_for(act: ClassDrawer.Act, mist: Mist, index: int) -> Vector2:
 	var side: float = act.facing if index % 2 == 0 else -act.facing
 	var end: float = mist.row.x if side > 0.0 else mist.row.y
 	var at := Vector2(end - side * BESIDE, drawer.floor_row())
 	if index % 4 >= 2:
-		var fallen: float = clampf(1.0 + since / COMES, 0.0, 1.0)
-		var over: float = maxf(0.0 if mist.low else CUTS_AT, mist.tall - UNDER_TOP)
 		at.x = (mist.row.x + mist.row.y) * 0.5 - side * OFF_MIDDLE
-		at.y -= roundf(over + COMES_FROM * (1.0 - fallen * fallen))
+		at.y -= roundf(maxf(0.0 if mist.low else CUTS_AT, mist.tall - UNDER_TOP))
 	elif side == act.facing:
 		at.x = _clear_of_its_own(act, at.x)
-	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
-	if room != null:
-		var from := Vector2(room.rect.position) * World.TILE
-		at.x = clampf(at.x, from.x + BESIDE, room.rect.end.x * World.TILE - BESIDE)
-		at.y = clampf(at.y, minf(from.y + HOOD_HIGH, drawer.floor_row()), drawer.floor_row())
+	var room: Rect2 = _room()
+	at.x = clampf(at.x, room.position.x + BESIDE, room.end.x - BESIDE)
 	return at
+
+
+## Where they are [param since] seconds after cut [param index]: over the row it comes down on them,
+## its hood under the roof.
+func _stands_at(mist: Mist, index: int, since: float) -> Vector2:
+	var at: Vector2 = mist.stands
+	if index % 4 >= 2:
+		var fallen: float = clampf(1.0 + since / COMES, 0.0, 1.0)
+		at.y -= roundf(COMES_FROM * (1.0 - fallen * fallen))
+	var ground: float = drawer.floor_row()
+	return Vector2(at.x, clampf(at.y, minf(_room().position.y + HOOD_HIGH, ground), ground))
 
 
 ## The column [param x] at the enemies' near end, further in when one of its own side is there.
@@ -383,7 +421,7 @@ func _clear_of_its_own(act: ClassDrawer.Act, x: float) -> float:
 ## While it winds up its two eyes are the last of it.
 func _draw_what_is_left(act: ClassDrawer.Act) -> void:
 	var sprite: CharacterSprite = drawer.figures.of(act)
-	if sprite != null and act.age >= (drawer.shape_of(act) as Mist).wound * 0.6:
+	if sprite != null and _wound_up(act, drawer.shape_of(act) as Mist) >= 0.6:
 		draw_eyes(sprite, 1.0, tone().hot)
 
 
@@ -536,7 +574,7 @@ func _draw_cold(act: ClassDrawer.Act, cold: Cold) -> void:
 
 
 ## Those who are lost in it turn round and back, each in its own time and a big one slower; one that
-## strikes strikes the way it faces, and one that is stunned stands still.
+## strikes strikes the way it faces, and one that is held stands still.
 func _turn_them(act: ClassDrawer.Act, mist: Mist) -> void:
 	for id: int in mist.lost:
 		var sprite: CharacterSprite = drawer.world().character(id)
@@ -544,7 +582,7 @@ func _turn_them(act: ClassDrawer.Act, mist: Mist) -> void:
 			sprite == null
 			or sprite.is_attacking()
 			or not has_status(id, AbilityEffect.Status.BLINDED)
-			or has_status(id, AbilityEffect.Status.STUNNED)
+			or _is_held(id)
 		):
 			continue
 		if fposmod(act.age * _lightness(sprite) / TURNS_EVERY + id * 0.37, 1.0) < TURNED:

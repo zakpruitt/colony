@@ -42,8 +42,9 @@ class Field:
 	var reaps := PackedFloat32Array()
 	var reaped: int = 0
 	var swung: int = -1
-	## The cut that comes next, as its line sets out from the blade.
+	## The cut that comes next, as its line sets out from the blade, and how far along it that is.
 	var next: ReaperCut
+	var out: float = 0.0
 	## Those the roots hold, and until when.
 	var held := PackedInt32Array()
 	var held_until: float = 0.0
@@ -54,13 +55,18 @@ class Field:
 	var blind := PackedInt32Array()
 	var blind_until: float = 0.0
 	var struck_at: float = -INF
+	## When the fight was over.
+	var over: float = INF
 
 
-## The crows of one use: whom each came for, and when each flew off again.
+## The crows of one use: whom each came for, where that one's back is, and when each flew off again;
+## and the room they are in.
 class Crows:
 	extends RefCounted
 	var ids := PackedInt32Array()
+	var backs := PackedVector2Array()
 	var off := PackedFloat32Array()
+	var room: Rect2
 	## When they peck.
 	var pecks := PackedFloat32Array()
 
@@ -116,7 +122,7 @@ const STUBBLE: int = 3
 const STUBBLE_STAYS: float = 0.45
 ## An ear that was cut: how fast it flies along the cut and up, how it falls, how fast it turns
 ## over, how long it is and the straw behind it, and its seconds; it thins out from this share of
-## them on.
+## them on, and the first of them is gone after this share, the others one by one.
 const EAR_ALONG := Vector2(18.0, 74.0)
 const EAR_UP := Vector2(50.0, 105.0)
 const EAR_FALLS: float = 240.0
@@ -125,6 +131,7 @@ const EAR_LONG: float = 6.0
 const STRAW: float = 4.0
 const EAR_FLIES: float = 0.85
 const EAR_THINS: float = 0.62
+const EAR_GONE: float = 0.72
 ## How far off its shoulder the blade goes in the swing that cuts it.
 const RADIUS: float = 25.0
 ## The sparks an enemy's corn throws off as it is cut.
@@ -138,7 +145,7 @@ const ROOTS_GROW: float = 0.2
 const ROOTS_ALONG: int = 4
 ## The crows: how far to the side of the middle and how high over an enemy one hangs between two
 ## pecks, from where it drops and for how long, how long it has its beak in, how it flies off, and
-## for how long.
+## for how long; and how far over that enemy's back the dark begins that they come from.
 const PERCH: float = 5.0
 const HANGS: float = 9.0
 const DROPS_FROM: Vector2 = Vector2(-26.0, -52.0)
@@ -147,6 +154,7 @@ const PECKS: float = 0.1
 const FLAPS: float = 0.09
 const OFF: Vector2 = Vector2(58.0, -86.0)
 const OFF_FOR: float = 0.6
+const DARK_FROM: float = 44.0
 ## The scarecrow: the least it stands, how much it stands over whoever is beside it, how long it
 ## takes out of the floor and back, and how long and how fast it shakes.
 const LEAST_TALL: float = 34.0
@@ -246,13 +254,10 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 		_plant(field, act.facing)
 	var pecks: AbilityEffect = DrawerEffects.added_by(ability, CROWS)
 	if pecks != null:
-		var crows := Crows.new()
+		var times := PackedFloat32Array()
 		for i: int in maxi(pecks.repeats, 1):
-			crows.pecks.append(pecks.delay + i * pecks.every)
-		for bed: Bed in field.beds:
-			crows.ids.append(bed.id)
-			crows.off.append(INF)
-		drawer.keep(drawer.begin(&"crows", event, crows.pecks[-1] + OFF_FOR), crows)
+			times.append(pecks.delay + i * pecks.every)
+		_call_crows(event, sown_on, times)
 
 
 ## What [param ability] has growing, as its user holds it.
@@ -291,10 +296,13 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		_cut_them(event, augment == SECOND_CROP)
 
 
-## A strike that hit nobody went at the scarecrow, if whoever struck is blind for it.
+## A strike that hit nobody went at the scarecrow, if whoever struck is blind for it; one that a
+## shield took ([member SimEvent.flag]) did not.
 func heard(event: SimEvent) -> void:
+	if event.flag:
+		return
 	for act: ClassDrawer.Act in drawer.acts():
-		if event.flag or act.look != &"field":
+		if act.look != &"field":
 			continue
 		var field := drawer.shape_of(act) as Field
 		var here: bool = field.tall > 0.0 and act.age < field.blind_until
@@ -306,10 +314,17 @@ func heard(event: SimEvent) -> void:
 				drawer.spark(at, flies, tone().hot, 0.4, 170.0)
 
 
+## What still stands falls, whoever it stands on, and its ears fly; the scarecrow goes back into the
+## floor, and the crows are off.
 func ending(act: ClassDrawer.Act) -> void:
 	if act.look == &"field":
+		var field := drawer.shape_of(act) as Field
+		for bed: Bed in field.beds:
+			if bed.cut == INF:
+				_fell_bed(bed, act.age, act.facing)
 		act.life = minf(act.life, act.age + EAR_FLIES)
-		(drawer.shape_of(act) as Field).blind_until = act.age
+		field.over = act.age
+		field.blind_until = minf(field.blind_until, act.age + RISES)
 	elif act.look == &"crows":
 		act.life = minf(act.life, act.age + OFF_FOR)
 		_send_off(drawer.shape_of(act) as Crows, act.age)
@@ -321,7 +336,9 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	elif act.look == &"crows":
 		var crows := drawer.shape_of(act) as Crows
 		for i: int in crows.ids.size():
-			if crows.off[i] == INF and not drawer.standing(crows.ids[i]):
+			if drawer.standing(crows.ids[i]):
+				crows.backs[i] = _back_of(crows.ids[i])
+			elif crows.off[i] == INF:
 				crows.off[i] = act.age
 
 
@@ -374,8 +391,7 @@ func _sow(field: Field, id: int, sown: float, due: float, share: float) -> void:
 	bed.sown = sown
 	bed.due = due
 	bed.tall = (TALL_GOOD if field.good else TALL) * share
-	var body := drawer.world().character(id).get_node(BODY) as Sprite2D
-	var box := Rect2(SpriteBounds.opaque(body.texture as AtlasTexture))
+	var box: Rect2 = box_of(drawer.world().character(id), BODY)
 	var stalks: int = clampi(roundi(box.size.x / STALK_WIDE), STALKS.x, field.most)
 	for i: int in stalks:
 		var out: float = lerpf(-BED_WIDE, BED_WIDE, float(i) / (stalks - 1))
@@ -494,16 +510,21 @@ func _draw_field(act: ClassDrawer.Act, field: Field) -> void:
 		_draw_setting_out(act, field)
 
 
-## The line of the next cut on its way: from the blade to the first of them as the cut comes.
+## The line of the next cut on its way: from the blade to the first of them as the cut comes. When
+## that does not come, or the fight is over before it, the line closes as far as it has come.
 func _draw_setting_out(act: ClassDrawer.Act, field: Field) -> void:
 	var cut: ReaperCut = field.next
-	var first: float = 1.0
-	for bed: Bed in field.beds:
-		if bed.cut == INF and drawer.standing(bed.id):
-			var at: float = drawer.world().character(bed.id).position.x
-			first = minf(first, (at - cut.from.x) / (cut.to.x - cut.from.x))
-	var share: float = 1.0 - (field.reaps[field.reaped] - act.age) / SMEAR_FROM
-	cut.draw_line(self, 0.0, clampf(share, 0.0, 1.0) * first)
+	var due: float = field.reaps[field.reaped]
+	var closed: float = clampf((act.age - minf(field.over, due + SLACK)) / SMEAR_GONE, 0.0, 1.0)
+	if closed <= 0.0:
+		field.out = clampf(1.0 - (due - act.age) / SMEAR_FROM, 0.0, 1.0)
+		var first: float = 1.0
+		for bed: Bed in field.beds:
+			if bed.cut == INF and drawer.standing(bed.id):
+				var at: float = drawer.world().character(bed.id).position.x
+				first = minf(first, (at - cut.from.x) / (cut.to.x - cut.from.x))
+		field.out *= first
+	cut.draw_line(self, closed * field.out, field.out)
 
 
 ## The seeds on their way to [param bed], each with a tail of light.
@@ -573,16 +594,16 @@ func _draw_stem(canvas: DrawerCanvas, root: Vector2, deep: int, tall: int, sway:
 
 
 ## The ears and stems of [param bed], [param since] seconds after it was cut: they fly the way the
-## cut went, turning over, and thin out.
+## cut went, turning over, and thin out, one gone after the other.
 func _draw_cut_bed(field: Field, bed: Bed, since: float) -> void:
 	if since >= EAR_FLIES:
 		return
 	var under: float = drawer.floor_row() - 1.0
-	var thins: bool = since > EAR_FLIES * EAR_THINS
 	for i: int in bed.stood.size():
-		if bed.stems[i] <= STUBBLE:
-			continue
 		var each: float = fposmod((i + bed.id) * 0.618, 1.0)
+		var goes: float = EAR_FLIES * lerpf(EAR_GONE, 1.0, fposmod(each * 3.0, 1.0))
+		if bed.stems[i] <= STUBBLE or since >= goes:
+			continue
 		var speed := Vector2(
 			bed.way * lerpf(EAR_ALONG.x, EAR_ALONG.y, each),
 			-lerpf(EAR_UP.x, EAR_UP.y, fposmod(each * 7.0, 1.0))
@@ -593,7 +614,7 @@ func _draw_cut_bed(field: Field, bed: Bed, since: float) -> void:
 		if at.y >= under:
 			at.y = under
 			turned = 0.0
-		_draw_ear(at, Vector2.from_angle(turned), field.good, thins)
+		_draw_ear(at, Vector2.from_angle(turned), field.good, since > EAR_FLIES * EAR_THINS)
 
 
 ## An ear in the air with its middle at [param at], its tip toward [param way] and its straw behind:
@@ -642,20 +663,26 @@ func _draw_roots(id: int, now: float) -> void:
 # --- The crows and the scarecrow ----------------------------------------------------
 
 
+## A crow comes for each of [param ids], to peck at [param pecks].
+func _call_crows(event: SimEvent, ids: PackedInt32Array, pecks: PackedFloat32Array) -> void:
+	var crows := Crows.new()
+	crows.room = _room()
+	crows.pecks = pecks
+	for id: int in ids:
+		crows.ids.append(id)
+		crows.backs.append(_back_of(id))
+		crows.off.append(INF)
+	drawer.keep(drawer.begin(&"crows", event, pecks[-1] + OFF_FOR), crows)
+
+
 ## The beaks go in: a grain flies from each.
 func _peck(event: SimEvent) -> void:
+	var those: PackedInt32Array = those_reached().ids
 	if drawer.find(&"crows", event.source_id) == null:
-		var crows := Crows.new()
-		crows.pecks.append(0.0)
-		for i: int in drawer.reached_count():
-			crows.ids.append(drawer.reached(i))
-			crows.off.append(INF)
-		drawer.keep(drawer.begin(&"crows", event, OFF_FOR), crows)
-	for i: int in drawer.reached_count():
-		var id: int = drawer.reached(i)
-		var side: float = -1.0 if id % 2 == 0 else 1.0
-		var flies := Vector2(side * drawer.rng().randf_range(15.0, 45.0), -60.0)
-		drawer.spark(_beak_on(id), flies, tone().hot, 0.4, 210.0)
+		_call_crows(event, those, [0.0])
+	for id: int in those:
+		var flies := Vector2(_faces(id) * drawer.rng().randf_range(15.0, 45.0), -60.0)
+		drawer.spark(_beak_on(id, _back_of(id)), flies, tone().hot, 0.4, 210.0)
 
 
 ## The crows of [param crows] fly off at [param now], those that have not yet.
@@ -664,58 +691,75 @@ static func _send_off(crows: Crows, now: float) -> void:
 		crows.off[i] = minf(crows.off[i], now)
 
 
-## Where the crow that came for fighter [param id] has its beak as it pecks.
-func _beak_on(id: int) -> Vector2:
+## The middle of the top of fighter [param id]'s back.
+func _back_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	if sprite == null:
 		return Vector2(0.0, drawer.floor_row())
-	var side: float = -1.0 if id % 2 == 0 else 1.0
-	var top: float = SpriteBounds.body_rect(sprite).position.y
-	return Vector2(sprite.position.x - side * PERCH, top + 2.0).round()
+	return Vector2(sprite.position.x, SpriteBounds.body_rect(sprite).position.y)
+
+
+## The way the crow that came for fighter [param id] looks: every other one the other way.
+static func _faces(id: int) -> float:
+	return -1.0 if id % 2 == 0 else 1.0
+
+
+## Where that crow has its beak as it pecks into [param back].
+static func _beak_on(id: int, back: Vector2) -> Vector2:
+	return (back + Vector2(-_faces(id) * PERCH, 2.0)).round()
 
 
 func _draw_crows(act: ClassDrawer.Act, crows: Crows) -> void:
 	for i: int in crows.ids.size():
-		var id: int = crows.ids[i]
-		var faces: float = -1.0 if id % 2 == 0 else 1.0
-		var beak: Vector2 = _beak_on(id)
 		var goes: float = minf(crows.off[i], crows.pecks[-1] + PECKS)
 		if act.age >= goes:
-			_draw_leaving(beak, faces, act.age - goes, i)
+			_draw_leaving(crows, i, act.age - goes)
 			continue
 		var next: int = 0
 		while next < crows.pecks.size() - 1 and act.age >= crows.pecks[next] + PECKS:
 			next += 1
-		_draw_crow(beak, faces, act.age - crows.pecks[next], next == 0, i)
+		_draw_crow(crows, i, act.age - crows.pecks[next], next == 0)
 
 
-## The crow with its beak at [param beak] as it pecks, [param since] seconds after that peck: it
-## drops to its [param first], and rises and falls on its wings between two.
-func _draw_crow(beak: Vector2, faces: float, since: float, first: bool, index: int) -> void:
-	var mirrored: bool = faces < 0.0
-	if since >= 0.0 or since > -PECKS * 0.5:
-		draw_stamp(drawer, _crow_pecks, beak, mirrored)
+## Crow [param index] of [param crows], [param since] seconds after a peck of its: it drops to its
+## [param first], and rises and falls on its wings between two.
+func _draw_crow(crows: Crows, index: int, since: float, first: bool) -> void:
+	if since > -PECKS * 0.5:
+		_draw_bird(crows, index, _crow_pecks, Vector2.ZERO)
 		return
-	var hangs := Vector2(-faces, -HANGS)
+	var hangs := Vector2(-1.0, -HANGS)
 	if first:
 		var left: float = clampf(-since / DROPS + index % 3 * 0.12, 0.0, 1.0)
-		if left >= 1.0:
-			return
-		hangs += DROPS_FROM * Vector2(faces, 1.0) * left * left
-		draw_stamp(drawer, _crow_up, beak + hangs, mirrored)
+		_draw_bird(crows, index, _crow_up, hangs + DROPS_FROM * left * left)
 		return
 	var up: bool = fposmod(-since, FLAPS * 2.0) < FLAPS
 	hangs.y += 0.0 if up else -3.0
-	draw_stamp(drawer, _crow_up if up else _crow_down, beak + hangs, mirrored)
+	_draw_bird(crows, index, _crow_up if up else _crow_down, hangs)
 
 
-## A crow that flies off, [param since] seconds after it left [param beak].
-func _draw_leaving(beak: Vector2, faces: float, since: float, index: int) -> void:
-	if since >= OFF_FOR:
-		return
-	var off: Vector2 = OFF * Vector2(faces, 1.0) * since * (1.0 + index % 3 * 0.2)
+## Crow [param index] of [param crows] flies off, [param since] seconds after it left.
+func _draw_leaving(crows: Crows, index: int, since: float) -> void:
 	var up: bool = fposmod(since, FLAPS * 2.0) < FLAPS
-	draw_stamp(drawer, _crow_up if up else _crow_down, beak + off - Vector2(0, 3), faces < 0.0)
+	var off: Vector2 = OFF * since * (1.0 + index % 3 * 0.2) - Vector2(0.0, 3.0)
+	_draw_bird(crows, index, _crow_up if up else _crow_down, off)
+
+
+## Crow [param index] of [param crows] as [param picture] has it, its beak [param off] from where it
+## pecks, the way it looks: what is in the dark over them of it, or past the room's roof or a wall,
+## is not seen.
+func _draw_bird(crows: Crows, index: int, picture: Array[Vector4i], off: Vector2) -> void:
+	var faces: float = _faces(crows.ids[index])
+	var back: Vector2 = crows.backs[index]
+	var beak: Vector2 = _beak_on(crows.ids[index], back) + off * Vector2(faces, 1.0)
+	var place := Vector2i(beak.round())
+	var top: float = maxf(crows.room.position.y, back.y - DARK_FROM)
+	for run: Vector4i in picture:
+		if place.y + run.y < top:
+			continue
+		var x: int = place.x + (run.x if faces > 0.0 else 1 - run.x - run.z)
+		var from: int = maxi(x, roundi(crows.room.position.x))
+		var long: int = mini(x + run.z, roundi(crows.room.end.x)) - from
+		drawer.px_rect(Rect2i(from, place.y + run.y, long, 1), _inks[run.w])
 
 
 ## Puts the scarecrow of [param field] in the middle of them: in the gap nearest to it that has

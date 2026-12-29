@@ -69,6 +69,8 @@ const DRAWN_BACK: float = 0.36
 ## how long after it its tail is in.
 const SMEAR_FROM: float = 0.1
 const SMEAR_GONE: float = 0.22
+## Pixels each way from the world's corner, further than anything is.
+const NO_ROOM: float = 1_000_000.0
 ## The letters of a small picture ([method stamp]), as a sheet has them: the figure's black, dim,
 ## the colour, hot and white.
 const INKS: String = "#moOw"
@@ -128,6 +130,13 @@ func _placed(sprite: CharacterSprite, part: NodePath) -> Transform2D:
 	var drawn := sprite.get_node(part) as Sprite2D
 	var whole: Transform2D = drawer.global_transform.affine_inverse() * drawn.global_transform
 	return whole.translated_local(drawn.offset + Vector2(0.5, 0.5))
+
+
+## The box on its sheet of what [param sprite] has on its part [param part]. Every one that a fight
+## asks for is read before it: the first time costs a look at each pixel, and every time a key made.
+static func box_of(sprite: CharacterSprite, part: NodePath) -> Rect2:
+	var drawn := sprite.get_node(part) as Sprite2D
+	return Rect2(SpriteBounds.opaque(drawn.texture as AtlasTexture))
 
 
 ## The place on the blade of [param sprite] that is [param share] of the way along it, from the haft
@@ -196,6 +205,14 @@ static func _keep(sprite: CharacterSprite) -> void:
 	sprite.loans.squeeze(Vector2.ONE)
 
 
+## The sprite on whose blade [param act] has something: its user's for as long as the act has the
+## figure, and once the fight is [param over], as it stands then; else null.
+func _drawn_on(act: ClassDrawer.Act, over: bool) -> CharacterSprite:
+	if over and drawer.standing(act.source):
+		return drawer.world().character(act.source)
+	return drawer.figures.of(act)
+
+
 ## What the blade of [param sprite] leaves in the air is [param smear], [param since] seconds after
 ## its blow (before it, below 0); [param pale] for a blade full of light.
 func draw_smear(
@@ -219,6 +236,14 @@ func has_status(id: int, kind: AbilityEffect.Status) -> bool:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var fighter: Combatant = battle.combatant(id) if battle != null else null
 	return fighter != null and fighter.is_alive() and fighter.has_status(kind)
+
+
+## Whether fighter [param id] can do nothing now: time stands still for it, or it is stunned.
+func _is_held(id: int) -> bool:
+	for kind: AbilityEffect.Status in AbilityEffect.HOLDING:
+		if has_status(id, kind):
+			return true
+	return false
 
 
 ## Whom [param effect], of the ability that [param act] shows, would find if it landed now: -1 for
@@ -282,6 +307,15 @@ static func _lightness(sprite: CharacterSprite) -> float:
 
 
 # --- What they share --------------------------------------------------------------
+
+
+## The room the fight is in, in the world's pixels, or as much as anybody could ask for where it is
+## in none (a tunnel).
+func _room() -> Rect2:
+	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
+	if room == null:
+		return Rect2(-NO_ROOM, -NO_ROOM, 2.0 * NO_ROOM, 2.0 * NO_ROOM)
+	return Rect2(room.rect.position * World.TILE, room.rect.size * World.TILE)
 
 
 ## Cold hangs round the feet of fighter [param id], [param since] seconds after it came: low wisps

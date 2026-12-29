@@ -16,17 +16,21 @@ extends ReaperLook
 ## The moon of one use, and what comes of it. Its times are ages of its act.
 class Moon:
 	extends RefCounted
-	## Its middle when it is up, and when it is.
+	## Its middle when it is up, when it is, and how much of its way it had already come.
 	var at: Vector2 = Vector2.ZERO
 	var up: float = 0.0
+	var began: float = 0.0
 	## When it was used, when each edge of it is swung, how many of those have come off it, and for
 	## how many the scythe has been drawn back.
 	var used: float = INF
 	var swings := PackedFloat32Array()
 	var off: int = 0
 	var swung: int = 0
-	## When it begins to wane.
+	## When it begins to wane, and how much is missing of it by then ([method _bite_at]).
 	var wanes: float = INF
+	var had: float = 0.0
+	## When the fight was over.
+	var over: float = INF
 	## Who looks up at it, and until when.
 	var struck := PackedInt32Array()
 	var struck_until: float = 0.0
@@ -48,6 +52,8 @@ const LONE_WOLF: StringName = &"lone_wolf"
 const ROUND: int = 17
 const HIGH: float = 44.0
 const RISES: float = 30.0
+## How many pixels a second it follows the gap between the two sides at most, until it is up.
+const DRIFTS: float = 90.0
 ## Its dark places: where the middle of each is from the moon's own, and how far it reaches.
 const CRATERS: Array[Vector4] = [
 	Vector4(-6.0, -8.0, 4.6, 3.4),
@@ -156,6 +162,10 @@ const BITES_FROM: float = 9.0
 const LEAPS: float = 0.09
 const LEAPS_HIGH: float = 9.0
 const STRIDE: float = 0.075
+## Once the fight is over it runs on, so fast and for so long, and comes down so fast.
+const RUNS_ON: float = 150.0
+const RUNS_ON_FOR: float = 0.3
+const COMES_DOWN: float = 180.0
 ## Its bite: its seconds, how long its mouth is open yet, and its sparks.
 const BITES: float = 0.34
 const SNAPS: float = 0.07
@@ -270,21 +280,31 @@ var _wolf_shut: Array[Vector4i] = stamp(WOLF_SHUT, Vector2i(20, 9))
 
 ## Broken off in its wind-up, the moon goes as it does at the end.
 func broken_off(id: int) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"moon", id)
-	if act != null and (drawer.shape_of(act) as Moon).used == INF:
+	var act: ClassDrawer.Act = _on_its_way(id)
+	if act != null:
 		ending(act)
 
 
+## When whoever it was for fell and it is begun again, the moon that is on its way goes on.
 func started(event: SimEvent, _ability: AbilityDef) -> void:
-	_rise(event, windup_of(event))
+	var before: ClassDrawer.Act = _on_its_way(event.source_id)
+	var act: ClassDrawer.Act = _rise(event, windup_of(event))
+	if before != null:
+		var moon := drawer.shape_of(act) as Moon
+		var was := drawer.shape_of(before) as Moon
+		moon.at = was.at
+		moon.began = _risen(was, before.age)
+		before.life = 0.0
 	drawer.used_by(event.source_id)  # it is out of its hands: it wanes when the wind-up is cut short
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
-	var act: ClassDrawer.Act = drawer.find(&"moon", event.source_id)
-	if act == null or (drawer.shape_of(act) as Moon).used < INF:
+	var act: ClassDrawer.Act = _on_its_way(event.source_id)
+	if act == null:
 		act = _rise(event, 0.0)
 	var moon := drawer.shape_of(act) as Moon
+	moon.at = moon.at.round()
+	moon.had = 1.0
 	moon.used = act.age
 	moon.swings.append(act.age + DrawerEffects.own_later(ability, AbilityEffect.Does.DAMAGE).delay)
 	var second: AbilityEffect = DrawerEffects.added_by(ability, NEW_MOON)
@@ -298,21 +318,44 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.figures.take(act)
 
 
-## The moon of [param event]'s use, to be up in [param up] seconds, between the first of the
-## Reaper's side and the enemy it is after.
+## The moon of [param event]'s use, to be up in [param up] seconds, over the gap.
 func _rise(event: SimEvent, up: float) -> ClassDrawer.Act:
 	var act: ClassDrawer.Act = drawer.begin(&"moon", event, up + SLACK + WANES)
 	var moon := Moon.new()
+	moon.at = Vector2(_over_the_gap(act, act.at.x), drawer.floor_row() - HIGH)
+	moon.up = up
+	moon.wanes = up + SLACK
+	drawer.keep(act, moon)
+	return act
+
+
+## The moon that the Reaper with [param id] is winding up, or null.
+func _on_its_way(id: int) -> ClassDrawer.Act:
+	var act: ClassDrawer.Act = drawer.find(&"moon", id)
+	if act == null:
+		return null
+	var moon := drawer.shape_of(act) as Moon
+	return act if moon.used == INF and act.age < moon.wanes else null
+
+
+## The column in the middle between the first of the Reaper's side and the enemy [param act] is
+## for, which stands at [param theirs].
+func _over_the_gap(act: ClassDrawer.Act, theirs: float) -> float:
 	var first: float = act.from.x
 	for hero: Hero in drawer.world().simulation.party.heroes:
 		if drawer.standing(hero.id):
 			var x: float = drawer.world().character(hero.id).position.x
 			first = x if (x - first) * act.facing > 0.0 else first
-	moon.at = Vector2(roundf((first + act.at.x) * 0.5), drawer.floor_row() - HIGH)
-	moon.up = up
-	moon.wanes = up + SLACK
-	drawer.keep(act, moon)
-	return act
+	return roundf((first + theirs) * 0.5)
+
+
+## The moon of [param act] goes after the gap as the two sides close in, to be over it when it is
+## up.
+func _drift(act: ClassDrawer.Act, moon: Moon, delta: float) -> void:
+	var goal: float = _over_the_gap(act, drawer.world().character(act.target).position.x)
+	var share: float = clampf(delta / maxf(moon.up - act.age + delta, 0.001), 0.0, 1.0)
+	var most: float = DRIFTS * delta
+	moon.at.x += clampf((goal - moon.at.x) * share, -most, most)
 
 
 func status(event: SimEvent) -> void:
@@ -344,19 +387,28 @@ func ending(act: ClassDrawer.Act) -> void:
 	if act.look == &"shine":
 		act.life = 0.0
 	elif act.look == &"moon":
-		var moon := drawer.shape_of(act) as Moon
-		moon.wanes = minf(moon.wanes, act.age)
-		moon.lit_until = minf(moon.lit_until, act.age)
-		moon.struck_until = act.age
-		moon.bites = INF
-		moon.lands = INF
+		_wane(act, drawer.shape_of(act) as Moon)
+
+
+## Nothing more is to come of [param moon]: it wanes as it is by now, the edge that has come off it
+## goes as after its swing, and the light on the allies as at its end.
+func _wane(act: ClassDrawer.Act, moon: Moon) -> void:
+	if act.age < moon.wanes:
+		moon.had = _bite_at(moon, act.age)
+		moon.wanes = act.age
 		act.life = moon.wanes + WANES
+	moon.over = act.age
+	moon.swings.resize(moon.off)
+	moon.lit_until = minf(moon.lit_until, act.age + RAY_COMES)
+	moon.struck_until = act.age
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look != &"moon":
 		return
 	var moon := drawer.shape_of(act) as Moon
+	if act.age < minf(moon.up, moon.wanes) and drawer.standing(act.target):
+		_drift(act, moon, delta)
 	lean_back(moon.struck, act.age - moon.used, moon.struck_until - moon.used)
 	if moon.off < moon.swings.size() and act.age >= _comes_off(moon, moon.off):
 		moon.off += 1
@@ -399,7 +451,7 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	if act.look != &"moon":
 		return
 	var moon := drawer.shape_of(act) as Moon
-	var up: float = clampf(act.age / moon.up, 0.0, 1.0) if moon.up > 0.0 else 1.0
+	var up: float = _risen(moon, act.age)
 	var at: Vector2 = moon.at + Vector2(0.0, roundf(RISES * (1.0 - DrawerMath.ease_out(up))))
 	_draw_moon(canvas, at, _bite_at(moon, act.age), act.facing, up)
 	for i: int in moon.swings.size():
@@ -412,14 +464,16 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 			var all: int = DrawerCanvas.RING_POINTS
 			canvas.ring(at, wide, tone().colour, dashed, all, drawer.floor_row())
 	if moon.bites < INF and act.age < _drops_at(moon):
-		var sits: float = act.age - _comes_off(moon, 0) - SITS_AFTER
+		var sits: float = minf(act.age, moon.over) - _comes_off(moon, 0) - SITS_AFTER
+		sits = minf(sits, SITS_IN) - maxf(act.age - moon.over, 0.0)
 		if sits > 0.0:
 			var seat: Vector2 = moon.at + SITS * Vector2(act.facing, 1.0)
 			var under: float = seat.y
-			seat.y += roundf(WOLF_HOWLS.size() * (1.0 - minf(sits / SITS_IN, 1.0)))
+			seat.y += roundf(WOLF_HOWLS.size() * (1.0 - sits / SITS_IN))
 			draw_stamp(canvas, _wolf_howls, seat, act.facing < 0.0, under)
 	for id: int in moon.lit:
-		if act.age < moon.lit_until and has_status(id, AbilityEffect.Status.MIGHTY):
+		var goes: bool = moon.over < INF or has_status(id, AbilityEffect.Status.MIGHTY)
+		if act.age < moon.lit_until and goes:
 			_draw_light_on(canvas, id, act.age - moon.used, moon.lit_until - act.age)
 
 
@@ -491,6 +545,13 @@ func _draw_moon(canvas: DrawerCanvas, at: Vector2, bite: float, facing: float, u
 			canvas.px_rect(Rect2i(middle.x + after, middle.y + row, end - after, 1), ink)
 
 
+## How much of its way up [param moon] has come at [param age]: 1 when it is up.
+static func _risen(moon: Moon, age: float) -> float:
+	if moon.up <= 0.0:
+		return 1.0
+	return lerpf(moon.began, 1.0, clampf(age / moon.up, 0.0, 1.0))
+
+
 ## When edge [param index] of [param moon] comes off it.
 static func _comes_off(moon: Moon, index: int) -> float:
 	return moon.used + OFF_AFTER if index == 0 else moon.swings[index] - OFF_BEFORE
@@ -500,8 +561,7 @@ static func _comes_off(moon: Moon, index: int) -> float:
 ## 2 when it has waned.
 static func _bite_at(moon: Moon, age: float) -> float:
 	if age >= moon.wanes:
-		var had: float = 0.0 if moon.used == INF else 1.0
-		return lerpf(had, 2.0, clampf((age - moon.wanes) / WANES, 0.0, 1.0))
+		return lerpf(moon.had, 2.0, clampf((age - moon.wanes) / WANES, 0.0, 1.0))
 	var bite: float = 0.0
 	for i: int in moon.off:
 		bite = DrawerMath.ease_out((age - _comes_off(moon, i)) / COMES_OFF)
@@ -531,18 +591,20 @@ func _draw_what_comes_of(act: ClassDrawer.Act, moon: Moon) -> void:
 		for id: int in moon.struck:
 			if has_status(id, AbilityEffect.Status.STUNNED) and drawer.standing(id):
 				_draw_small_moons(id, act.facing)
-	if moon.lands < INF:
+	if moon.lands < INF and not (act.age > moon.over and DrawerMath.blinked(act.age)):
 		var strides: bool = fmod(act.age, STRIDE * 2.0) < STRIDE
-		var runs: bool = strides and act.age >= moon.swings[0] + RUNS_AFTER
+		var runs: bool = strides and act.age >= minf(moon.swings[0] + RUNS_AFTER, moon.over)
 		var falls: bool = act.age < _drops_at(moon) + DROPS
 		var shown: Array[Vector4i] = _wolf_runs if runs or falls else _wolf_gathers
 		draw_stamp(drawer, shown, moon.wolf, act.facing < 0.0, drawer.floor_row())
-	var sprite: CharacterSprite = drawer.figures.of(act)
+	var sprite: CharacterSprite = _drawn_on(act, moon.over < INF)
 	if moon.used == INF or sprite == null:
 		return
-	draw_smear(sprite, _swung, act.age - moon.used)
+	if moon.over == INF:
+		draw_smear(sprite, _swung, act.age - moon.used)
 	for i: int in moon.swings.size():
-		draw_smear(sprite, _swung_huge, act.age - moon.swings[i], true)
+		if moon.over == INF:
+			draw_smear(sprite, _swung_huge, act.age - moon.swings[i], true)
 		_draw_edge_of(moon, i, sprite, act)
 
 
@@ -550,7 +612,7 @@ func _draw_what_comes_of(act: ClassDrawer.Act, moon: Moon) -> void:
 ## until it has been swung.
 func _draw_edge_of(moon: Moon, index: int, sprite: CharacterSprite, act: ClassDrawer.Act) -> void:
 	var since: float = act.age - _comes_off(moon, index)
-	var after: float = act.age - moon.swings[index]
+	var after: float = act.age - minf(moon.swings[index], moon.over)
 	if since <= 0.0 or after >= BLADE_GOES.y:
 		return
 	var scythe := sprite.get_node(SCYTHE) as Sprite2D
@@ -701,14 +763,24 @@ func _draw_light_on(canvas: DrawerCanvas, id: int, since: float, left: float) ->
 # --- The wolf ------------------------------------------------------------------------
 
 
-## When the wolf of [param moon] drops off it; never without one.
+## When the wolf of [param moon] drops off it: never without one, or once the fight is over.
 static func _drops_at(moon: Moon) -> float:
-	return moon.swings[0] - DROPS_BEFORE if moon.bites < INF else INF
+	if moon.bites == INF or moon.swings.is_empty():
+		return INF
+	var drops: float = moon.swings[0] - DROPS_BEFORE
+	return drops if drops < moon.over else INF
 
 
 ## The wolf falls from the edge of [param moon], waits for the swing, runs along the floor to
-## whoever is the strongest now, and leaps, to be there at its bite.
+## whoever is the strongest now, and leaps, to be there at its bite. Once the fight is over it runs
+## on, and is gone before the moon has waned.
 func _run_wolf(act: ClassDrawer.Act, moon: Moon, delta: float) -> void:
+	if moon.over < INF:
+		moon.wolf.x += act.facing * RUNS_ON * delta
+		moon.wolf.y = minf(moon.wolf.y + COMES_DOWN * delta, drawer.floor_row())
+		if act.age >= moon.over + RUNS_ON_FOR:
+			moon.lands = INF
+		return
 	var prey: int = would_find(act, moon.bite)
 	if prey < 0:
 		moon.lands = INF
