@@ -42,6 +42,10 @@ brings it until all eight are done (414).
 - **R7. It costs what the others cost:** it has no more acts and sparks at once than the seven of today (`test_175`), and
   nothing is made or loaded in a fight. Where its moves last longer than theirs, more of its acts are on screen on
   average: the pull request says how many.
+- **R8. Nothing hangs over the place of somebody swallowed.** While a figure is inside the snake there is nobody where
+  the fight has it: its stars and other marks, a champion's too, are gone or go with the lump, and what a blow draws on
+  whom it hits (its flash, its sparks) is drawn at the lump. Its number may rise from either. All of it is back in the
+  frame the figure is. A figure that is hidden or thrown by another hero's move keeps its marks as today.
 
 ## Its numbers
 
@@ -154,6 +158,7 @@ In `tests/acceptance/test_407_the_charmer.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
+| R8 | `test_r8_nothing_over_an_empty_place` | a stunned one, a champion, and one hit while inside: nothing drawn at its place, all of it back as it comes out |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -221,6 +226,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
 - `docs/combat/charmer.md`
+- `game/entities/sprite_loans.gd`, `game/entities/champion_mark.gd`, `game/effects/status_marks.gd`,
+  `game/effects/ability_effects.gd`, `game/effects/fight_numbers.gd`, and the parts of `docs/architecture.md` that say
+  what stays over a hidden figure (R8)
 
 ## Open questions
 
