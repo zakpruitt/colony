@@ -49,6 +49,10 @@ brings it until all eight are done (414).
   gives way to a number once it has shown for 0.5 seconds (0.6 before), and goes in one blink of 0.1 seconds: the second
   blink of a name that ends by itself would lay it over the number once more. With that every party of one hero for each
   role can be read as spec 400 counts it, and no party is above 29%, as the mean of four counts of 13 fights.
+- **R9. A wind-up is seen once, whoever's it is.** When the target of a wind-up falls, the fight drops the wind-up
+  without an event, and its hero may begin the same ability again on that very tick: in new games that is one in seven
+  uses of Dazzle and of Pass the Flame, and the light gathered twice. What the dropped one shows ends there, for every
+  class's drawer; a look may hand on what it has up already to the one that begins next.
 
 ## Its numbers
 
@@ -158,6 +162,7 @@ In `tests/acceptance/test_410_the_lamplighter.gd`.
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 | R8 | `test_r8_one_large_number_at_a_time` | two critical hits, the smaller first and last, over one target and over two: the biggest is large, and there is no other; and the count of `test_400` for each party |
+| R9 | `test_r9_a_wind_up_is_seen_once`, over every class with abilities | the target falls in the wind-up and it begins again: what shows is what shows of one |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
 
@@ -230,6 +235,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `tests/acceptance/test_057_lively_moves.gd` (r9, the showcase's moment: as many kinds of gesture as the class has, up
   to two. This hero's four are one gesture, the lantern raised)
 - `docs/combat/lamplighter.md`
+- R9 only: `game/effects/classes/class_drawer.gd`, `game/effects/classes/ability_look.gd`,
+  `tests/acceptance/test_380_every_drawer.gd`, `docs/architecture.md` ("Each class's abilities, drawn")
 - R8 only: `game/effects/fight_numbers.gd`, `game/effects/combat_effects.gd`, `game/effects/fx_text.gd` and
   `game/effects/ability_effects.gd` (when a name gives way, and how it goes then); any older test that asks for a large
   number where two critical hits fall together, for where one starts or for the time a name has; `docs/style-bible.md`,
