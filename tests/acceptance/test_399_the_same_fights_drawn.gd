@@ -12,7 +12,7 @@ const Sparks = preload("res://game/effects/cast_sparks.gd")
 const TICK_SECONDS: float = 1.0 / Simulation.TICKS_PER_SECOND / GamePace.RATE
 ## Ticks a party's long fight is watched for.
 const TICKS: int = 400
-## The stage the parties of every node are hard pressed on.
+## The stage the parties of every node fight on: somebody is hurt there, and none of them loses.
 const HARD_STAGE: int = 26
 ## Ticks of them a hero is kept hurt: whoever acts on a hurt ally has its turn before another has
 ## healed it.

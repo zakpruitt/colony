@@ -35,7 +35,7 @@ const STURDY: Dictionary = {
 	"attack_range": 1000.0,
 	"move_speed": 0.0
 }
-## The stage the parties of every node are hard pressed on.
+## The stage the parties of every node fight on: somebody is hurt there, and none of them loses.
 const HARD_STAGE: int = 26
 ## Ticks a played fight keeps a hero hurt: whoever acts on a hurt ally has its turn before another
 ## has healed it.
