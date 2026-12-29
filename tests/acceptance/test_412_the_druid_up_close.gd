@@ -17,22 +17,24 @@ const NOT_FLAT: Array[Vector2] = [Vector2(0.8, 0.8), Vector2(0.9, 1.15), Vector2
 ## How high over a spider the ceiling is that its thread hangs from.
 const CEILING: float = 70.0
 
-
 # --- Where it stands ------------------------------------------------------------
 
 
 ## As a fight begins the figures run in behind the places it has given them, and from those the
 ## party walks on to the enemies. An oak planted at once stands in the room, no leaf of it over the
-## rock, and with each of its heals the crown is over most of the party.
+## rock, and with each of its heals the crown is over most of the party; with its first two where
+## the enemies wait at the far wall and the party is on its way all the while.
 func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 	_fight()
-	for fight: int in 2:
+	for fight: int in 3:
 		_walk_into_the_next()
 		var behind: float = absf(_feet_of(_user).x - _fighter().x * World.TILE)
 		assert_gt(behind, 1.5 * World.TILE, "(the Druid's figure is on its way in)")
+		if fight == 2:
+			_wait_at_the_far_wall()
 		var from: int = _cast(OAK).tick
 		var floors: Vector2i = _sim.expedition.chamber().floor_columns() * World.TILE
-		for heal: int in HEALS:
+		for heal: int in HEALS.slice(0, 2) if fight == 2 else HEALS:
 			_play_into(from + heal)
 			var drawn: Dictionary[Vector2i, Color] = await _snap()
 			var under: int = 0
@@ -44,6 +46,15 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 				var inside: bool = place.x >= floors.x and place.x < floors.y + int(World.TILE)
 				out += 1 if not inside and place.y < _floor_row() - LEAVES.x else 0
 			assert_eq(out, 0, "%d: pixels of it over the rock" % heal)
+
+
+## Every enemy stands at the end of the room that the party came in farthest from, and stays there.
+func _wait_at_the_far_wall() -> void:
+	var ends: Vector2i = _sim.expedition.chamber().floor_columns()
+	var is_right: bool = _battle.monsters[0].x > _battle.heroes[0].x
+	for monster: Combatant in _battle.monsters:
+		monster.x = ends.y if is_right else ends.x + 1
+		monster.move_speed = 0.0
 
 
 # --- What becomes of it ----------------------------------------------------------
