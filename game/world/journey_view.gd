@@ -124,6 +124,7 @@ func place_pet() -> void:
 ## Lights the passage round the party, once a frame, after the camera has moved.
 func light_up(delta: float) -> void:
 	if not _shown:
+		_light_a_pose()
 		return
 	_time += delta
 	var front: float = _front()
@@ -297,13 +298,24 @@ func _change(share: float, step: float) -> void:
 		_darkness.set_zone(_leaving.look)
 
 
-## Gives one hero a frame the rim of light of the area whose light the party is in.
+## Gives one hero a frame the rim of light of the area whose light the party is in, as it is seen
+## now, and once all have it draws them in it in the poses they aren't in.
 func _dress() -> void:
 	var area: StringName = _arriving.area if _sweep >= 0.5 else _leaving.area
 	for hero: Hero in _world.simulation.party.heroes:
 		var sprite: CharacterSprite = _world.character(hero.id)
 		if sprite != null and sprite.area != area:
 			sprite.area = area
+			return
+	_light_a_pose()
+
+
+## Draws one pose of one hero a frame in the light that hero has come into, with a journey under way
+## or not, until none waits for it.
+func _light_a_pose() -> void:
+	for hero: Hero in _world.simulation.party.heroes:
+		var sprite: CharacterSprite = _world.character(hero.id)
+		if sprite != null and sprite.look.light_next():
 			return
 
 

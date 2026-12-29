@@ -703,6 +703,101 @@ static func _longest_row(drawn: Dictionary[Vector2i, Color], box: Rect2i, colour
 	return longest
 
 
+# --- R8 ------------------------------------------------------------------------
+
+
+## On the way to another area the heroes that have poses come into its light one figure a frame,
+## each as it is seen first. One that is held before its turn is lit then, and none is lit twice.
+func test_r8_one_pose_is_lit_a_frame() -> void:
+	var posed: Array[StringName] = []
+	for class_id: StringName in Content.hero_class_ids():
+		if not HeroLooks.poses_for(class_id).is_empty():
+			posed.append(class_id)
+	assert_true(posed.has(&"enforcer"), "(it has poses)")
+	for classes: Array[StringName] in class_parties(posed).slice(1):
+		_sim = full_party(classes, 1)
+		_build_world()
+		for i: int in 30:
+			_frame(0)  # they come into the light of where they are
+		_check_a_crossing()
+		for hero: Hero in _sim.party.heroes:
+			_check_one_held_before_its_turn(_world.character(hero.id), hero.class_id)
+
+
+func _check_a_crossing() -> void:
+	const TO: StringName = &"claypits"
+	_sim.expedition.travel.open[TO] = true
+	_sim.set_destination(TO, 1)
+	for i: int in _step_limit:
+		_sim.step()
+		if _sim.expedition.state == Expedition.State.JOURNEYING:
+			break
+	DeepglowRim._kept.clear()
+	var most: int = 0
+	var in_all: int = 0
+	while _sim.expedition.state == Expedition.State.JOURNEYING:
+		var before: int = _figures_lit()
+		_frame(1)
+		most = maxi(most, _figures_lit() - before)
+		in_all += _figures_lit() - before
+		for hero: Hero in _sim.party.heroes:
+			if _world.character(hero.id).area == TO:
+				_check_it_is_in_its_light(_world.character(hero.id), hero.class_id)
+	assert_eq(most, 1, "%s: one figure a frame" % _who_they_are())
+	var figures: int = 0
+	for hero: Hero in _sim.party.heroes:
+		var sprite: CharacterSprite = _world.character(hero.id)
+		assert_eq(sprite.area, TO, "the %s is in the new area's light" % hero.class_id)
+		figures += HeroPoses.of(hero.class_id, sprite.look._sheet).size()
+	assert_eq(in_all, figures, "%s: each of them before they are there" % _who_they_are())
+
+
+## [param sprite] comes into another light and is held in a pose at once: that is lit there and
+## then, no other in that frame, and the others in those that follow, each once.
+func _check_one_held_before_its_turn(sprite: CharacterSprite, class_id: StringName) -> void:
+	var poses: Array[StringName] = HeroPoses.of(class_id, sprite.look._sheet).keys()
+	if poses.size() < 2:
+		return
+	var before: int = _figures_lit()
+	sprite.area = &"old_crypt"
+	assert_eq(_figures_lit() - before, 1, "%s: what is seen of it is lit" % class_id)
+	sprite.hold_pose(poses[-1])
+	assert_eq(_figures_lit() - before, 2, "%s: and what it is held in" % class_id)
+	_check_it_is_in_its_light(sprite, class_id)
+	_frame(0)
+	assert_eq(_figures_lit() - before, 2, "%s: and no other in that frame" % class_id)
+	for i: int in 2 * poses.size():
+		_frame(0)
+	assert_eq(_figures_lit() - before, poses.size(), "%s: and each other, once" % class_id)
+
+
+## Each part of [param sprite] is drawn as it is in its pose now, in the light of its area.
+func _check_it_is_in_its_light(sprite: CharacterSprite, class_id: StringName) -> void:
+	var look: SpriteLook = sprite.look
+	var light: Color = Deepglow.ramp(sprite.area)[DeepglowRim.CAVE_STEP]
+	var made: int = DeepglowRim.made
+	var worn: Dictionary[StringName, Texture2D] = DeepglowRim.parts(
+		look.drawn_sheet, look.rim, light
+	)
+	assert_eq(DeepglowRim.made, made, "%s: it has been lit" % class_id)
+	var body: Texture2D = (sprite.get_node(^"Mirror/Rig/body") as Sprite2D).texture
+	assert_eq(body, worn[&"body"], "%s: drawn in the light of %s" % [class_id, sprite.area])
+
+
+## How many figures of heroes, each pose one, have been drawn in an area's light yet.
+func _figures_lit() -> int:
+	var found: int = 0
+	for key: String in DeepglowRim._kept:
+		var is_lit: bool = not key.ends_with(" " + Color.BLACK.to_html(false))
+		found += int(key.begins_with(CharacterSprite.HEROES_DIR) and is_lit)
+	return found
+
+
+func _who_they_are() -> String:
+	var names: Array = _sim.party.heroes.map(func(hero: Hero) -> StringName: return hero.class_id)
+	return ", ".join(names)
+
+
 # --- R9 ------------------------------------------------------------------------
 
 
