@@ -321,6 +321,13 @@ func augments() -> Dictionary[StringName, Array]:
 	}
 
 
+## The under side of its snake's bands, and those bands and their under side as its scales are pale.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	return [
+		CharmerSnake.shade_of(tone), CharmerSnake.pale_of(tone), CharmerSnake.pale_shade_of(tone)
+	]
+
+
 ## Its scarf is alive, and no cloth.
 func has_ribbon() -> bool:
 	return false

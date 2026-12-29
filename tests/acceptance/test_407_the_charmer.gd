@@ -15,6 +15,7 @@ const TABLE := preload("res://tests/support/classes/charmer.gd")
 const MOMENTS: Dictionary[StringName, Array] = {
 	&"shed_skin": [-1, 19, 3],
 	&"big_softy": [-1, 22, 3],
+	&"snake_dance": [-1, 15, 3],
 }
 ## How far the Charmer steps back out of its skin, in pixels, and how high that stands.
 const STEPS_BACK: float = 8.0
@@ -65,6 +66,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		_fight(augments)
 		await _check_shed_skin(all)
 		await _check_big_softy(all)
+		await _check_snake_dance(all)
 
 
 ## A move whose use the game skipped, as after a hitch, lands where it would have.
@@ -312,6 +314,154 @@ func _check_its_tail(lands: int) -> void:
 	assert_eq(_laid_over(), [] as Array[int], "and stands again")
 
 
+## It lifts its flute, and notes float over to every enemy. The snake comes out from the hood and
+## sways, and they lean to and fro with it, a spiral before their eyes. On the last note the snake
+## shoots along the line and bites every one of them.
+func _check_snake_dance(all: bool) -> void:
+	# With its augments: one alone, and two side by side.
+	var together: Array[float] = [1.9, 5.0, 6.0]
+	_stand_apart(DANCE, together if all else _apart)
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	_cast(DANCE, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(_sim.tick + 1)
+	assert_eq(_world.character(_user).look.pose, &"play", "it plays")
+	assert_true(_snake().headless, "and the snake comes out")
+	var from: int = _cast(DANCE).tick
+	_hold_still()
+	_play_into(from + 2)
+	await _check_they_lean(1.0)
+	var out: float = _eye_of_the_snake(await _snap())
+	assert_gt(_lit(await _snap(), _over_the_way()), 8, "notes fly over to those further off")
+	if all:
+		await _check_the_notes_burst(from + 4)
+	_play_into(from + 5)
+	assert_eq(_world.character(_user).look.pose, &"play", "it plays on")
+	_play_into(from + 6)
+	await _check_they_lean(-1.0)
+	assert_lt(_eye_of_the_snake(await _snap()), out - 6.0, "as the snake does")
+	if all:
+		await _check_they_bump(from + 9)
+	_play_into(from + 14)
+	assert_eq(_teeth(await _snap()), 0, "nothing bites yet")
+	_play_into(from + 15)
+	_play_frames(3)
+	assert_gt(_lit(await _snap(), _before_it(foes[0]), _any()), 12, "the snake is on its way")
+	_play_into(from + 16)
+	assert_eq(_named_at(_sim.tick), foes, "setup: it bites them all")
+	var bites: Dictionary[Vector2i, Color] = await _snap()
+	for id: int in foes:
+		var teeth: int = _lit(bites, _about(id, 9), [Color.WHITE])
+		assert_eq(teeth > 20, all, "how long the fangs are that bite %d: %d" % [id, teeth])
+		assert_gt(teeth, 10, "%d is bitten" % id)
+	_play_into(from + 18)
+	assert_eq(_thrown(), foes, "it throws them up")
+	if all:
+		await _check_the_second_verse(from)
+	else:
+		_play_into(from + 21)
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+	assert_true(_is_itself(), "it has put its flute away")
+	assert_false(_snake().headless, "and its snake is on the hood")
+
+
+## All three lean, to the right for a [param way] of 1, and each has a spiral before its eyes.
+func _check_they_lean(way: float) -> void:
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for id: int in _foe_ids().slice(0, 3):
+		assert_eq(signf(_lean_of(id)), way, "enemy %d leans" % id)
+		assert_gt(_lit(drawn, _eyes_of(id, 4), [_tone().colour, _tone().hot]), 5, "and stares")
+
+
+## With its augments: a bent note is at every head by tick [param lands], and bursts on it: bits of
+## it fly, and it is there no more.
+func _check_the_notes_burst(lands: int) -> void:
+	_play_to(lands - 1)
+	var sparks: int = _drawer()._spark_at.size()
+	_play_into(lands)
+	assert_eq(_named_at(lands), _foe_ids().slice(0, 3), "setup: every note hurts")
+	assert_gte(_drawer()._spark_at.size(), sparks + 3, "bits of them fly")
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for id: int in _foe_ids().slice(0, 3):
+		var over := Rect2i(_eyes_of(id, 6).position, Vector2i(13, 5))
+		assert_gt(_lit(drawn, over, [_tone().hot]), 3, "one bursts on enemy %d" % id)
+
+
+## With its augments: the two side by side come together and knock into each other at tick
+## [param lands]; the one alone lies on its back a moment after that.
+func _check_they_bump(lands: int) -> void:
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	_play_to(lands - 3)
+	var apart: float = _between_bodies(foes[1], foes[2])
+	_play_to(lands - 1)
+	assert_lt(_between_bodies(foes[1], foes[2]), apart - 2.0, "two come together")
+	_play_into(lands)
+	assert_eq(_named_at(lands), foes, "setup: all of them are hurt")
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	var meet := Rect2i(_mid(foes[1]) + Vector2i(1, -10), Vector2i(14, 16))
+	assert_gt(_lit(drawn, meet, [Color.WHITE]), 5, "a star where they knock")
+	assert_gt(_lit(drawn, _about(foes[0], 12), [Color.WHITE]), 5, "and where one trips")
+	_play_into(lands + 2)
+	assert_eq(_laid_over(), [foes[0]] as Array[int], "that one lies on its back")
+	assert_gt(_between_bodies(foes[1], foes[2]), apart + 2.0, "the others are thrown apart")
+
+
+## With its augments: they sway on after the bite, notes round their heads, until the stun is over;
+## and long low notes hang round their feet as long as they are slowed.
+func _check_the_second_verse(from: int) -> void:
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	_play_into(from + 22)
+	await _check_they_lean(-1.0)
+	assert_true(_snake().headless, "and so does the snake")
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for id: int in foes:
+		assert_gt(_lit(drawn, _at_feet_of(id), [_tone().dim, _tone().colour]), 12, "a low note")
+		var head := Vector2i(_drawer().head_of(id))
+		var over := Rect2i(head - Vector2i(13, 12), Vector2i(27, 12))
+		assert_gt(_lit(drawn, over, [_tone().colour, _tone().hot]), 4, "and notes round its head")
+	_play_into(from + 30)
+	assert_true(_is_itself(), "it has put its flute away")
+	drawn = await _snap()
+	for id: int in foes:
+		assert_eq(_lean_of(id), 0.0, "enemy %d is itself" % id)
+		assert_gt(_lit(drawn, _at_feet_of(id)), 12, "but for the notes at its feet")
+	_play_into(from + 57)
+
+
+## How far fighter [param id]'s figure leans, in radians, to the right above 0.
+func _lean_of(id: int) -> float:
+	return (_world.character(id).get_node(^"Mirror") as Node2D).rotation
+
+
+## How far it is from the middle of the body of fighter [param left], as it is drawn, to that of
+## [param right].
+func _between_bodies(left: int, right: int) -> float:
+	var faces := CharmerFaces.new(_drawer())
+	return faces.body_of(right).get_center().x - faces.body_of(left).get_center().x
+
+
+## Over the heads from the nearest enemy to the furthest, where nothing is but what flies.
+func _over_the_way() -> Rect2i:
+	var from := Vector2i(_feet_of(_battle.monsters[0].id)) + Vector2i(13, -46)
+	return Rect2i(from, Vector2i(int(_feet_of(_battle.monsters[2].id).x) - from.x - 10, 26))
+
+
+func _eyes_of(id: int, half: int) -> Rect2i:
+	var middle := Vector2i(CharmerFaces.new(_drawer()).eyes_of(id).get_center())
+	return Rect2i(middle - Vector2i(half, half), Vector2i(2 * half + 1, 2 * half + 1))
+
+
+func _at_feet_of(id: int) -> Rect2i:
+	return Rect2i(Vector2i(_feet_of(id)) - Vector2i(12, 9), Vector2i(25, 9))
+
+
+## The column the eye of the snake is in over the Charmer's hood, as [param drawn] has it.
+func _eye_of_the_snake(drawn: Dictionary[Vector2i, Color]) -> float:
+	var over := Rect2i(Vector2i(_feet_of(_user)) + Vector2i(-4, -44), Vector2i(44, 26))
+	for at: Vector2i in _only(drawn, over, [Color.WHITE]):
+		return at.x
+	return NAN
+
+
 func _snake() -> CharmerCompanion:
 	return _world.character(_user).companion as CharmerCompanion
 
@@ -427,7 +577,7 @@ func test_r4_it_lets_go() -> void:
 		await _check_what_is_out_still_lands(ability)
 		await _check_a_step_ends_nothing(ability)
 		_fight(_five_of_each())
-		_check_it_lets_go(ability, MOMENTS[ability], DANCE if ability != DANCE else SHED)
+		_check_it_lets_go(ability, MOMENTS[ability], SHED)  # which begins with the figure whole
 
 
 ## Whole again, it has the head of its snake too.
@@ -466,10 +616,15 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 		_let_it_be()
 
 
-## Whether the Charmer is still in the middle of [param ability]: out of its skin, or with its snake
-## round the party.
+## Whether the Charmer is still in the middle of [param ability]: out of its skin, with its snake
+## round the party, or with that out from its hood.
 func _goes_on(ability: StringName) -> bool:
-	return _snake().taken if ability == SOFTY else not _is_itself()
+	match ability:
+		SOFTY:
+			return _snake().taken
+		DANCE:
+			return _snake().headless
+	return not _is_itself()
 
 
 ## A step and a strike in the middle of [param ability] end nothing of it: it goes along to where
@@ -485,6 +640,10 @@ func _check_a_step_ends_nothing(ability: StringName) -> void:
 		_play_tick()
 		var what: String = "%s, a step and a strike, %d" % [ability, later]
 		assert_true(_goes_on(ability), "%s: it goes on" % what)
+		var sprite: CharacterSprite = _world.character(_user)
+		var glides: bool = absf(sprite.position.x - _fighter().x * World.TILE) > 0.5
+		if glides or sprite.is_attacking():
+			assert_eq(sprite.look.pose, &"", "%s: its flute is down" % what)
 		if ability == SHED:
 			assert_gte(_tall(await _snap()), SKIN_TALL, "%s: the skin stands there" % what)
 			assert_eq(_off_its_place(), Vector2(-STEPS_BACK, 0.0), what)
