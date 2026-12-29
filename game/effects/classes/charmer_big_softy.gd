@@ -183,7 +183,9 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 	var act: ClassDrawer.Act = drawer.find(&"coil", event.source_id)
 	var softy: Softy = drawer.shape_of(act) as Softy if act != null else null
 	var those := Struck.new()
-	those.ids = those_reached().ids
+	for id: int in those_reached().ids:
+		if not drawer.faces.is_inside(id):  # whoever is has nothing round it, and lies nowhere
+			those.ids.append(id)
 	if augment == TIGHT_SQUEEZE:
 		for id: int in those.ids:
 			those.held.append(_held(id))

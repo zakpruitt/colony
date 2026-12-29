@@ -77,9 +77,10 @@ const FLAKES: int = 2
 const APART: float = 0.05
 const HIGH: float = 11.0
 const WORN: float = 0.07
-## Seconds a sting is seen for, and how long its rays are.
+## Seconds a sting is seen for, how long its rays are, and their ways out.
 const STINGS: float = 0.18
 const RAY: float = 4.0
+const RAYS: Array[Vector2] = [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]
 ## When the light sets out along the scarf, how many seconds it takes to its end, and how many more
 ## all of the stripes are lit.
 const LIGHTS: float = 0.2
@@ -396,7 +397,7 @@ func _draw_stings(those: Reached, share: float) -> void:
 	var far: float = roundf(RAY * minf(share * 2.0 + 0.4, 1.0))
 	for i: int in those.ids.size():
 		var at: Vector2 = struck_at(those, i)
-		for way: Vector2 in [Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		for way: Vector2 in RAYS:
 			var colour: Color = Color.WHITE if share < 0.4 else tone().hot
 			drawer.line(at + way * near, at + way * far, colour)
 

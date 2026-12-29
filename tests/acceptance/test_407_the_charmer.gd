@@ -600,7 +600,8 @@ func test_r3_one_may_die_inside() -> void:
 
 
 ## What an ability before it has hung on an enemy (folds of skin, cold air, low notes) is not seen
-## where that stood while it is in the snake.
+## where that stood while it is in the snake, and what lands of one meanwhile does not hold its
+## figure: it flies out of the mouth in its time.
 func test_r3_nothing_hangs_where_nobody_stands() -> void:
 	_fight(_five_of_each())
 	for before: StringName in [SHED, SOFTY, DANCE]:
@@ -609,11 +610,14 @@ func test_r3_nothing_hangs_where_nobody_stands() -> void:
 		_play_to(_cast(before).tick + 18)
 		_hold_still()
 		var there := Rect2i(_mid(gone.id) - Vector2i(10, 30), Vector2i(21, 44))
-		_play_to(_cast(MEAL).tick + 8)
+		var from: int = _cast(MEAL).tick
+		_play_to(from + 8)
 		assert_has(_out_of_sight(), gone.id, "setup: it is inside")
 		var bears: Array = gone.statuses.keys()
 		assert_gt(bears.size(), 1, "setup: %s does something to it yet" % before)
 		assert_eq(_lit(await _snap(), there), 0, "%s: nothing hangs there" % before)
+		_play_to(from + 24)
+		assert_lt(_off_its_place(gone.id).x, -8.0, "%s: it flies out of the mouth" % before)
 
 
 ## The enemies whose figures are not drawn.

@@ -343,7 +343,7 @@ func _draw_notes(act: ClassDrawer.Act, tune: Tune) -> void:
 		var low: bool = tune.low and which == NOTES - 1
 		var colour: Color = tone().hot if which % 2 == 0 else tone().colour
 		for enemy: Combatant in enemies():
-			if not drawer.standing(enemy.id):
+			if not drawer.faces.is_there(enemy.id):
 				continue
 			var to: Vector2 = _over_eyes(enemy.id)
 			to.y = foot_row(enemy.id) - OVER_FLOOR if low else to.y

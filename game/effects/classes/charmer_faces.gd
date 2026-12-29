@@ -33,7 +33,13 @@ func _init(drawer: DrawerFighters) -> void:
 ## Whether there is somebody for things to hang on: fighter [param id] stands, and is not in the
 ## snake, where its figure isn't drawn.
 func is_there(id: int) -> bool:
-	return _drawer.standing(id) and not _drawer.world().character(id).loans.is_away()
+	return _drawer.standing(id) and not is_inside(id)
+
+
+## Whether fighter [param id] is in the snake.
+func is_inside(id: int) -> bool:
+	var sprite: CharacterSprite = _drawer.world().character(id)
+	return sprite != null and sprite.loans.is_away()
 
 
 ## The box round the eyes of fighter [param id], in the world's pixels; an empty one when it is not
