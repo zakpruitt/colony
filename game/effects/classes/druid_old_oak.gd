@@ -174,7 +174,7 @@ func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, oak: Oak) -> void:
 		oak.goes = maxf(oak.goes, float(last) / Simulation.TICKS_PER_SECOND)
 	var throws: AbilityEffect = DrawerEffects.added_by(ability, SQUIRREL)
 	if throws != null:
-		_seat_squirrel(oak, throws, one_found(act, throws), act.facing)
+		oak.squirrel = DruidSquirrel.new(throws, oak.foot, oak.half, act.facing)
 	for id: StringName in [FALLING_LEAVES, RIPE_ACORNS]:
 		var falls: AbilityEffect = DrawerEffects.added_by(ability, id)
 		if falls != null:
@@ -187,13 +187,6 @@ func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, oak: Oak) -> void:
 	oak.goes += STAYS
 	act.life = oak.goes + FADES
 	drawer.keep(act, oak)
-
-
-## The squirrel that brings [param throws] sits on the side of [param oak] that fighter
-## [param target] stands on, or on that [param otherwise] for none.
-func _seat_squirrel(oak: Oak, throws: AbilityEffect, target: int, otherwise: float) -> void:
-	var way: float = side_of(target, oak.foot.x, otherwise)
-	oak.squirrel = DruidSquirrel.new(throws, oak.foot, oak.half, way)
 
 
 static func _add_beats(oak: Oak, effect: AbilityEffect) -> void:
@@ -218,7 +211,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			oak.is_sure = true
 		SQUIRREL:
 			if oak.squirrel == null:
-				_seat_squirrel(oak, effect, drawer.reached(0), act.facing)
+				oak.squirrel = DruidSquirrel.new(effect, oak.foot, oak.half, act.facing)
 			oak.squirrel.strike(drawer.reached_at(0, true), act.age)
 		FALLING_LEAVES, RIPE_ACORNS:
 			_windfall_of(oak, effect, augment).land(those_reached(), act.age)

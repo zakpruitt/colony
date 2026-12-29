@@ -149,9 +149,6 @@ func _called(act: ClassDrawer.Act) -> Shown:
 	var shown := Shown.new()
 	var run: DruidRun = shown.run
 	run.way = act.facing
-	var enemies: Vector2 = _span(false, act.from.x + act.facing)
-	if (enemies.x + enemies.y) / 2.0 != act.from.x:
-		run.way = signf((enemies.x + enemies.y) / 2.0 - act.from.x)
 	run.ring = act.from.x - run.way * RING_BEHIND
 	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
 	if room != null:
@@ -353,19 +350,6 @@ func _is_over(shown: Shown, age: float) -> bool:
 		if not shown.trampled[id].is_over(age):
 			return false
 	return true
-
-
-## The x of the first and of the last who stand of the allies or of the enemies; [param otherwise]
-## for none.
-func _span(of_allies: bool, otherwise: float) -> Vector2:
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	var span := Vector2(INF, -INF)
-	if battle != null:
-		for one: Combatant in battle.heroes if of_allies else battle.monsters:
-			if drawer.standing(one.id):
-				var x: float = drawer.world().character(one.id).position.x
-				span = Vector2(minf(span.x, x), maxf(span.y, x))
-	return span if span.x < INF else Vector2(otherwise, otherwise)
 
 
 ## The middle of the allies and that of the enemies.

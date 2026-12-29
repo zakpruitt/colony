@@ -51,6 +51,9 @@ const DANDELION: StringName = &"dandelion"
 const POLLEN: StringName = &"pollen"
 const BLOOMS_TWICE: StringName = &"blooms_twice"
 const SNAPDRAGON: StringName = &"snapdragon"
+## The part of the Druid that is its log, and the thick end of that on its sheet.
+const LOG: NodePath = ^"Mirror/Rig/weapon"
+const LOG_END: Vector2 = Vector2(28, 9)
 ## Seconds of the wind-up before the seed leaves the log; how high it is thrown, and how much higher
 ## for each pixel it goes; and the pixels that follow it.
 const FLICKS: float = 0.06
@@ -67,7 +70,7 @@ const BURSTS_WIDE := Vector2(5.0, 17.0)
 const FALLS: float = 0.4
 const DROPS: int = 6
 const DROPS_WIDE: float = 7.0
-## A plant that has had no heal so long after one was due grows without.
+## So long after a heal was due that has not come a plant grows, or opens, without it.
 const LATE: float = 0.12
 ## The act is kept for so long after its last landing, and after a fight's end: until the last petal
 ## lies still. What was yet to land then goes out in so many seconds.
@@ -267,8 +270,9 @@ func _find_them(act: ClassDrawer.Act, bed: Bed) -> void:
 		_aim(act, bed)
 
 
-## [param plant] is carried along by its bearer, grows when a heal is late, and opens in its time,
-## its landing told or not. One whose bearer fell withers once it has nothing left to do.
+## [param plant] is carried along by its bearer, and opens in its time, its landing told or not. One
+## whose bearer fell, and is healed no more, grows on without, and withers once it has nothing left
+## to do.
 func _tend(plant: DruidPlant, bed: Bed, age: float, delta: float) -> void:
 	var sprite: CharacterSprite = drawer.world().character(plant.bearer)
 	if drawer.standing(plant.bearer):
@@ -328,7 +332,7 @@ func _root_of(plant: DruidPlant) -> Vector2:
 ## with the use.
 func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
 	if act.age < FLICKS or seeds.from == Vector2.INF:
-		seeds.from = log_of(act)
+		seeds.from = _log_of(act)
 	var share: float = clampf((act.age - FLICKS) / (seeds.lands - FLICKS), 0.0, 1.0)
 	for id: int in seeds.to:
 		var to: Vector2 = crown_of(id)
@@ -340,6 +344,12 @@ func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
 		var at := Vector2i(over(seeds.from, to, share, high).round())
 		drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(2, 2)), inks[3])
 		drawer.px_rect(Rect2i(at, Vector2i.ONE), inks[4])
+
+
+## Where the thick end of the log of the Druid of [param act] is.
+func _log_of(act: ClassDrawer.Act) -> Vector2:
+	var sprite: CharacterSprite = drawer.world().character(act.source)
+	return on_figure(sprite, LOG, LOG_END) if sprite != null else act.from
 
 
 # --- On the head ------------------------------------------------------------------

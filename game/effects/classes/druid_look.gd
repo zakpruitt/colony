@@ -5,11 +5,8 @@ extends AbilityLook
 ## are drawn now, whom an effect would find, and what stands behind the figures ([method
 ## draw_behind]).
 
-## The parts of a figure that hold its crown and, for the Druid, its log; and the thick end of that
-## on its sheet.
+## The part of a figure that holds its crown.
 const HEAD: NodePath = ^"Mirror/Rig/head"
-const LOG: NodePath = ^"Mirror/Rig/weapon"
-const LOG_END: Vector2 = Vector2(28, 9)
 ## How much of its colour a line is painted in, over its dim: the glow lightens what is lit
 ## ([WorldGlow]), and this bright a green to white.
 const UNDER_GLOW: float = 0.62
@@ -56,14 +53,13 @@ func heard(_event: SimEvent) -> void:
 	pass
 
 
-## Begins an act as [method ClassDrawer.begin] does, but one that isn't aimed at an enemy faces the
-## way its hero's figure does: that looks toward the enemies, on whichever side of it an ally
-## stands.
+## Begins an act as [method ClassDrawer.begin] does, but it faces the enemies: the Druid itself
+## looks at whomever a move is on, also at an ally behind it.
 func begin(look: StringName, event: SimEvent, life: float) -> ClassDrawer.Act:
 	var act: ClassDrawer.Act = drawer.begin(look, event, life)
-	var sprite: CharacterSprite = drawer.world().character(act.source)
-	if sprite != null and act.target < Expedition.FIRST_MONSTER_ID:
-		act.facing = sprite.seat.facing
+	var enemies: Vector2 = _span(false, act.from.x)
+	if enemies.x + enemies.y != act.from.x * 2.0:
+		act.facing = signf(enemies.x + enemies.y - act.from.x * 2.0)
 	return act
 
 
@@ -111,12 +107,6 @@ func body_of(id: int) -> Vector2:
 	return (sprite.transform * (figure.transform * at) - half).round()
 
 
-## Where the thick end of the log of the Druid of [param act] is.
-func log_of(act: ClassDrawer.Act) -> Vector2:
-	var sprite: CharacterSprite = drawer.world().character(act.source)
-	return on_figure(sprite, LOG, LOG_END) if sprite != null else act.from
-
-
 ## How many pixels the room is high over a spot of its floor, [param aside] pixels beside
 ## [param foot].
 func room_over(aside: float, foot: Vector2) -> float:
@@ -135,13 +125,17 @@ func has_ground(place: Vector2) -> bool:
 	return not view.is_open(Vector2i((under / World.TILE).floor()))
 
 
-## On which side of [param x] fighter [param id] stands: 1 to the right, -1 to the left, or
-## [param otherwise] for none.
-func side_of(id: int, x: float, otherwise: float) -> float:
-	var sprite: CharacterSprite = drawer.world().character(id)
-	if sprite == null or sprite.position.x == x:
-		return otherwise
-	return signf(sprite.position.x - x)
+## The x of the first and of the last who stand of the allies or of the enemies; [param otherwise]
+## for none.
+func _span(of_allies: bool, otherwise: float) -> Vector2:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var found := Vector2(INF, -INF)
+	if battle != null:
+		for one: Combatant in battle.heroes if of_allies else battle.monsters:
+			if drawer.standing(one.id):
+				var x: float = drawer.world().character(one.id).position.x
+				found = Vector2(minf(found.x, x), maxf(found.y, x))
+	return found if found.x < INF else Vector2(otherwise, otherwise)
 
 
 # --- Whom it finds ------------------------------------------------------------
