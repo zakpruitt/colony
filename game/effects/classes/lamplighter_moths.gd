@@ -243,6 +243,13 @@ func _move_on(act: ClassDrawer.Act, out: Out, index: int, now: float, lamp: Vect
 		out.onward = sent
 
 
+## The one they set out for has fallen before they were there, or the lamp was put down: those that
+## are out fly home.
+func in_vain(act: ClassDrawer.Act) -> void:
+	act.life = act.age + LONGEST
+	ending(act)
+
+
 ## The fight is over: all of them fly home from wherever they are.
 func ending(act: ClassDrawer.Act) -> void:
 	var out: Out = drawer.shape_of(act) as Out
@@ -255,7 +262,9 @@ func ending(act: ClassDrawer.Act) -> void:
 			out.clouds[index] = out.clouds[index].going_on(-1, now, lamp)
 	out.dust = 0.0
 	out.holes = 0.0
-	if out.big != null:
+	if out.big != null and not out.big.is_out(now):
+		out.big = null
+	elif out.big != null:
 		out.big.follow(Vector2.ZERO, 0.0, now, true, lamp)
 
 

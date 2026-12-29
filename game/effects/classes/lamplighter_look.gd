@@ -54,6 +54,9 @@ const STRAYS: int = 3
 const SPARK_LIFE: float = 0.4
 const SPARK_FALLS: float = 90.0
 const SPARK_BOUNCES: float = 0.3
+## The embers of a flame that goes out in the air, and how fast they fly.
+const EMBERS: int = 4
+const EMBERS_FAST: float = 24.0
 
 var drawer: LamplighterDrawer
 ## The ability's tone, its colour as lines are painted in it ([constant UNDER_GLOW]).
@@ -79,6 +82,11 @@ func draw_behind(_act: ClassDrawer.Act, _canvas: LamplighterBehind) -> void:
 ## [param event] of the fight, of one of [constant LamplighterDrawer.HEARD], whoever's it is.
 func heard(_event: SimEvent) -> void:
 	pass
+
+
+## The wind-up that [param act] was begun in has come to nothing: it is over.
+func in_vain(act: ClassDrawer.Act) -> void:
+	act.life = 0.0
 
 
 # --- Where things are ---------------------------------------------------------
@@ -156,6 +164,13 @@ func throw_sparks(at: Vector2, count: int, fast: float) -> void:
 		var colour: Color = tone().hot if i % 3 == 0 else tone().colour
 		way *= fast * rng.randf_range(0.5, 1.0)
 		drawer.spark(at, way, colour, SPARK_LIFE, SPARK_FALLS, SPARK_BOUNCES)
+
+
+## What was on its way through the air at [param places], and has nobody to go to any more, goes out
+## where it is.
+func go_out(places: PackedVector2Array) -> void:
+	for at: Vector2 in places:
+		throw_sparks(at, EMBERS, EMBERS_FAST)
 
 
 ## Lays [param ink] in its own colours on [param canvas], its own middle at [param at], in one

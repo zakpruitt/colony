@@ -226,6 +226,18 @@ const MOMENTS: Dictionary[StringName, Array] = {
 	&"dazzle": [-1, 4, 12],
 	&"pass_the_flame": [-1, 3, 58],
 }
+## Moments at which a fight is won in the middle of each move, in ticks after its use; and at which
+## of them some of it is in the air, on its way to an enemy. At the second of Lit Ground its pool
+## has drawn together, and at that of Pass the Flame all but the Lamplighter have thrown theirs.
+const WON_AT: Dictionary[StringName, Array] = {
+	&"lit_ground": [13, 37], &"moths": [12], &"dazzle": [0, 4], &"pass_the_flame": [3, 59]
+}
+const ALOFT_AT: Dictionary[StringName, int] = {&"lit_ground": 13, &"pass_the_flame": 59}
+## Ticks after a won fight till what shone is out, and till the moths are home.
+const OUT_IN: int = 3
+const HOME_IN: int = 9
+## Ticks after a use by which the last of any move has landed.
+const LAST_LANDING: int = 66
 ## What of each move goes on the longest.
 const LASTS: Dictionary[StringName, StringName] = {
 	&"lit_ground": &"light",
@@ -233,6 +245,18 @@ const LASTS: Dictionary[StringName, StringName] = {
 	&"dazzle": &"dazzle",
 	&"pass_the_flame": &"flame",
 }
+## When somebody strikes while an ability goes on, in ticks after its use, and the ticks a strike
+## that is let go takes to land.
+const STRIKE_AT: Dictionary[StringName, Array] = {&"lit_ground": [10, 46], &"dazzle": [15, 30]}
+const SWING: int = 3
+## Further than anybody stands, in tiles; where the enemies stand for what flies to them, and with
+## the second within reach of what jumps over from the first.
+const WIDE: float = 1000.0
+const FURTHER: Array[float] = [4.0, 8.0, 12.0]
+const BESIDE: Array[float] = [4.0, 5.9, 12.0]
+## How far each hero stands from the wall behind the party, in tiles: two or more from the next, so
+## that a pool under one lies under nobody else. The first enemy is in the room with them.
+const PLACES: Array[float] = [4.5, 2.5, 7.5, 0.5]
 ## Critical hits one after the other, each how many ticks after the one before (x), on which enemy
 ## (y) and how hard (z, below 0 for one that is not critical); and how their numbers are written as
 ## the last has come.
@@ -404,6 +428,15 @@ static func along_row(drawn: Dictionary[Vector2i, Color], row: int) -> Vector2i:
 	return ends
 
 
+## How many of [param drawn] are 18 columns or more from each of [param stands].
+static func apart_from(drawn: Dictionary[Vector2i, Color], stands: Array[float]) -> int:
+	var found: int = 0
+	for place: Vector2i in drawn:
+		var near: Callable = func(x: float) -> bool: return absf(x - place.x) < 18.0
+		found += 0 if stands.any(near) else 1
+	return found
+
+
 ## How many rows of light stand on each other in [param drawn] where the flame of [param act] is
 ## highest on what fighter [param id] holds, the Lamplighter's in its lamp; none without an act.
 static func flame(drawn: Dictionary[Vector2i, Color], act: ClassDrawer.Act, id: int) -> int:
@@ -432,6 +465,22 @@ static func motes(drawn: Dictionary[Vector2i, Color], size: int, floor_row: int)
 				var its_own: bool = mini(x, y) >= 0 and maxi(x, y) < size
 				alone = alone and drawn.has(place + Vector2i(x, y)) == its_own
 		found += 1 if alone else 0
+	return found
+
+
+## The poses of [param class_id]'s figure, that of [param sprite], in which nothing that it holds
+## can shine, a flame has no place or no hand is known; bare, it has laid it down.
+static func never_lit(class_id: StringName, sprite: CharacterSprite) -> Array[StringName]:
+	var found: Array[StringName] = []
+	var sheet: PixelSheet = sprite.look.drawn_sheet
+	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(class_id, sheet)
+	if not poses.has(&""):
+		found.append(&"the figure itself")
+	for pose: StringName in poses:
+		var held: LamplighterWeapons = LamplighterWeapons.of(poses[pose])
+		var lit: bool = held.lit.size() > 1 and not held.flames.is_empty()
+		if held.hand == Vector2.ZERO or not (lit or pose == &"bare"):
+			found.append(pose)
 	return found
 
 

@@ -382,10 +382,11 @@ func _shows(lent: Lent, id: int, age: float) -> bool:
 func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 	if act.look == &"flash":
 		_feet.clear()
+		for hero: Hero in drawer.world().simulation.party.heroes:
+			_add_feet(hero.id)
 		var battle: Battle = drawer.world().simulation.expedition.battle
-		if battle != null:
-			_add_feet(battle.heroes)
-			_add_feet(battle.monsters)
+		for monster: Combatant in battle.monsters if battle != null else []:
+			_add_feet(monster.id)
 		var flash: LamplighterFlash = drawer.shape_of(act)
 		flash.light_floor(canvas, tone(), lamp_of(act), act.age, _feet)
 	var dazzled: Dazzled = drawer.shape_of(act) as Dazzled
@@ -400,10 +401,9 @@ func draw_behind(act: ClassDrawer.Act, canvas: LamplighterBehind) -> void:
 			_shade.stand(canvas, sprite, DrawerMath.ease_out(up), away, lines.dim)
 
 
-func _add_feet(fighters: Array[Combatant]) -> void:
-	for fighter: Combatant in fighters:
-		if drawer.standing(fighter.id):
-			_feet.append(feet_of(fighter.id).x)
+func _add_feet(id: int) -> void:
+	if drawer.standing(id):
+		_feet.append(feet_of(id).x)
 
 
 ## Stars turn before the eyes of enemy [param id], which sparkle [param since] it was blinded.

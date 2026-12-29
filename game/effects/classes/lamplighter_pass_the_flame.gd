@@ -32,6 +32,9 @@ class Passed:
 	var thrown: AbilityEffect
 	var lands := PackedFloat32Array()
 	var landed: int = 0
+	## Where those flames are, as last drawn, that have an enemy to come to or have only just left
+	## the lamp.
+	var aloft := PackedVector2Array()
 
 
 const ID: StringName = &"pass_the_flame"
@@ -128,8 +131,10 @@ func status(event: SimEvent) -> void:
 
 func landed(event: SimEvent, _effect: AbilityEffect, _augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"flame", event.source_id)
-	if act != null:
-		(drawer.shape_of(act) as Passed).landed += 1
+	var passed: Passed = drawer.shape_of(act) as Passed if act != null else null
+	if passed != null:
+		passed.landed += 1
+		passed.aloft = passed.aloft.slice(1)  # the first of them has come
 	var burst: ClassDrawer.Act = drawer.begin(&"burst", event, BURSTS)
 	burst.at = drawer.reached_at(0, true)
 	throw_sparks(burst.at, BURST_SPARKS, SPARKS_FAST)
@@ -154,13 +159,24 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 			lent.leave_the_fallen(drawer)
 
 
+func in_vain(act: ClassDrawer.Act) -> void:
+	super(act)
+	go_out((drawer.shape_of(act) as Passed).aloft)
+
+
+## The fight is over: what burns dies down, and what is on its way to an enemy goes out in the air.
+## What has been thrown is not lit again.
 func ending(act: ClassDrawer.Act) -> void:
 	var passed: Passed = drawer.shape_of(act) as Passed
 	if passed == null:
 		return
 	var gone: float = act.age + GOES_OUT
+	for id: int in passed.lit.until:
+		if _height(act, passed, id) < 0.0:
+			passed.lit.until[id] = 0.0
 	for lent: Lent in passed.all:
 		lent.end(gone)
+	go_out(passed.aloft)
 	passed.again = INF
 	passed.lands.clear()
 	act.life = minf(act.life, gone)
@@ -231,6 +247,7 @@ func draw(act: ClassDrawer.Act) -> void:
 	var passed: Passed = drawer.shape_of(act)
 	var beat: int = int(act.age * FLICKERS)
 	var since: float = act.age - passed.used
+	passed.aloft.clear()
 	if since < 0.0:
 		_draw_leaving(act, passed, since, beat)
 		return
@@ -257,11 +274,16 @@ func _draw_leaving(act: ClassDrawer.Act, passed: Passed, till: float, beat: int)
 	LamplighterFlame.stand(drawer, tone(), lamp, roundi(LAMP_TALL * grown), beat)
 	if till > -OVER_IN:
 		var to: Vector2 = drawer.middle_of(act.target)
-		var gone: float = 1.0 + till / OVER_IN
-		LamplighterFlame.hop(drawer, tone(), lamp, to, gone, OVER_HIGH, beat)
+		_fly(passed, lamp, to, 1.0 + till / OVER_IN, OVER_HIGH, beat)
 	if till > -HOP and not passed.allies.is_empty():
-		var to: Vector2 = held_by(act, passed.allies[0])
-		LamplighterFlame.hop(drawer, tone(), lamp, to, 1.0 + till / HOP, HOP_HIGH, beat)
+		_fly(passed, lamp, held_by(act, passed.allies[0]), 1.0 + till / HOP, HOP_HIGH, beat)
+
+
+## A flame on its way from [param from] to [param to], [param gone] of it behind it, which goes out
+## in the air if it has nobody to go to any more.
+func _fly(passed: Passed, from: Vector2, to: Vector2, gone: float, high: float, beat: int) -> void:
+	passed.aloft.append(over(from, to, gone, high))
+	LamplighterFlame.hop(drawer, tone(), from, to, gone, high, beat)
 
 
 ## The flame on its way round the party, on what the first holds at the age [param begins].
@@ -335,8 +357,7 @@ func _draw_enemies(act: ClassDrawer.Act, passed: Passed, since: float, beat: int
 			LamplighterFlame.stand(drawer, tone(), middle, EMBER, beat)
 			if came > -JUMP:
 				var from: Vector2 = _top_of(passed.enemies[index - 1])
-				var gone: float = 1.0 + came / JUMP
-				LamplighterFlame.hop(drawer, tone(), from, middle, gone, HOP_HIGH, beat)
+				_fly(passed, from, middle, 1.0 + came / JUMP, HOP_HIGH, beat)
 			continue
 		if came < RINGS:
 			LamplighterFlame.arrive(drawer, lines.colour, middle, came / RINGS)
@@ -378,8 +399,7 @@ func _draw_throw(act: ClassDrawer.Act, passed: Passed, index: int, share: float,
 	var by: int = _thrower(act, passed, index)
 	if foe < 0 or by < 0:
 		return
-	var from: Vector2 = held_by(act, by)
-	LamplighterFlame.hop(drawer, tone(), from, drawer.middle_of(foe), share, FLIES_HIGH, beat)
+	_fly(passed, held_by(act, by), drawer.middle_of(foe), share, FLIES_HIGH, beat)
 
 
 ## Who throws the [param index]th: those who stand take turns, the nearest ally first and the

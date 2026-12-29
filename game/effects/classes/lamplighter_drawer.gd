@@ -7,6 +7,9 @@ extends ClassDrawer
 ##
 ## As a fight begins it reads where light lies on what each hero holds ([LamplighterWeapons]) and
 ## what its looks find on each monster ([LamplighterBody]), so that nothing is read in the fight.
+##
+## What a look began in a wind-up that comes to nothing, as its hero is stunned or falls, its target
+## falls or the fight ends, is ended by the look ([method LamplighterLook.in_vain]).
 
 ## What of the fight each look hears, whoever's it is.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.HIT, SimEvent.Kind.MISSED]
@@ -37,13 +40,37 @@ func setup(stage: World) -> void:
 	add_child(_behind)
 
 
+func lost(id: int) -> void:
+	for act: Act in _winding.get(id, []):
+		(act.shown_by as LamplighterLook).in_vain(act)
+	_winding.erase(id)
+	super(id)
+
+
+func fight_over() -> void:
+	for id: int in _winding.keys():
+		lost(id)
+	super()
+
+
 func _on_sim_event(event: SimEvent) -> void:
 	super(event)
 	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
 		_read_figures()
+	elif event.kind == SimEvent.Kind.DIED:
+		_lose_aim(event.source_id)
 	elif event.kind in HEARD and not _acts.is_empty() and _world.may_animate(event):
 		for id: StringName in _looks:
 			(_looks[id] as LamplighterLook).heard(event)
+
+
+## Fighter [param id] has fallen. The fight drops every wind-up at it with no event of its own, and
+## the hero may begin the next on the same tick: so what it had begun ends here.
+func _lose_aim(id: int) -> void:
+	for source: int in _winding.keys():
+		var begun: Array = _winding[source]
+		if begun.any(func(act: Act) -> bool: return act.target == id):
+			lost(source)
 
 
 ## Reads the figures of all in the fight that begins, if a hero of the class is in it.

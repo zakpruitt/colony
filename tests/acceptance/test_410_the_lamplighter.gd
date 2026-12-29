@@ -8,27 +8,10 @@ const SEED: int = 400
 ## What its cards promise, second by second, and when to cut each move short is with its numbers.
 const TABLE := preload("res://tests/support/classes/lamplighter.gd")
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
-## Ticks after a won fight till what shone is out, and till the moths are home.
-const OUT_IN: int = 3
-const HOME_IN: int = 9
 const LIT: StringName = &"lit_ground"
 const MOTHS: StringName = &"moths"
 const DAZZLE: StringName = &"dazzle"
 const FLAME: StringName = &"pass_the_flame"
-## When somebody strikes while an ability goes on, in ticks after its use, and the ticks a strike
-## that is let go takes to land ([method _strike_into]).
-const STRIKE_AT: Dictionary[StringName, Array] = {&"lit_ground": [10, 46], &"dazzle": [15, 30]}
-const SWING: int = 3
-## Further than anybody stands, in tiles; where the enemies stand for what flies to them, and with
-## the second within reach of what jumps over from the first.
-const WIDE: float = 1000.0
-const FURTHER: Array[float] = [4.0, 8.0, 12.0]
-const BESIDE: Array[float] = [4.0, 5.9, 12.0]
-## How far each hero stands from the wall behind the party, in tiles: two or more from the next, so
-## that a pool under one lies under nobody else. The first enemy is in the room with them.
-const PLACES: Array[float] = [4.5, 2.5, 7.5, 0.5]
-## Ticks after a use by which the last of any move has landed.
-const LAST_LANDING: int = 66
 
 ## The way the enemies stand from the Lamplighter: 1 to the right, -1 to the left.
 var _way: int = 1
@@ -51,19 +34,17 @@ func test_r2_each_card_is_true() -> void:
 func _make_ready(_ability: StringName) -> void:
 	for hero: Combatant in _battle.heroes:
 		hero.health = 600
-	_battle._left = -WIDE
-	_battle._right = WIDE
+	_battle._left = -TABLE.WIDE
+	_battle._right = TABLE.WIDE
 
 
 ## The Rogue strikes in the light and after it, and an enemy while it is blinded and after.
 func _strike_into(ability: StringName, ticks: int) -> void:
-	var at: Array = STRIKE_AT.get(ability, [])
-	var striker: Combatant = _battle.heroes[1]
-	if ability == &"dazzle":
-		striker = _battle.monsters[0]
-	if at.has(ticks + SWING):
+	var at: Array = TABLE.STRIKE_AT.get(ability, [])
+	var striker: Combatant = _battle.monsters[0] if ability == DAZZLE else _battle.heroes[1]
+	if at.has(ticks + TABLE.SWING):
 		striker.ready_tick = _battle.tick
-		striker.windup_ticks = SWING - 1
+		striker.windup_ticks = TABLE.SWING - 1
 	elif at.has(ticks):
 		_hold_still()
 
@@ -98,12 +79,12 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 	_way = 1
 
 
-## The calm fight goes the way of [member _way], its heroes at their [constant PLACES].
+## The calm fight goes the way of [member _way], its heroes at their places in [constant TABLE].
 func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
 	super(ability, apart)
 	var wall: float = (_walls().x if _way > 0 else _walls().y + 1) / World.TILE
 	for i: int in _battle.heroes.size():
-		_battle.heroes[i].x = wall + PLACES[i] * _way
+		_battle.heroes[i].x = wall + TABLE.PLACES[i] * _way
 	for i: int in apart.size():
 		_battle.monsters[i].x = _fighter().x + apart[i] * _way
 	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
@@ -123,17 +104,7 @@ func test_r3_whatever_a_hero_holds_can_be_lit() -> void:
 	for class_id: StringName in Content.hero_class_ids():
 		var sprite: CharacterSprite = CharacterSprite.for_hero(class_id)
 		add_child_autofree(sprite)
-		var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(
-			class_id, sprite.look.drawn_sheet
-		)
-		assert_true(poses.has(&""), "(the figure is among its poses)")
-		for pose: StringName in poses:
-			var held: LamplighterWeapons = LamplighterWeapons.of(poses[pose])
-			if pose != &"bare":
-				var what: String = "%s %s" % [class_id, pose]
-				assert_gt(held.lit.size(), 1, "%s: something shines" % what)
-				assert_gt(held.flames.size(), 0, "%s: a flame stands on it" % what)
-			assert_ne(held.hand, Vector2.ZERO, "%s %s: a hand holds it" % [class_id, pose])
+		assert_eq(TABLE.never_lit(class_id, sprite), [], "%s: lit in every pose" % class_id)
 
 
 ## A guardian is too heavy to be sent at its neighbour or turned round with its blow: it shudders
@@ -145,7 +116,7 @@ func test_r3_a_guardian_stays_in_its_place() -> void:
 	guardian.def_id = &"slime_king"
 	_world.cast.remove(guardian.id)
 	_world.guardians.note(_sim)
-	_stand_apart(DAZZLE, FURTHER)
+	_stand_apart(DAZZLE, TABLE.FURTHER)
 	_check_it_shudders(guardian.id, _cast(DAZZLE).tick + 17, "it goes for nobody")
 	_miss(guardian.id)
 	_check_it_shudders(guardian.id, _sim.tick + 5, "it does not turn round")
@@ -160,7 +131,7 @@ func _check_it_shudders(id: int, till: int, what: String) -> void:
 	var as_it_is: bool = true
 	while _sim.tick < till:
 		_play_frames(1)
-		off = maxf(off, absf(_leans(id)))
+		off = maxf(off, absf(_off_its_place(id).x))
 		as_it_is = as_it_is and figure.rotation == 0.0 and sprite.loans.squeezed == Vector2.ONE
 	assert_eq(off, 1.0, "%s: it shudders" % what)
 	assert_true(as_it_is, "%s: and stands as it did" % what)
@@ -168,13 +139,10 @@ func _check_it_shudders(id: int, till: int, what: String) -> void:
 
 ## The light falls out of the lamp and is at the ally's feet as it lands. A pool of it opens there,
 ## goes along while the ally runs in, and lies where it first stands. What the ally holds shines
-## for as long as it is keen, and its critical hits throw sparks.
-##
-## With its augments the pool lies under the whole party and what each of them holds shines; a beam
-## goes along with the ally, for longer; a spark is at the nearest enemy as each blow lands
-## ([method _check_flying_sparks]); and the pool draws together and flares at the feet of them all.
+## for as long as it is keen, and its critical hits throw sparks. With its augments the pool lies
+## under the whole party, and what each of them holds shines; and a beam goes along with the ally.
 func _check_lit_ground(all: bool) -> void:
-	_stand_apart(LIT, FURTHER)
+	_stand_apart(LIT, TABLE.FURTHER)
 	var ally: int = _battle.heroes[1].id
 	_cast(LIT, SimEvent.Kind.ABILITY_STARTED)
 	_run_in(3)
@@ -215,26 +183,22 @@ func _check_lit_ground(all: bool) -> void:
 
 ## They are on their way in the wind-up, one after another, while the lantern has none of its own;
 ## the first is on the strongest enemy as it is marked, and soon all of them are there, opening and
-## closing their wings. At a hit on it they flutter up and sit again; at the end they fly home.
-##
-## With its augments a second lot is on the enemy beside it as that is marked; the big one is in its
-## middle as each of its blows lands ([method _check_the_big_moth]); there is one more hole in it
-## each second ([method _check_holes]); and at the end they are on the next enemy as that is marked,
-## for as long as they were on the first.
+## closing their wings. At a hit on it they flutter up and sit again; at the end they fly home. With
+## its augments a second lot is on the enemy beside it as that is marked, and at the end they are on
+## the next enemy as that is marked, for as long as they were on the first.
 func _check_moths(all: bool) -> void:
-	_stand_apart(MOTHS, FURTHER)
+	_stand_apart(MOTHS, TABLE.FURTHER)
 	var strongest: int = _battle.monsters[2].id
 	var beside: int = _battle.monsters[1].id
-	var marked: Array[int] = [strongest]
-	if all:
-		marked.append(beside)
+	var marked: Array[int] = [strongest, beside]
+	marked.resize(2 if all else 1)
 	_cast(MOTHS, SimEvent.Kind.ABILITY_STARTED)
 	var out: Array[int] = []
 	for i: int in 3:
 		_play_tick()
 		out.append(_flying(await _snap()))
 	assert_true(out[0] < out[1] and out[1] < out[2], "more and more are on their way: %s" % [out])
-	assert_true(_world.character(_user).companion.taken, "and the lantern has none")
+	assert_false(_has_moths(), "and the lantern has none")
 	var from: int = _cast(MOTHS).tick
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	assert_gt(_sitting(drawn, strongest), 0.0, "the first is there as it is marked")
@@ -248,20 +212,19 @@ func _check_moths(all: bool) -> void:
 		var out_there: float = _feet_of(strongest).x - 22.0 * _way
 		var between: Rect2i = _over_floor(out_there, _feet_of(beside).x + 22.0 * _way, 70)
 		assert_gt(_lit(await _snap(), between), 5, "they are on their way to the next")
-	else:
-		await _check_they_flutter(from + 20, strongest)
-		_play_to(from + 53)
-		assert_gt(_flying(await _snap()), 5, "they are on their way home")
-	if all:
 		_play_into(from + 50)
 		drawn = await _snap()
 		assert_gt(_sitting(drawn, beside), 0.0, "the first is on the next as it is marked")
 		for later: int in [60, 98]:
 			_play_to(from + later)
 			await _check_seen_at([beside], "they are there, %d" % later)
+	else:
+		await _check_they_flutter(from + 20, strongest)
+		_play_to(from + 53)
+		assert_gt(_flying(await _snap()), 5, "they are on their way home")
 	_play_to(from + (111 if all else 61))
 	assert_eq((await _snap()).size(), 0, "nothing is left")
-	assert_false(_world.character(_user).companion.taken, "the lantern has its own again")
+	assert_true(_has_moths(), "the lantern has its own again")
 
 
 ## The moths on fighter [param id] open and close their wings; at a hit on it at tick [param at]
@@ -300,56 +263,43 @@ func _body(id: int) -> LamplighterBody:
 ## The big one dives and is in the middle of fighter [param id] as each of its three blows lands,
 ## and out beside it a quarter of the way to the next.
 func _check_the_big_moth(from: int, id: int) -> void:
+	var middle := Rect2i(_mid(id) - Vector2i(7, 4), Vector2i(15, 9))
 	for blow: int in 3:
 		_play_to(from + 9 + 12 * blow)
-		var dives: int = _big_moth_at(await _snap(), id)
+		var dives: int = _lit(await _snap(), middle, _any())
 		_play_into(from + 10 + 12 * blow)
-		var struck: int = _big_moth_at(await _snap(), id)
+		var struck: int = _lit(await _snap(), middle, _any())
 		_play_to(from + 14 + 12 * blow)
-		var out: int = _big_moth_at(await _snap(), id)
+		var out: int = _lit(await _snap(), middle, _any())
 		assert_gt(dives, out + 15, "it dives: %d" % blow)
 		assert_gt(struck, out + 15, "it strikes: %d" % blow)
-
-
-## Of [param drawn], the lit pixels where the big one is as it strikes fighter [param id].
-func _big_moth_at(drawn: Dictionary[Vector2i, Color], id: int) -> int:
-	return _lit(drawn, Rect2i(_mid(id) - Vector2i(7, 4), Vector2i(15, 9)), _any())
 
 
 ## One more hole is in fighter [param id] each second from the use on.
 func _check_holes(from: int, id: int) -> void:
 	_play_to(from + 44)
-	var body: LamplighterBody = _body(id)
-	var holes: PackedVector2Array = body.holes.duplicate()
+	var holes: PackedVector2Array = _body(id).holes
 	assert_eq(holes.size(), 5, "one for each second")
-	body.bring_to_world(_world.character(id), body.holes, holes)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	for hole: Vector2 in holes:
-		assert_true(drawn.has(Vector2i(hole)), "a hole at %s" % hole)
+	var eaten: float = TABLE.share_lit(drawn, _world.character(id), holes, [_drawer().dark])
+	assert_eq(eaten, 1.0, "a hole at each place")
 
 
 ## The lit pixels of [param drawn] in the air between the Lamplighter and the strongest enemy, and
 ## near nobody.
 func _flying(drawn: Dictionary[Vector2i, Color]) -> int:
-	var found: int = 0
-	for place: Vector2i in drawn:
-		var near: bool = false
-		for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
-			near = near or absf(_feet_of(fighter.id).x - place.x) < 18.0
-		found += 0 if near else 1
-	return found
+	var stands: Array[float] = []
+	for fighter: Combatant in _battle.heroes + _battle.monsters.slice(0, 3):
+		stands.append(_feet_of(fighter.id).x)
+	return TABLE.apart_from(drawn, stands)
 
 
-## Light is drawn into the lamp and nothing is anywhere else. As it is used the lamp flashes far and
-## wide, the floor is lit but for a shadow behind each who stands in the light, and every enemy sees
-## stars. The flash is gone within half a second; the stars turn while they are blinded, and one
-## that strikes by then strikes the other way ([method _check_it_turns_round]).
-##
-## With its augments the shadow of each stands over it while it is stunned; each goes for the one
-## beside it, and is cut as that blow lands; the lamp flashes once more as they are blinded anew; a
-## rim stands before each ally while it is shielded; and what is lit of their edges burns away.
+## Light is drawn into the lamp and nothing is anywhere else. As it is used the lamp flashes, and
+## every enemy sees stars. The flash is gone within half a second; the stars turn while they are
+## blinded, and one that strikes by then strikes the other way. With its augments the shadow of each
+## stands over it while it is stunned, and a rim before each ally while it is shielded.
 func _check_dazzle(all: bool) -> void:
-	_stand_apart(DAZZLE, FURTHER)
+	_stand_apart(DAZZLE, TABLE.FURTHER)
 	var foes: Array[int] = _foe_ids().slice(0, 3)
 	_cast(DAZZLE, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(_sim.tick + 3)
@@ -361,7 +311,8 @@ func _check_dazzle(all: bool) -> void:
 	await _check_the_flash(foes[0], "the flash")
 	_play_to(from + 5)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	assert_eq(_lit(drawn, _round_the_lamp()), 0, "the flash is over")
+	var ahead: float = _feet_of(_user).x + 20.0 * _way  # past its own rim
+	assert_eq(_lit(drawn, _over_floor(ahead, ahead + 20.0 * _way, 70)), 0, "the flash is over")
 	var before_them: Dictionary[Vector2i, Color] = await _over_figures()
 	for id: int in foes:
 		assert_eq(_over_head(drawn, id) > 5, all, "a shadow over %s" % _name_of(id))
@@ -405,21 +356,21 @@ func _check_the_flash(first: int, what: String) -> void:
 		var past: int = 6 if side == 1 else -6
 		var rock: Rect2i = _over_floor(_walls()[side] + past, _walls()[side] + past * 5, 70)
 		assert_eq(_lit(drawn, rock, light), 0, "%s: none of it in the rock" % what)
-	for id: int in [first, _battle.heroes[1].id] as Array[int]:
+	_check_shadows([first, _battle.heroes[1].id], drawn, what)
+
+
+## Each of [param ids] has the light of the flash before its feet in [param drawn] and its shadow
+## behind them.
+func _check_shadows(ids: Array[int], drawn: Dictionary[Vector2i, Color], what: String) -> void:
+	for id: int in ids:
 		var feet := Vector2i(roundi(_feet_of(id).x), _floor_row() - 1)
 		var away := Vector2i(1 if feet.x > _feet_of(_user).x else -1, 0)
 		var before: Color = drawn.get(feet - away * 4, Color.BLACK)
 		var shadow: Color = drawn.get(feet + away * 4, Color.WHITE)
-		assert_true(_any().has(before), "%s: light before %s" % [what, _name_of(id)])
+		assert_true(_any().has(before), "%s: light before fighter %d" % [what, id])
 		# One that stands up from there may lay the edge of its own over it.
 		var dark: Array[Color] = [_drawer().dark, _tone().dim]
-		assert_has(dark, shadow, "%s: a shadow behind %s" % [what, _name_of(id)])
-
-
-## The air and the floor about the Lamplighter's lamp, but not where its own rim stands.
-func _round_the_lamp() -> Rect2i:
-	var x: float = _feet_of(_user).x + 20.0 * _way
-	return _over_floor(x, x + 20.0 * _way, 70)
+		assert_has(dark, shadow, "%s: a shadow behind fighter %d" % [what, id])
 
 
 ## Enemy [param id], blinded, strikes and misses: it turns round, a cut comes down behind it, and
@@ -464,7 +415,7 @@ func _check_they_go_wrong(from: int, foes: Array[int]) -> void:
 	var before: Array[int] = []
 	for id: int in foes:
 		assert_lt(_over_head(drawn, id), 6, "no shadow over %s" % _name_of(id))
-		ways.append(signf(_leans(id)) * _way)
+		ways.append(signf(_off_its_place(id).x) * _way)
 		before.append(_lit(drawn, _about(id, 9), [Color.WHITE]))
 	assert_eq(ways, [1.0, -1.0, -1.0], "each goes for the one beside it")
 	_play_into(from + 12)
@@ -476,13 +427,7 @@ func _check_they_go_wrong(from: int, foes: Array[int]) -> void:
 		assert_gt(cut, before[i] + 6, "%s is cut" % _name_of(foes[i]))
 	_play_to(from + 16)
 	for id: int in foes:
-		assert_eq(_leans(id), 0.0, "%s is back at its place" % _name_of(id))
-
-
-## How far the figure of fighter [param id] is drawn from its place, in pixels.
-func _leans(id: int) -> float:
-	var mirror := _world.character(id).get_node(^"Mirror") as Node2D
-	return mirror.position.x - (0.0 if mirror.scale.x > 0.0 else 1.0)
+		assert_eq(_off_its_place(id).x, 0.0, "%s is back at its place" % _name_of(id))
 
 
 ## The edges of [param foes] that the light fell on glow, less of them the longer they burn, and no
@@ -500,13 +445,11 @@ func _check_edges_burn(from: int, foes: Array[int]) -> void:
 
 ## The share of the edges of [param foes] toward the lamp that glows.
 func _edges_lit(foes: Array[int]) -> float:
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
 	var found: float = 0.0
 	for id: int in foes:
-		var sprite: CharacterSprite = _world.character(id)
-		var edge: PackedVector2Array = _body(id).edge_of(sprite, _way < 0)
-		found += TABLE.share_lit(drawn, sprite, edge, _any()) / foes.size()
-	return found
+		var edge: PackedVector2Array = _body(id).edge_of(_world.character(id), _way < 0)
+		found += TABLE.share_lit(await _snap(), _world.character(id), edge, _any())
+	return found / foes.size()
 
 
 ## A rim stands before each hero, or with [param there] false before none.
@@ -531,7 +474,7 @@ func _over_head(drawn: Dictionary[Vector2i, Color], id: int) -> int:
 
 ## An enemy that is alone swings its blow all the way round itself, over its head, and is cut.
 func _check_one_alone() -> void:
-	_stand_apart(DAZZLE, FURTHER)
+	_stand_apart(DAZZLE, TABLE.FURTHER)
 	var from: int = _cast(DAZZLE).tick
 	_fell(_battle.monsters[1].id)
 	_fell(_battle.monsters[2].id)
@@ -550,13 +493,10 @@ func _check_one_alone() -> void:
 ## The flame in the lamp grows, and two leave it: as the ability is used one is over at the enemy,
 ## which burns, and one on what the nearest ally holds. On what each of the others holds is an ember
 ## then, and a flame as soon as it has hopped over from the one before. They burn for as long as all
-## are keen, and each blow of theirs throws sparks.
-##
-## With its augments the flames are twice as tall; the one on the enemy hops over to the one beside
-## it; motes go up from every hand while they mend; as they die down each ally throws its flame, to
-## be at the nearest enemy as a blow lands ([method _check_last_throw]), and it goes round again.
+## are keen, and each blow of theirs throws sparks. With its augments the flames are twice as tall,
+## and motes go up from every hand while they mend.
 func _check_pass_the_flame(all: bool) -> void:
-	_stand_apart(FLAME, BESIDE)
+	_stand_apart(FLAME, TABLE.BESIDE)
 	var foes: Array[int] = _foe_ids().slice(0, 2)
 	var burn: Array[int] = foes.slice(0, 2 if all else 1)
 	var party: Array[int] = [_battle.heroes[0].id, _battle.heroes[1].id, _battle.heroes[3].id]
@@ -653,10 +593,10 @@ func _check_last_throw(from: int, foe: int, party: Array[int]) -> void:
 ## in [param drawn], 1 for an ember, 2 for a flame.
 func _on_their_weapons(drawn: Dictionary[Vector2i, Color]) -> Array[int]:
 	var found: Array[int] = []
-	for hero: Combatant in _battle.heroes:
-		if hero.id != _user:
-			var tall: int = _flame_on(drawn, hero.id)
-			found.append(2 if tall > 3 else mini(tall, 1))
+	for hero: Hero in _sim.party.heroes:
+		var tall: int = _flame_on(drawn, hero.id)
+		found.append(2 if tall > 3 else mini(tall, 1))
+	found.remove_at(2)  # the Lamplighter's own
 	return found
 
 
@@ -695,7 +635,8 @@ func _check_lies_under(all: bool, ally: int) -> void:
 		var lit: int = TABLE.shine(drawn, _world.character(hero.id), _any())
 		assert_eq(lit > 3, under, "what %s holds shines" % who)
 		var light: Rect2i = _over_floor(feet, feet, 16, 6).grow_side(SIDE_BOTTOM, -4)
-		assert_eq(await _behind_in(light) > 9, under, "light stands behind %s" % who)
+		var behind: int = _lit(await _snap(), light) - _lit(drawn, light)
+		assert_eq(behind > 9, under, "light stands behind %s" % who)
 	var big: int = TABLE.motes(drawn, 2, _floor_row())
 	var motes: int = big if all else TABLE.motes(drawn, 1, _floor_row())
 	assert_gt(motes, 2, "motes go up")
@@ -742,8 +683,7 @@ func _check_last_flare(from: int, ally: int) -> void:
 ## other hit does.
 func _check_sparks_of(id: int, shines: bool) -> void:
 	for critical: bool in [false, true]:
-		var thrown: int = _sparks_by(id, critical)
-		assert_eq(thrown > 0, critical and shines, "critical: %s" % critical)
+		assert_eq(_sparks_by(id, critical) > 0, critical and shines, "critical: %s" % critical)
 
 
 ## The sparks thrown as fighter [param id] strikes an enemy now.
@@ -776,12 +716,6 @@ func _run_in(ticks: int) -> void:
 		_play_tick()
 
 
-## How many pixels lie in [param box] behind the figures alone, in this frame.
-func _behind_in(box: Rect2i) -> int:
-	var all: int = _lit(await _snap(), box)
-	return all - _lit(await _over_figures(), box)
-
-
 ## But for what [LamplighterBehind] paints.
 func _over_figures() -> Dictionary[Vector2i, Color]:
 	var behind: Node2D = _drawer().get_node(^"Behind")
@@ -807,23 +741,27 @@ func test_r4_it_lets_go() -> void:
 		_fight(_five_of_each())
 		_check_a_step_ends_nothing(ability)
 		_check_it_lets_go(ability, TABLE.MOMENTS[ability], &"moths" if ability == LIT else LIT)
-		_fight(_five_of_each())
-		await _check_nothing_is_left(ability)
+		for middle: int in TABLE.WON_AT[ability]:
+			_fight(_five_of_each())
+			await _check_nothing_is_left(ability, middle)
 		_fight(_five_of_each())
 		await _check_it_needs_a_figure(ability)
 		_fight(_five_of_each())
 		await _check_what_is_out_still_lands(ability)
 
 
-## The moths that are out are no part of its figure: the lantern has them when none is.
+## The lantern has its moths while it stands and none is out.
 func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
-	var companion: HeroCompanion = _world.character(_user).companion
 	var act: ClassDrawer.Act = _drawer().find(MOTHS, _user)
 	var out: LamplighterMoths.Out = _drawer().shape_of(act) if act != null else null
-	var some: bool = out != null and not (out.clouds.is_empty() and out.big == null)
-	assert_eq(companion.taken, some, "%s: its moths" % what)
-	companion.taken = false
+	var home: bool = out == null or (out.clouds.is_empty() and out.big == null)
+	var stands: bool = not _world.character(_user).is_dead()
+	assert_eq(_has_moths(), home and stands, "%s: its moths" % what)
 	super(what, slack)
+
+
+func _has_moths() -> bool:
+	return (_world.character(_user).companion as LamplighterCompanion).has_moths()
 
 
 ## In the middle of [param ability] the Lamplighter walks a step and strikes: that ends nothing of
@@ -841,27 +779,90 @@ func _check_a_step_ends_nothing(ability: StringName) -> void:
 			_fighter().attack_range = Battle.MELEE_REACH  # with it, from where it stands
 			_fighter().ready_tick = _battle.tick
 		elif later == 3:
-			assert_true(_world.character(_user).is_attacking(), "(it strikes)")
+			assert_ne(_world.bolts.strike_of(_class).stage, HeroStrike.Stage.REST, "its own strike")
 		var what: String = "%s, a step and a strike, %d" % [ability, later]
 		assert_not_null(_drawer().find(TABLE.LASTS[ability], _user), "%s: it goes on" % what)
 		_check_it_is_whole(what)
 	_let_it_be()
 
 
-## Once a fight is won in the middle of [param ability] what burns dies down, what shone is out,
-## and the moths are home soon after.
-func _check_nothing_is_left(ability: StringName) -> void:
-	var middle: int = TABLE.MOMENTS[ability][1]
+## Once a fight is won [param middle] ticks after a use of [param ability], what is in the air
+## goes out there, what burns dies down, and a flame that was thrown is not lit again. A pool closes
+## from the width it has, and who stood in the flash has a shadow in it. What shone is out, and the
+## moths are home, soon after.
+func _check_nothing_is_left(ability: StringName, middle: int) -> void:
+	var aloft: bool = TABLE.ALOFT_AT.get(ability, -1) == middle
 	_play_a_move(ability, middle)
-	var burned: int = _flame_on(await _snap(), _user)
+	_no_sparks()
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
+	var burns: int = _flame_on(drawn, _user)
+	var dark: bool = _on_their_weapons(drawn) == [0, 0, 0]
+	var lies: Vector2i = _along_floor(drawn)
+	var ally: int = _battle.heroes[1].id
 	_fell_all()
-	for later: int in HOME_IN:
+	for later: int in TABLE.HOME_IN:
 		_play_tick()
-		if later == 0 and ability == FLAME:
-			assert_lt(_flame_on(await _snap(), _user) * 2, burned, "it dies down")
+		var what: String = "%s, %d, won %d ago" % [ability, middle, later]
+		drawn = await _over_figures()
+		assert_true(not dark or _on_their_weapons(drawn) == [0, 0, 0], "%s: it stays dark" % what)
+		if later == 0:
+			assert_eq(_drawer().sparks() > 0, aloft, "%s: what is in the air goes out" % what)
+			assert_true(burns == 0 or _flame_on(drawn, _user) < burns, "%s: it dies down" % what)
+			var ends: Vector2i = _along_floor(drawn)
+			assert_eq(ends != TABLE.NOWHERE, ability == LIT and aloft, "%s: it closes" % what)
+			assert_true(ends.x >= lies.x and ends.y <= lies.y, "%s: as wide at most" % what)
+			if ability == DAZZLE and middle == 0:
+				_check_shadows([ally], await _snap(), what)
 		for act: ClassDrawer.Act in _drawer().acts():
-			assert_true(later < OUT_IN or act.look == MOTHS, "%s: %s is out" % [ability, act.look])
+			var is_out: bool = later < TABLE.OUT_IN or act.look == MOTHS
+			assert_true(is_out, "%s: %s is out" % [what, act.look])
 	assert_eq(_drawer().acts().size(), 0, "%s: nothing is left" % ability)
+
+
+## A wind-up that comes to nothing ends there: what is in the air goes out, and only the moths go
+## on, home, but for the big one, which has not left yet. With its target fallen it begins anew on
+## that very tick.
+func test_r4_a_wind_up_in_vain() -> void:
+	_tick_frames = 1
+	var ways: Dictionary[String, Callable] = {
+		"stunned": _stunned, "the fight is won": _win_now, "its target falls": _lose_its_target
+	}
+	for ability: StringName in _four:
+		_fight(_five_of_each())
+		for way: String in ways:
+			var what: String = "%s, %s: " % [ability, way]
+			_play_a_move(ability, -3 if ability == MOTHS else -2)
+			await _snap()
+			assert_eq(_drawer().acts().size(), 1, what + "(it winds up)")
+			var begun: ClassDrawer.Act = _drawer().acts()[0]
+			ways[way].call()
+			var flies: bool = ability in [LIT, FLAME]
+			assert_eq(_drawer().sparks() > 0, flies, what + "what is in the air goes out")
+			assert_eq(_drawer().acts().has(begun), ability == MOTHS, what + "it is over")
+			if ability == MOTHS:
+				assert_null((_drawer().shape_of(begun) as LamplighterMoths.Out).big, what + "in")
+			_play_to(_sim.tick + TABLE.HOME_IN)
+			assert_false(_drawer().acts().has(begun), what + "the moths are home")
+			_let_it_be()
+
+
+## The fight is won in its wind-up, of which nothing more comes.
+func _win_now() -> void:
+	_fighter().pending_action = null
+	_fighter().state = Combatant.State.IDLE
+	_hear_the_end()
+
+
+## Whoever it winds up at is struck down, and it begins the next at once.
+func _lose_its_target() -> void:
+	var begun: ClassDrawer.Act = _drawer().acts()[0]
+	_battle.combatant(begun.target).health = 1
+	_let(begun.ability_id)
+	_strike(_battle.heroes[0], _battle.combatant(begun.target), 1)
+	var from: int = _heard.size()
+	_play_tick()
+	var next: SimEvent = _heard_since(from, begun.ability_id, SimEvent.Kind.ABILITY_STARTED)
+	assert_not_null(next, "it begins anew")
 
 
 ## All figures are taken out of the world as [param ability] goes on, before any time passes: what
@@ -896,7 +897,7 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 		ways[way].call()
 		_end_tick()
 		_shown.clear()
-		for later: int in LAST_LANDING:
+		for later: int in TABLE.LAST_LANDING:
 			var before: int = _shown.size()
 			_play_into(_sim.tick + 1)
 			for shown: Shown in _shown.slice(before):
@@ -943,7 +944,7 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 func test_r8_one_large_number_at_a_time() -> void:
 	_fight()
 	_calm()
-	_stand_apart(LIT, FURTHER)
+	_stand_apart(LIT, TABLE.FURTHER)
 	for what: String in TABLE.HITS:
 		var hits: Array = TABLE.HITS[what][0]
 		var written: Array = TABLE.HITS[what][1]

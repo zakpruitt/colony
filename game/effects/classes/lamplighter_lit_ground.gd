@@ -37,6 +37,9 @@ class Light:
 	var sparks := PackedFloat32Array()
 	var landed: int = 0
 	var flares: float = INF
+	## Where that spark is, as last drawn, while one is on its way; when the fight was over.
+	var aloft := PackedVector2Array()
+	var ended: float = INF
 
 
 ## Where the feet are of those that the last flare reached, and how high it stands at each.
@@ -149,6 +152,7 @@ func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> voi
 	if augment == FLYING_SPARKS:
 		if act != null:
 			(drawer.shape_of(act) as Light).landed += 1
+			(drawer.shape_of(act) as Light).aloft.clear()
 		var star: ClassDrawer.Act = drawer.begin(&"struck", event, STAR)
 		star.at = drawer.reached_at(0, true)
 		throw_sparks(star.at, CRIT_SPARKS, SPARKS_FAST)
@@ -194,7 +198,15 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		light.x = feet
 
 
-## The fight is over: a pool closes, and what shines goes out.
+## The light that falls goes out in the air.
+func in_vain(act: ClassDrawer.Act) -> void:
+	var fallen: float = _fallen(act)
+	if fallen > 0.0:
+		go_out([_falling(lamp_of(act), feet_of(act.target, act.at), fallen)])
+	super(act)
+
+
+## The fight is over: a pool closes from the width it has, and what shines goes out.
 func ending(act: ClassDrawer.Act) -> void:
 	var light: Light = drawer.shape_of(act) as Light
 	if light == null:
@@ -202,8 +214,9 @@ func ending(act: ClassDrawer.Act) -> void:
 	var gone: float = act.age + CLOSES
 	light.pool = minf(light.pool, gone)
 	light.beam = minf(light.beam, gone)
-	light.flares = INF
+	light.ended = act.age
 	light.sparks.clear()
+	go_out(light.aloft)
 	light.lent.end(gone)
 	act.life = gone
 
@@ -225,27 +238,37 @@ func draw(act: ClassDrawer.Act) -> void:
 
 ## Motes are drawn into the lamp, and the light in it falls to where the pool will be.
 func _draw_gathering(act: ClassDrawer.Act) -> void:
-	var due: float = act.life - SLACK
 	var lamp: Vector2 = lamp_of(act)
-	if act.age >= due - FALLS:
-		var fallen: float = (act.age - due + FALLS) / FALLS
+	var fallen: float = _fallen(act)
+	if fallen >= 0.0:
 		_draw_fall(lamp, feet_of(act.target, act.at), 0.0, fallen)
 		return
-	var share: float = act.age / maxf(due - FALLS, 0.01)
+	var share: float = act.age / maxf(act.life - SLACK - FALLS, 0.01)
 	for i: int in GATHERS:
 		var way: Vector2 = Vector2.from_angle(TAU * i / GATHERS + 2.5 * share)
 		var far: float = GATHERS_FROM * (1.0 - share) * (0.6 + 0.4 * chance(act.salt, i))
 		drawer.px(lamp + way * far, tone().hot if share > 0.5 else tone().colour)
 
 
+## How much of its fall the light has behind it in the wind-up of [param act]; below 0 before.
+static func _fallen(act: ClassDrawer.Act) -> float:
+	return (act.age - (act.life - SLACK - FALLS)) / FALLS
+
+
+## Where the light is with [param share] of its fall from [param lamp] to the floor at [param feet]
+## behind it: it drops the faster the further it is.
+static func _falling(lamp: Vector2, feet: Vector2, share: float) -> Vector2:
+	return Vector2(lerpf(lamp.x, feet.x, share), lerpf(lamp.y, feet.y - 2.0, share * share))
+
+
 ## The streak of light from [param lamp] to the floor at [param feet], from the share [param tail]
-## of the way to the share [param head]: it drops the faster the further it is.
+## of the way to the share [param head].
 func _draw_fall(lamp: Vector2, feet: Vector2, tail: float, head: float) -> void:
 	var steps: int = maxi(roundi(lamp.distance_to(feet)), 1)
 	var end: float = minf(head, 1.0)
 	for i: int in range(roundi(steps * tail), roundi(steps * end) + 1):
 		var share: float = float(i) / steps
-		var at := Vector2(lerpf(lamp.x, feet.x, share), lerpf(lamp.y, feet.y - 2.0, share * share))
+		var at: Vector2 = _falling(lamp, feet, share)
 		var near: float = end - share
 		drawer.px(at, Color.WHITE if near < 0.3 else tone().hot if near < 0.6 else tone().colour)
 		if near < 0.12:
@@ -254,6 +277,7 @@ func _draw_fall(lamp: Vector2, feet: Vector2, tail: float, head: float) -> void:
 
 func _draw_light(act: ClassDrawer.Act) -> void:
 	var light: Light = drawer.shape_of(act) as Light
+	light.aloft.clear()
 	for id: int in light.lent.until:
 		var left: float = light.lent.until[id] - act.age
 		if left > 0.0:
@@ -264,12 +288,12 @@ func _draw_light(act: ClassDrawer.Act) -> void:
 		_draw_wisp(act, light)
 	var open: Vector2 = _open_ends(act, light)
 	var ends: Vector2 = _closed(act, light, open)
-	var gathered: float = light.flares - TOGETHER_FROM + TOGETHER
-	var white: bool = act.age < OPENS * 0.6 or (act.age > gathered and act.age < light.flares)
+	var till: float = light.flares - minf(act.age, light.ended)
+	var white: bool = act.age < OPENS * 0.6 or (till > 0.0 and till < TOGETHER_FROM - TOGETHER)
 	_draw_edge(ends, act.age, Color.WHITE if white else lines.colour)
 	_draw_motes(act, light, open, ends)
-	if act.age >= light.flares - RUNS and act.age < light.flares:
-		_draw_crests(light, 1.0 - (light.flares - act.age) / RUNS)
+	if till > 0.0 and till <= RUNS:
+		_draw_crests(light, 1.0 - till / RUNS)
 	for i: int in light.sparks.size():
 		var left: float = light.sparks[i] - act.age
 		if i >= light.landed and left > 0.0 and left < FLIES:
@@ -306,16 +330,21 @@ func _open_ends(act: ClassDrawer.Act, light: Light) -> Vector2:
 
 
 ## [param open] ([method _open_ends]) as far as it has closed, or drawn together for the flare, at
-## the age of [param act].
+## the age of [param act]. Once the fight is over it is drawn together no further, and closes from
+## there.
 func _closed(act: ClassDrawer.Act, light: Light, open: Vector2) -> Vector2:
 	var lies: bool = _lies(act, light)
-	var left: float = ((light.pool if lies else light.beam) - act.age) / CLOSES
-	var least: float = 0.0
-	if lies and light.flares < INF:
-		left = 1.0 - (act.age - light.flares + TOGETHER_FROM) / TOGETHER
-		least = TOGETHER_HALF
-	left = clampf(left, 0.0, 1.0) ** 2.0
-	return Vector2(lerpf(light.x - least, open.x, left), lerpf(light.x + least, open.y, left))
+	var flares: bool = lies and light.flares < INF
+	var middle := Vector2(light.x, light.x)
+	var ends: Vector2 = open
+	if flares:
+		var since: float = minf(act.age, light.ended) - light.flares + TOGETHER_FROM
+		var least: Vector2 = middle + Vector2(-TOGETHER_HALF, TOGETHER_HALF)
+		ends = least.lerp(open, (1.0 - clampf(since / TOGETHER, 0.0, 1.0)) ** 2.0)
+	if light.ended < INF or not flares:
+		var left: float = ((light.pool if lies else light.beam) - act.age) / CLOSES
+		ends = middle.lerp(ends, clampf(left, 0.0, 1.0) ** 2.0)
+	return ends
 
 
 ## The near edge of what lies on the floor between [param ends], before the figures' feet.
@@ -418,6 +447,7 @@ func _draw_spark(act: ClassDrawer.Act, light: Light, share: float) -> void:
 		if behind > 0.0:
 			drawer.px(over(from, to, behind, FLIES_OVER), tone().hot if i < 3 else tone().colour)
 	var at := Vector2i(over(from, to, share, FLIES_OVER).round())
+	light.aloft.append(Vector2(at))
 	drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(3, 3)), tone().hot)
 	drawer.px(Vector2(at), Color.WHITE)
 
