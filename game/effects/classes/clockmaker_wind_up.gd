@@ -94,12 +94,12 @@ const FLIES_OVER: float = 22.0
 const WHEELS: float = 16.0
 const COG_FALLS: float = 0.4
 ## Seconds before its blow that the doors begin to open and that the bird is out; how long they
-## take; and how long it is on its way back in.
+## take; how long it is on its way back in; and how long they take to shut behind it and blink out.
 const DOORS_OPEN: float = 0.6
 const DOORS_TAKE: float = 0.15
 const BIRD_OUT: float = 0.15
 const BIRD_BACK: float = 0.45
-const DOORS_CLOSE: float = 0.2
+const DOORS_CLOSE: float = 0.4
 ## Well Oiled: seconds between drops, how long one falls and lies, how wide it lies and how many do
 ## at most; and the slide's seconds and pixels.
 const DRIPS: float = 0.55
@@ -430,6 +430,8 @@ func _draw_bird_out(act: ClassDrawer.Act, wound: Wound) -> void:
 
 
 func _draw_bird_back(act: ClassDrawer.Act) -> void:
+	if act.age > BIRD_BACK + DOORS_TAKE and DrawerMath.blinked(act.age):
+		return
 	var out: Out = drawer.shape_of(act) as Out
 	var facing: float = facing_of(out.ally)
 	var home: Vector2 = feet_of(out.ally, act.from) + Vector2(DOORS.x * facing, DOORS.y)
