@@ -788,17 +788,26 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 	_check_its_moment()
 
 
-## What the moves go by on the sheets of the others is read as a fight begins, not in its middle.
+## What the moves go by on the sheets of the others is read as a fight begins, not in its middle:
+## how large they are, and where they have their eyes.
 func test_r7_no_sheet_is_read_in_a_fight() -> void:
 	_fight(_five_of_each())
 	_play_frames()
+	# The world reads each sheet it sees as well, over the frames after: that is done before this asks.
+	var due: Array[String] = _world.cast.reach_due
+	SpriteBounds.measure_ahead(due, SpriteBounds.REACH_STEPS * due.size())
+	var faces: Dictionary[String, ReaperEyes.Face] = (_drawer() as ReaperDrawer).eyes._faces
+	faces.clear()
+	SpriteBounds._bodies.clear()
 	SpriteBounds._regions.clear()
 	_drawer()._on_sim_event(SimEvent.new(SimEvent.Kind.ENCOUNTER_STARTED, _sim.tick))
 	var read: Array[String] = SpriteBounds._regions.keys()
-	assert_gt(read.size(), 0, "(it reads some)")
+	var seen: Array[String] = faces.keys()
+	assert_gt(mini(read.size(), seen.size()), 0, "(it reads some)")
 	for ability: StringName in _four:
 		_play_a_move(ability, 30)
 	assert_eq(SpriteBounds._regions.keys(), read, "and no others")
+	assert_eq(faces.keys(), seen, "nor anybody's eyes")
 
 
 ## In a frame between two of its beats the figure is elsewhere, as it is every frame while the Camp

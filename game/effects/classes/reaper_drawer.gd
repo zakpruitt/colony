@@ -69,8 +69,8 @@ func _on_sim_event(event: SimEvent) -> void:
 			(_looks[ability_id] as ReaperLook).heard(event)
 
 
-## What the looks go by on the sheets of the others is read before anybody strikes: where the
-## enemies have their eyes, how large their bodies are, and how large the heroes' weapons.
+## What the looks go by on the sheets of the others is read before anybody strikes: how large each
+## of them is, part by part, and where the enemies have their eyes.
 func _look_them_over() -> void:
 	var battle: Battle = _world.simulation.expedition.battle
 	if battle == null:
@@ -79,10 +79,8 @@ func _look_them_over() -> void:
 		var sprite: CharacterSprite = _world.character(fighter.id)
 		if sprite == null:
 			continue
-		if battle.heroes.has(fighter):
-			ReaperLook.box_of(sprite, ReaperLook.SCYTHE)
-		else:
-			ReaperLook.box_of(sprite, ReaperSowAndReap.BODY)
+		SpriteBounds.box_of(sprite)
+		if not battle.heroes.has(fighter):
 			eyes.learn(sprite)
 
 
