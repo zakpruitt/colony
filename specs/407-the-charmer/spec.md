@@ -227,8 +227,9 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   damage kept)
 - `docs/combat/charmer.md`
 - `game/entities/sprite_loans.gd`, `game/entities/champion_mark.gd`, `game/effects/status_marks.gd`,
-  `game/effects/ability_effects.gd`, `game/effects/fight_numbers.gd`, and the parts of `docs/architecture.md` that say
-  what stays over a hidden figure (R8)
+  `game/effects/ability_effects.gd`, `game/effects/combat_effects.gd`, `game/effects/classes/drawer_fighters.gd` (its
+  `middle_of` answers the lump, so that what another hero draws on that one goes there too),
+  `game/effects/fight_numbers.gd`, and the parts of `docs/architecture.md` that say what stays over a hidden figure (R8)
 
 ## Open questions
 
