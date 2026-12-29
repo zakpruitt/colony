@@ -96,8 +96,10 @@ func test_r8_a_thread_tears_as_its_spider_is_flat() -> void:
 		assert_lt(at.length(), torn, "nor has it one as it is thrown")
 
 
-## Monster [param id] in no world, posed once and moved on by nobody.
+## Monster [param id] in no world, posed once and moved on by nobody; its clock begins where the first
+## sprite's of a process does, whatever other tests made.
 func _monster_alone(id: StringName) -> CharacterSprite:
+	CharacterSprite._created = 0
 	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
 	add_child_autofree(sprite)
 	sprite.set_process(false)
