@@ -116,6 +116,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
     puck, `_companion_pixel`): in the mirror the corner is on the pixel's other side, and what is thrown starts a pixel
     off. So look at it from both sides.
   - Something wide and pale (ice) is a white slab in the glow: give it a canvas off `WorldGlow.LAYER`.
+  - What glows is laid over everything in front of it, names and numbers too, and those rise over the heads. A large
+    thing that stays there (an oak's crown) glows as it comes and on its beats, for a fifth of a second, and stands in
+    the tone's `dim` on a canvas off that layer between them (`DruidLook.draw_calm`).
   - What turns up again on its hero (a shell back on its arm) is lit as that is, or it is seen to blink as it is swapped.
 
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
