@@ -37,6 +37,7 @@ const SHUDDERS_OVER: float = 0.35
 func before_all() -> void:
 	super()
 	_of_class(&"shellback", SEED)
+	_gone_with_the_fight = [&"shell", &"roll", &"slide"]
 	_apart = [1.9, 6.0, 10.0]  # the last two at the wall
 
 
@@ -632,6 +633,13 @@ func _check_it_goes_along(ability: StringName) -> void:
 	assert_eq(_feet_of(_user).x, stood + World.TILE / 2.0, "(it has walked)")
 	var home: float = shell.get_center().x
 	assert_almost_eq(home, _feet_of(_user).x, 9.0, "%s: it comes out where it is" % ability)
+
+
+## R9 of specs/408-the-reaper/spec.md, which holds for every hero on this fixture: however the fight
+## is won in the middle of a move, by a blow of it or by another's, all that is seen of it goes.
+func test_r4_a_win_in_its_middle() -> void:
+	for ability: StringName in _four:
+		await _check_a_win_in_its_middle(ability)
 
 
 # --- R6 ------------------------------------------------------------------------

@@ -53,6 +53,9 @@ var _shown: Array[Shown] = []
 ## The frames a tick is shown in. A test that only counts what shows takes one, set before its
 ## fight; the next test has them all again.
 var _tick_frames: int = GAME_STEPS_PER_TICK
+## The ticks a fight settles for as it begins. A test that takes many fights and ends what is under
+## way itself takes fewer, set before its first; the next test has them all again.
+var _settle_ticks: int = SETTLE_TICKS
 ## The next frame's place in its tick: at 0 it steps one.
 var _tick_frame: int = 0
 
@@ -70,6 +73,7 @@ func _of_class(class_id: StringName, seed_value: int) -> void:
 func before_each() -> void:
 	super()
 	_tick_frames = GAME_STEPS_PER_TICK
+	_settle_ticks = SETTLE_TICKS
 
 
 ## Two real frames, in which the particles the fights retired are freed: GUT lists every one that
@@ -120,7 +124,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 			fighter.abilities = []
 			fighter.pending_action = null
 	_frame(0)
-	for i: int in SETTLE_TICKS:
+	for i: int in _settle_ticks:
 		_hush()  # each tick, as a use sets its ability's cooldown
 		_frame(1)
 	_hush()
