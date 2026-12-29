@@ -195,7 +195,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		foe.hard = 1.8
 		bout.tooth = act.age
 		bout.tooth_from = foe.middle()
-	elif augment == ID and effect == bout.held.effects[1]:
+	elif augment == ID and is_equal_approx(effect.delay, bout.held.effects[1].delay):
 		foe.hard = 1.8
 		bout.rose = act.age
 
