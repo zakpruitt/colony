@@ -40,7 +40,8 @@ static func share(salt: int, index: int) -> float:
 ## Draws [param count] tufts on [param canvas] in [param worn] ([member ShepherdLook.paints]),
 ## [param since] seconds after they flew up from [param at], the fastest at [param speed] pixels a
 ## second: all round but straight down, or to the side of [param way] when it isn't 0. They fly from
-## the edge of something [param half] its width and height about [param at].
+## the edge of something [param half] its width and height about [param at]. None is there for more
+## than [param most] seconds.
 static func draw(
 	canvas: DrawerCanvas,
 	worn: PackedColorArray,
@@ -50,7 +51,8 @@ static func draw(
 	speed: float,
 	salt: int,
 	way: float = 0.0,
-	half: Vector2 = Vector2.ZERO
+	half: Vector2 = Vector2.ZERO,
+	most: float = LAST
 ) -> void:
 	if since < 0.0 or since >= LAST:
 		return
@@ -58,6 +60,8 @@ static func draw(
 	var low: float = canvas.floor_row() - 1.0
 	for i: int in count:
 		var life: float = lerpf(LEAST, LAST, share(salt, i * 4))
+		if life > most:
+			life = most * lerpf(0.6, 1.0, share(salt, i * 4))
 		if since >= life or (since > life - BLINKS and DrawerMath.blinked(since)):
 			continue
 		var turn: float = share(salt, i * 4 + 1)

@@ -1,10 +1,10 @@
 class_name ShepherdErrand
 extends RefCounted
-## An errand of the Shepherd's lamb: along the floor from its place to one stop after another, and
-## home. Where a stop is may be said anew in every frame ([member Stop.x]): whoever is met there
-## walks about, or is somebody else by now. It is there on the beat all the same, whatever has
-## become of its way, and sets off no sooner than it has to. Times are the ages of the act that
-## sends it.
+## An errand that a look of the Shepherd's sends the lamb on ([method lent]): along the floor from
+## its place to one stop after another, and home. Where a stop is may be said anew in every frame
+## ([member Stop.x]): whoever is met there walks about, or is somebody else by now. It is there on
+## the beat all the same, whatever has become of its way, and sets off no sooner than it has to.
+## Times are the ages of the act that sends it.
 
 
 ## One stop on its way.
@@ -53,6 +53,24 @@ func _init(place: float) -> void:
 	x = place
 
 
+## An errand for the lamb of [param act]'s Shepherd, which the act has with the figure from now on
+## ([member ClassDrawer.figures]), its dust in the tone of [param look]; null without a lamb.
+static func lent(look: ShepherdLook, act: ClassDrawer.Act) -> ShepherdErrand:
+	look.drawer.figures.take(act)
+	var sprite: CharacterSprite = look.drawer.figures.of(act)
+	if sprite == null or sprite.companion == null:
+		return null
+	var lamb: ShepherdLamb = look.drawer.lamb
+	lamb.leave(act.source, sprite)
+	lamb.dust = [look.lines.dim, look.lines.colour, look.lines.dim]
+	return ShepherdErrand.new(_home_of(sprite))
+
+
+## Where the middle of the lamb of [param sprite] is when it is in its place.
+static func _home_of(sprite: CharacterSprite) -> float:
+	return sprite.companion.place().x - ShepherdLamb.NOSE_AHEAD * sprite.seat.facing
+
+
 ## Adds a stop at which it is to be from [param comes] to [param leaves].
 func stop(comes: float, leaves: float) -> Stop:
 	var added := Stop.new()
@@ -63,17 +81,26 @@ func stop(comes: float, leaves: float) -> Stop:
 	return added
 
 
-## Moves [param lamb] on by [param delta] seconds to [param now]: over the floor its hero has its
-## feet on, whose row is [param stands], to its next stop, or to [param place], where its middle is
-## when it is home, looking as [param faces] says.
-func move(
-	lamb: ShepherdLamb, now: float, delta: float, stands: float, place: float, faces: float
-) -> void:
+## Moves the lamb that [param act] has from [param drawer] on by [param delta] seconds. False when
+## it is home, or the act has it no longer: then it is in its place again.
+func go_on(drawer: ShepherdDrawer, act: ClassDrawer.Act, delta: float) -> bool:
+	var sprite: CharacterSprite = drawer.figures.of(act)
+	if is_home or sprite == null or sprite.companion == null:
+		return false
+	sprite.companion.take()
+	_move(drawer.lamb, act.age, delta, sprite)
+	return true
+
+
+## Moves [param lamb] on by [param delta] seconds to [param now], over the floor its hero, drawn by
+## [param sprite], has its feet on: to its next stop, or home.
+func _move(lamb: ShepherdLamb, now: float, delta: float, sprite: CharacterSprite) -> void:
+	var stands: float = sprite.position.y
 	while _next < stops.size() and now >= stops[_next].leaves:
 		_next += 1
 		_from = INF
 	var goes_home: bool = _next >= stops.size()
-	var goal: float = place if goes_home else stops[_next].x
+	var goal: float = _home_of(sprite) if goes_home else stops[_next].x
 	if goes_home and _home_by == INF:
 		_home_by = now + maxf(absf(goal - x) / HOMEWARD, LEAST)
 	var comes: float = _home_by if goes_home else stops[_next].comes
@@ -95,7 +122,7 @@ func move(
 			x = goal
 			is_home = goes_home
 			if goes_home:
-				lamb.looks = faces
+				lamb.looks = sprite.seat.facing
 			elif stops[_next].looks != 0.0:
 				lamb.looks = stops[_next].looks
 				var stood: float = (now - comes) / maxf(stops[_next].leaves - comes, 0.001)

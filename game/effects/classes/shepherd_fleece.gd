@@ -15,7 +15,7 @@ extends ShepherdLook
 
 ## The wool of one use. Times are the act's ages.
 class Wool:
-	extends RefCounted
+	extends Kept
 	var thick: bool = false
 	## Where its ally's feet are, or were when it was last seen standing.
 	var at: Vector2 = Vector2.ZERO
@@ -28,7 +28,7 @@ class Wool:
 	var left: float = 1.0
 	## The blows that sank into it: when, and from which side.
 	var blows := PackedVector2Array()
-	## The pixels of its ally's sheet in which the eyes are; empty when the sheet says of none.
+	## The box of its ally's eyes on its sheet, a pixel wider all round; empty when that says of none.
 	var eyes: Rect2 = Rect2()
 	## When the wool shocks somebody, and the last time it did: when, and where.
 	var shocks := PackedFloat32Array()
@@ -152,7 +152,9 @@ func _grow(act: ClassDrawer.Act, ability: AbilityDef) -> Wool:
 	wool.thick = DrawerEffects.added_by(ability, WINTER_COAT) != null
 	wool.at = feet_of(act.target, act.at)
 	wool.due = DrawerEffects.own_later(ability, AbilityEffect.Does.HEAL).delay
-	wool.eyes = _eyes_of(act.target)
+	wool.eyes = eyes_of(act.target)
+	if wool.eyes.has_area():
+		wool.eyes = wool.eyes.grow(1.0)
 	var shocks: AbilityEffect = DrawerEffects.added_by(ability, STATIC)
 	for i: int in maxi(shocks.repeats, 1) if shocks != null else 0:
 		wool.shocks.append(shocks.delay + i * shocks.every)
@@ -161,18 +163,6 @@ func _grow(act: ClassDrawer.Act, ability: AbilityDef) -> Wool:
 	act.life = wool.due + LATE + ShepherdTufts.LAST
 	drawer.keep(act, wool)
 	return wool
-
-
-## The pixels of fighter [param id]'s sheet that its eyes are in, one more on every side.
-func _eyes_of(id: int) -> Rect2:
-	var sprite: CharacterSprite = drawer.world().character(id)
-	if sprite == null:
-		return Rect2()
-	var found := Rect2()
-	for eye: Vector2i in PixelSheet.load_sheet(sprite.look.sheet_path).eyes(&"head"):
-		var there := Rect2(eye, Vector2.ONE)
-		found = found.merge(there) if found.has_area() else there
-	return found.grow(1.0) if found.has_area() else found
 
 
 ## Its ally is given the shield that it is, and everybody else who gets one has a jumper.
@@ -192,10 +182,10 @@ func status(event: SimEvent) -> void:
 	(drawer.shape_of(act) as Wool).jumpers.append(jumper)
 
 
-func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void:
+func landed(event: SimEvent, _effect: AbilityEffect, augment: StringName) -> void:
 	var act: ClassDrawer.Act = drawer.find(&"wool", event.source_id)
 	if act == null:
-		act = _pick_up(event, effect)
+		act = _pick_up(event)
 	var wool := drawer.shape_of(act) as Wool
 	if augment == STATIC:
 		wool.shocked = act.age
@@ -204,18 +194,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		_burst(act, wool)
 
 
-## The wool of a use that the game skipped, as old as it would be by now, on whoever has it on.
-func _pick_up(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
+## The wool of a use that the game skipped, as old as it would be by now.
+func _pick_up(event: SimEvent) -> ClassDrawer.Act:
 	var act: ClassDrawer.Act = drawer.begin(&"wool", event, 0.0)
-	act.age = effect.delay
-	if effect.does == AbilityEffect.Does.HEAL:
-		act.target = drawer.reached(0)
-	for hero: Hero in drawer.world().simulation.party.heroes:
-		var shield: CombatStatus = status_on(hero.id, AbilityEffect.Status.SHIELDED)
-		if act.target >= 0 or shield == null or shield.ability_id != ID:
-			continue
-		act.target = hero.id
-		act.age = float(event.tick - shield.begin_tick) / Simulation.TICKS_PER_SECOND
+	act.target = _last_use(event).y
+	act.age = since_use(event)
 	_grow(act, drawer.world().class_drawers.held_by(event.source_id, ID))
 	return act
 
@@ -239,13 +222,13 @@ func heard(event: SimEvent) -> void:
 
 func ending(act: ClassDrawer.Act) -> void:
 	var wool: Wool = drawer.shape_of(act) as Wool
-	if wool == null:
-		return
-	wool.springs = INF if act.age < wool.springs else wool.springs
-	for jumper: Jumper in wool.jumpers:
-		jumper.gone = minf(jumper.gone, act.age)
-	if wool.burst == INF:
-		_burst(act, wool)
+	if wool != null:
+		wool.springs = INF if act.age < wool.springs else wool.springs
+		for jumper: Jumper in wool.jumpers:
+			jumper.gone = minf(jumper.gone, act.age)
+		if wool.burst == INF:
+			_burst(act, wool)
+	super(act)
 
 
 func _burst(act: ClassDrawer.Act, wool: Wool) -> void:
@@ -328,15 +311,14 @@ func draw(act: ClassDrawer.Act) -> void:
 		chest = _draw_ball(act, wool)
 	else:
 		var burst: Vector2 = BURSTS[2 if wool.thin < INF else int(wool.thick)]
-		_fly_apart(act, wool, act.age - wool.burst, burst, wool.thin == INF)
+		_fly_apart(act, wool, wool.burst, burst, wool.thin == INF)
 	if wool.thin < INF:
-		_fly_apart(act, wool, act.age - wool.thin, USED_UP, true)
+		_fly_apart(act, wool, wool.thin, USED_UP, true)
 	for i: int in wool.blows.size():
 		var side: float = wool.blows[i].y
 		var out: Vector2 = chest + Vector2(side * _half(act, wool).x, 0.0)
-		var since: float = act.age - wool.blows[i].x
-		var salt: int = act.salt + int(wool.blows[i].x * 100.0)
-		ShepherdTufts.draw(drawer, paints, out, since, KNOCKED, KNOCKED_OUT, salt, side)
+		var salt: int = int(wool.blows[i].x * 100.0)
+		_draw_tufts(act, out, wool.blows[i].x, KNOCKED, KNOCKED_OUT, salt, side)
 	_draw_sparks(act, wool, chest)
 	_draw_clump(act, wool, chest)
 
@@ -370,19 +352,17 @@ func _middle_of(wool: Wool) -> Vector2:
 	return wool.at - Vector2(0.0, FEET + ShepherdWool.half_of(ShepherdWool.GROWN, wool.thick).y)
 
 
-## It flies apart, [param since] seconds ago: its [param shell] in pieces, and as many tufts as
+## It has flown apart [param at] that age: its [param shell] in pieces, and as many tufts as
 ## [param burst] says, that fast.
-func _fly_apart(
-	act: ClassDrawer.Act, wool: Wool, since: float, burst: Vector2, shell: bool
-) -> void:
+func _fly_apart(act: ClassDrawer.Act, wool: Wool, at: float, burst: Vector2, shell: bool) -> void:
 	var half: Vector2 = ShepherdWool.half_of(ShepherdWool.GROWN, wool.thick)
+	var since: float = act.age - at
 	if shell and since < SHELL:
 		var out: float = 1.0 + SHELL_OUT * since / SHELL
 		var foot: Vector2 = wool.at - Vector2(0.0, FEET + half.y * out)
 		ShepherdWool.shell().draw(drawer, foot, paints, 1.0, half / ShepherdWool.SHELL * out)
-	var salt: int = act.salt + int(burst.x)
-	var middle: Vector2 = _middle_of(wool)
-	ShepherdTufts.draw(drawer, paints, middle, since, int(burst.x), burst.y, salt, 0.0, half * 0.8)
+	var count: int = int(burst.x)
+	_draw_tufts(act, _middle_of(wool), at, count, burst.y, count, 0.0, half * 0.8)
 
 
 ## Half the width and the height the ball of [param wool] has now.
@@ -432,13 +412,10 @@ func _given(act: ClassDrawer.Act, wool: Wool) -> Vector2:
 
 ## The slit the eyes look out of; two white ones for somebody whose sheet has none.
 func _draw_slit(act: ClassDrawer.Act, wool: Wool, body: Vector2) -> void:
-	var sprite: CharacterSprite = drawer.world().character(act.target)
 	var middle: Vector2 = body - Vector2(-1.0, 21.0)
 	var wide: int = 6
-	if wool.eyes.has_area() and sprite != null:
-		var head := sprite.get_node("Mirror/Rig/head") as Sprite2D
-		var seen: Vector2 = head.global_transform * (head.offset + wool.eyes.get_center())
-		middle = sprite.position + seen - sprite.global_position
+	if wool.eyes.has_area():
+		middle = on_head(act.target, wool.eyes.get_center(), middle)
 		wide = int(wool.eyes.size.x)
 	var box := Rect2i(roundi(middle.x - wide * 0.5) - 1, roundi(middle.y - 0.5) - 2, wide + 2, 5)
 	drawer.px_rect(box.grow_individual(-1, 0, -1, 0), lines.colour)
@@ -525,9 +502,7 @@ func _draw_clump(act: ClassDrawer.Act, wool: Wool, middle: Vector2) -> void:
 			ShepherdPictures.puff.draw(drawer, at, paints, 1.0, Vector2.ONE, since * 12.0)
 	elif wool.thrown != Vector2.INF:
 		var way: float = 1.0 if wool.thrown.x > middle.x else -1.0
-		ShepherdTufts.draw(
-			drawer, paints, wool.thrown, since, CLUMP_TUFTS, KNOCKED_OUT, act.salt + 7, way
-		)
+		_draw_tufts(act, wool.thrown, wool.springs, CLUMP_TUFTS, KNOCKED_OUT, 7, way)
 
 
 # --- Jumpers -----------------------------------------------------------------------------
@@ -537,9 +512,7 @@ func _draw_clump(act: ClassDrawer.Act, wool: Wool, middle: Vector2) -> void:
 func _draw_jumper(act: ClassDrawer.Act, jumper: Jumper) -> void:
 	var middle: Vector2 = jumper.at - Vector2(0.0, JUMPER_UP)
 	if jumper.gone < INF:
-		var since: float = act.age - jumper.gone
-		var salt: int = act.salt + jumper.who
-		ShepherdTufts.draw(drawer, paints, middle, since, JUMPER_TUFTS, KNOCKED_OUT, salt)
+		_draw_tufts(act, middle, jumper.gone, JUMPER_TUFTS, KNOCKED_OUT, jumper.who)
 		return
 	middle = feet_of(jumper.who, jumper.at) + shift_of(jumper.who) - Vector2(0.0, JUMPER_UP)
 	var on: float = clampf((act.age - jumper.since) / PULLED_ON, 0.0, 1.0)
