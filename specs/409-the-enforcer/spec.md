@@ -118,7 +118,8 @@ Aims at the nearest enemy anywhere. Cooldown 8 s, wind-up 0.3 s, move `flourish`
 - target: ×2 damage at 1.3 s
 
 **Shows:** Its gloves and its stick go flying (pose `bare`). It skates up to one enemy, holds on to it and punches it
-five times with the free hand. The sixth is an uppercut, and the enemy goes up. Its gloves are back on as it returns.
+five times with the free hand. The sixth is an uppercut, and the enemy goes up. Its gloves are back on as it returns. An
+enemy that is down before the sixth has lost the fight: it puts its arms up, and the gloves come back on.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
@@ -135,9 +136,12 @@ five times with the free hand. The sixth is an uppercut, and the enemy goes up. 
 Aims at the nearest enemy anywhere. Cooldown 14 s, wind-up 0.4 s, move `throw`.
 
 - target: ×0.8 damage at 0.3 s
-- target: ×1.1 damage at 0.8 s
-- target: ×1.6 damage at 1.3 s
+- nearest enemy: ×1.1 damage at 0.8 s
+- nearest enemy: ×1.6 damage at 1.3 s
 - enemies: ×0.25 damage at 1.9 s, 4 times, 0.3 s apart
+
+The nearest is the one it began with for as long as that stands. With every goal at that one alone the third came to
+nothing in half of the uses, most often with other enemies still there.
 
 **Shows:** A small goal stands up behind the enemies. Three shots, each through its target and into the net, a red lamp
 lit for each (`GOAL`). At the third everyone throws their hats: they rain down on the enemies, the party's own among
@@ -145,7 +149,7 @@ them, and lie there until the move is over.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
-| **Overtime** `overtime` | It scores a fourth. | target: ×2.2 damage at 1.8 s | All three lamps go out, and one big one comes on. |
+| **Overtime** `overtime` | It scores a fourth. | nearest enemy: ×2.2 damage at 1.8 s | All three lamps go out, and one big one comes on. |
 | **More Hats** `more_hats` | It rains hats for twice as long. | enemies: ×0.25 damage at 3.1 s, 4 times, 0.3 s apart | Bigger hats. |
 | **Spare Hat** `spare_hat` | Every ally gets one, and a small shield with it. | allies: shielded 8% of their health, 5 s at 1.9 s | A hat lands on each ally's head and stays as long as the shield does. |
 | **Goal Horn** `goal_horn`<br>needs Overtime | The horn stuns every enemy. | enemies: stunned, 1 s at 1.8 s | Wide rings come out of the goal. |
