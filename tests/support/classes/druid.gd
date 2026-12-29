@@ -273,7 +273,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.WEAKEST_ALLY,
 			ANYWHERE,
-			9.0,
+			11.0,
 			0.3,
 			&"prayer",
 			[_status_on(L.TARGET, S.SHIELDED, 5.0, 1.2), _heal(L.TARGET, 0.6, 5.0)]
@@ -284,7 +284,7 @@ func abilities() -> Dictionary[StringName, Array]:
 		[
 			AIM.NEAREST_ENEMY,
 			ANYWHERE,
-			14.0,
+			17.0,
 			0.6,
 			&"channel",
 			[_heal(L.ALLIES, 0.5, 0.4), _holy(L.ENEMIES, 1.0, 0.0, 1.0)]
