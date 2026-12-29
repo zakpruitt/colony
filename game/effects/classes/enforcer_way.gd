@@ -21,9 +21,9 @@ func go(time: float, x: float, up: float = 0.0, bow: float = 0.0) -> void:
 	_add(time, Vector2(x, up), bow, false)
 
 
-## At [param time] it is under the stick.
-func come_home(time: float) -> void:
-	_add(time, Vector2.ZERO, 0.0, true)
+## At [param time] it is under the stick, come there in a bow [param bow] pixels high.
+func come_home(time: float, bow: float = 0.0) -> void:
+	_add(time, Vector2.ZERO, bow, true)
 
 
 ## Where it is at [param now]: its column, and how many pixels over the ice.

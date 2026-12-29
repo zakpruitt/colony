@@ -171,8 +171,8 @@ func ends_of_them(act: ClassDrawer.Act) -> Vector2:
 
 
 ## The column of the far end of the rink that [param act] is played on: some way past the furthest
-## of the enemies, no further than the room goes, unless an enemy stands there.
-func end_of_rink(act: ClassDrawer.Act) -> float:
+## of the enemies, with [param room_for] pixels left to the wall, unless an enemy stands there.
+func end_of_rink(act: ClassDrawer.Act, room_for: float = OFF_THE_WALL) -> float:
 	var way: float = act.facing
 	var furthest: float = -INF
 	var battle: Battle = drawer.world().simulation.expedition.battle
@@ -189,7 +189,7 @@ func end_of_rink(act: ClassDrawer.Act) -> float:
 	if room != null:
 		var columns: Vector2i = room.floor_columns()
 		var wall: float = columns.y + 1.0 if way > 0.0 else -float(columns.x)
-		end = maxf(minf(end, wall * World.TILE - OFF_THE_WALL), furthest + 2.0)
+		end = maxf(minf(end, wall * World.TILE - room_for), furthest + 2.0)
 	return roundf(end) * way
 
 

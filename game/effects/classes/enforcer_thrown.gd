@@ -13,6 +13,8 @@ var from: float = 0.0
 var takes: float = 1.0
 var up: float = 0.0
 var turns: float = 0.0
+## How far to the right it is at the top of it, for one that goes some way along.
+var along: float = 0.0
 
 
 func _init(begins: float, seconds: float, high: float, round_by: float = 0.0) -> void:

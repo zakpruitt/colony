@@ -93,9 +93,6 @@ const LATE: float = 0.08
 ## What is seen of a blow on each of them: lines that go on the way the puck went, for so long.
 const KNOCK: float = 0.15
 const KNOCKS: Array[float] = [-0.5, 0.05, 0.6]
-## The streak behind the puck: so many pieces, each so many seconds of its way.
-const STREAK: int = 9
-const STREAK_PIECE: float = 0.009
 ## The bar: seconds it takes to come up, and that it stands from the big one's hit on; and the star
 ## where the puck goes in, or flies off somebody.
 const BAR_RISES: float = 0.07
@@ -397,8 +394,8 @@ func draw(act: ClassDrawer.Act) -> void:
 	var ice: float = drawer.floor_row() + EnforcerPuck.LIES.y
 	_draw_iced(act, rally)
 	if rally.is_on(act.age) and (sprite != null or not rally.way.is_home(act.age)):
-		var at := _over(rally.way.place(act.age), ice)
-		_draw_streak(act, rally, ice)
+		var at: Vector2 = EnforcerPuck.on_way(rally.way, act.age, ice)
+		EnforcerPuck.paint_streak(drawer, rally.way, act.age, ice, lines)
 		if DrawerEffects.added_by(rally.held, FROZEN_PUCK) != null:
 			EnforcerFrost.smoke(drawer, at, act.age, lines)
 		EnforcerPuck.paint(drawer, at, tone())
@@ -407,30 +404,10 @@ func draw(act: ClassDrawer.Act) -> void:
 	rally.stick.paint(sprite if swings else null, home, act.facing, act.age)
 	_draw_bar(act, rally)
 	if act.age >= rally.tips and act.age < rally.tips + STAR:
-		_draw_star(_over(rally.tipped, ice), (act.age - rally.tips) / STAR)
+		_draw_star(Vector2(rally.tipped.x, ice - rally.tipped.y), (act.age - rally.tips) / STAR)
 	_draw_knocks(act, rally)
 	if rally.blade != null:
 		rally.blade.paint(sprite if swings else null, act.age)
-
-
-## [param at], a place of the puck's way, in the world: over the ice, whose upper row for it is
-## [param ice].
-static func _over(at: Vector2, ice: float) -> Vector2:
-	return Vector2(at.x, ice - at.y)
-
-
-## The way it has just come, broken where that is: two rows of light behind it, and then one.
-func _draw_streak(act: ClassDrawer.Act, rally: Rally, ice: float) -> void:
-	var from: Vector2 = _over(rally.way.place(act.age), ice)
-	for i: int in STREAK:
-		var to: Vector2 = _over(rally.way.place(act.age - (i + 1) * STREAK_PIECE), ice)
-		if from.distance_squared_to(to) > 4.0:
-			var share: float = float(i) / STREAK
-			var lit: Color = tone().hot if share < 0.3 else lines.colour
-			drawer.line(from, to, lit if share < 0.7 else tone().dim)
-			if share < 0.5:
-				drawer.line(from + Vector2.DOWN, to + Vector2.DOWN, lines.colour)
-		from = to
 
 
 ## Lines at each of those that the last blow reached, going on the way that the puck went.

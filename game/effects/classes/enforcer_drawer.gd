@@ -28,7 +28,7 @@ func _init() -> void:
 	add_look(EnforcerSlapShot.ID, EnforcerSlapShot.new(self))
 	add_look(EnforcerIntoTheBoards.ID, EnforcerIntoTheBoards.new(self))
 	add_look(EnforcerDropTheGloves.ID, EnforcerDropTheGloves.new(self))
-	add_look(&"hat_trick", EnforcerLook.new(self))
+	add_look(EnforcerHatTrick.ID, EnforcerHatTrick.new(self))
 	know_arc(EnforcerStick.BAND, EnforcerStick.SWEEP)
 	know_arc(EnforcerDropTheGloves.UP_BAND, EnforcerDropTheGloves.UP_SWEEP)
 
