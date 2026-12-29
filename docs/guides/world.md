@@ -120,7 +120,8 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
   moves the drawers on first. Place in `draw` what sits on a fighter that walks or is thrown. In a test nothing is
-  placed there until something is drawn (`DrawnAbilitiesFixture._snap`).
+  placed there until something is drawn (`DrawnAbilitiesFixture._snap`). And an act is as old as a whole frame in the
+  one that begins it: a tick old, where a test plays a tick in one frame (`_tick_frames`).
 - **What draws on a fighter asks in its `draw` whether that one stands** (`drawer.standing(id)`), though its `tick`
   has let go of the fallen: a figure can be taken out of the world between the two, as the showcase does.
 - **A use the game skipped (a hitch, a window come back to) leaves its later landings without an act**: `find` gives
@@ -128,6 +129,14 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
   party to the map's edge). `HeroCardsFixture` plays it, with the fight going either way
   (`_check_what_lands_unannounced`).
+- **A wind-up can come to nothing without a word.** When its target falls the fight drops it with no event, and the hero
+  may begin the same ability again on that very tick: one Dazzle in seven of the Lamplighter's was told of twice, and
+  its light gathered twice. A stun, a fall and the use itself end what a look shows in the wind-up (`ClassDrawer`);
+  this one your drawer ends as the target dies (`LamplighterDrawer._lose_aim`). What had left the hero by then goes out
+  where it is, as it does when the fight is won in the middle of a move: look at both, a frame at a time.
+- **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
+  lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
+  (`LamplighterCompanion.let_moths_out`).
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
