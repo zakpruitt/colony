@@ -93,7 +93,7 @@ the big one, with a flash.
 Aims at the nearest enemy anywhere. Cooldown 11 s, wind-up 0.3 s, move `dash`.
 
 - enemies: ×0.8 damage
-- enemies: push 2.5
+- enemies: push 24 (further than any room is wide: as far as the wall)
 - enemies: ×1.5 damage at 0.6 s
 - enemies: stunned, 1 s at 0.6 s
 
@@ -105,7 +105,7 @@ hit the glass, one on top of the other (`CRUNCH`). The glass shakes. It skates b
 | **Full Speed** `full_speed` | It comes in faster, and both hits are harder. | strengthens 0.5 | Lines of speed behind it, and snow off its skates as it stops. |
 | **Pinned** `pinned` | It holds them there for a while. | enemies: stunned, 2 s at 0.6 s | They stay flat against the glass, and slide down it at the end. |
 | **Broken Pane** `broken_pane` | The glass comes down on them as well. | enemies: ×0.5 damage at 1 s, 3 times, 0.3 s apart | The pane cracks across, and comes down in three lots. |
-| **Finish Your Check** `finish_your_check`<br>needs Full Speed | It goes back for whoever is nearest. | nearest enemy: ×2 damage at 1.6 s | One more shoulder, from the other side. |
+| **Finish Your Check** `finish_your_check`<br>needs Full Speed | It goes back for whoever is nearest. | nearest enemy: ×2 damage at 1.6 s | It skates past them, turns at the glass, and takes the nearest one with the other shoulder on its way home. |
 | **Big Hit** `big_hit`<br>needs Pinned | The party likes that, and hits harder for a while. | allies: mighty 1.15, 5 s at 0.6 s | A stick is tapped on the ice at each ally's feet. |
 
 ### Drop the Gloves (`drop_the_gloves`)
@@ -187,6 +187,10 @@ card, its tree and its pictures. Set them beside the page's own (below).
   in the same hand. `specs/405-how-the-eight-stand/page.js` explains the page's names.
 - 404 has its poses: `swing`, `wind`, `up` and `bare`. The puck is 405's companion: take it for each shot, and give it
   back under the stick.
+- `Into the Boards` pushes them as far as the wall, so that the heap at the glass is where they stand, with their stars,
+  their numbers and the others' blows. Pushed 2.5 tiles each, as this spec had it, the line stayed as wide as it was and
+  the nearest was left three tiles from the glass. Ordinary fights go as fast either way; at a guardian it costs about a
+  level, which the fit makes good.
 - The ice, the glass and the goal are part of a move: they come up with it and are gone with it, at a ledge too (they
   stand on the floor under the last enemy, or in the air at its height when there is none).
 - The Enforcer's colour is near white. Its flashes stay smaller than a class with a strong colour would have, so that
