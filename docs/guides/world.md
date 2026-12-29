@@ -129,11 +129,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
   party to the map's edge). `HeroCardsFixture` plays it, with the fight going either way
   (`_check_what_lands_unannounced`).
-- **A wind-up can come to nothing without a word.** When its target falls the fight drops it with no event, and the hero
-  may begin the same ability again on that very tick: one Dazzle in seven of the Lamplighter's was told of twice, and
-  its light gathered twice. A stun, a fall and the use itself end what a look shows in the wind-up (`ClassDrawer`);
-  this one your drawer ends as the target dies (`LamplighterDrawer._lose_aim`). What had left the hero by then goes out
-  where it is, as it does when the fight is won in the middle of a move: look at both, a frame at a time.
+- **A wind-up often comes to nothing, and what it shows is then gone in one frame.** One Dazzle in seven of the
+  Lamplighter's loses its target in the wind-up, and two in three of those begin again on that very tick. `ClassDrawer`
+  ends what was begun and tells the look first (`AbilityLook.dropped`): what had left the hero by then goes out where it
+  is, flies home (true keeps the act for that), or goes over to the next. A won fight cuts what is in the air in the
+  same way (`ending`). Look at both, a frame at a time.
 - **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
   lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
   (`LamplighterCompanion.let_moths_out`).
