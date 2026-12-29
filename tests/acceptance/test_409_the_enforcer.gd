@@ -1,29 +1,17 @@
-extends HeroCardsFixture
+extends EnforcerFixture
 ## Acceptance tests for specs/409-the-enforcer/spec.md: what its cards say is so in a fight (R2),
-## each move is drawn on its beat (R3) and lets go (R4), and whoever is shoved to a wall stands
-## beside the others there (R9). R1 is test_380_every_class with the Enforcer's table, R6 and R7 the
+## each move is drawn on its beat (R3) and lets go (R4), a crossing lights one figure a frame (R8),
+## and whoever is shoved to a wall stands beside the others there (R9). More of R3, and R7, is in
+## test_409_the_enforcer_as_drawn. R1 is test_380_every_class with the Enforcer's table, R6 the
 ## tests over every hero, and R5 the tables of `dev.py parties` in the pull request.
 
-const SEED: int = 417
-const SLAP: StringName = &"slap_shot"
-const BOARDS: StringName = &"into_the_boards"
-const GLOVES: StringName = &"drop_the_gloves"
-const HATS: StringName = &"hat_trick"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/enforcer.gd")
-## What it deals here: whatever share of it a card says, that is a whole number.
-const DEALS: int = 200
-## How far a puck may be from whom it goes through as the blow is told, in pixels: a frame of it.
-const A_FRAME: float = 14.0
-## The most ticks from the use of one of them to its last landing, and to when a light that flies to
-## an ally with one is there.
-const ALL_LANDED: int = 42
-const FLOWN: int = 4
 ## The moments each is cut short at, in ticks after its use, below 0 in its wind-up. In the second
 ## the fight is won as well.
 const MOMENTS: Dictionary[StringName, Array] = {
 	SLAP: [-1, 9, 0, 13],
-	BOARDS: [-1, 3, 0, 8, 17],
+	BOARDS: [-1, 4, 0, 8, 17],
 	GLOVES: [-1, 7, 0, 17],
 	HATS: [-1, 10, 0, 25],
 }
@@ -34,9 +22,6 @@ const GOES_ON: Dictionary[StringName, StringName] = {
 	GLOVES: EnforcerDropTheGloves.BOUT,
 	HATS: EnforcerHatTrick.TRICK,
 }
-## What an augment has at those who are not before the Enforcer, or for longer than a blow, which is
-## looked at on its own.
-const APART: Array[StringName] = [&"frozen_puck", &"big_hit", &"spare_hat", &"nice_assist"]
 ## A room for shoves, in tiles across, and where in it who shoves stands.
 const ROOM: float = 16.0
 const SHOVES_AT: float = 4.0
@@ -44,25 +29,12 @@ const SHOVES_AT: float = 4.0
 ## How its figure is drawn as it begins another ability with nothing before it ([method _as_drawn]).
 var _begun: Array[Variant] = []
 
-
-func before_all() -> void:
-	super()
-	_of_class(&"enforcer", SEED)
-
-
 # --- R2 ------------------------------------------------------------------------
 
 
 func test_r2_each_card_is_true() -> void:
 	_tick_frames = 1  # what is told is the same however smoothly it is shown
 	_check_cards(TABLE.SEEN)
-
-
-## It stays where it stands, with the tank behind it here, and after the use does nothing of itself.
-func _make_ready(_ability: StringName) -> void:
-	_fighter().damage = DEALS
-	_fighter().attack_range = Battle.MELEE_REACH
-	_fighter().attack_interval = NEVER
 
 
 ## One that is moved is told by how far off the wall it comes to be, whatever the room is wide.
@@ -83,7 +55,34 @@ func _watched(ability: StringName) -> Array[String]:
 	return told
 
 
-# --- R3 ------------------------------------------------------------------------
+## The line is held at the glass until that has stopped it: enemies that can walk have not come away
+## from it by then, and the second blow and the stun have them side by side there.
+func test_r2_the_line_is_held_until_the_glass_stops_it() -> void:
+	const HOUND: float = 4.5
+	var stops: int = 6
+	for way: float in [1.0, -1.0]:
+		var stood: Array[float] = [6.0, 6.6, 9.0, 12.0, 16.0]
+		var battle: Battle = _shoving_battle(stood, Vector2(0.0, ROOM) * way)
+		for foe: Combatant in battle.monsters:
+			foe.move_speed = HOUND
+			foe.max_health = ENDLESS
+			foe.health = ENDLESS
+		var user: Combatant = battle.heroes[0]
+		BattleAbilities.use(battle, user, Content.ability(BOARDS), battle.monsters[0])
+		for after: int in range(1, stops + 10):
+			battle.step()
+			for i: int in stood.size():
+				var place: float = ROOM - (stood.size() - 1 - i) * Battle.MIN_SPACING
+				var off: float = place - battle.monsters[i].x * way
+				var most: float = HOUND * 0.2 if after < stops else 0.0
+				assert_between(
+					off, -0.001, most + 0.001, "%+.0f, %d: enemy %d" % [way, after, i + 1]
+				)
+				var is_held: bool = battle.monsters[i].statuses.has(AbilityEffect.Status.STUNNED)
+				assert_eq(is_held, after >= stops, "%+.0f, %d: and is stunned" % [way, after])
+
+
+# --- R3 ----------------------------------------------------------------------
 
 
 ## Each move as its card is shown, bare and with its five augments.
@@ -360,17 +359,6 @@ func _check_hat_trick(all: bool) -> void:
 	await _check_it_is_over(HATS)
 
 
-## The puck is in enemy [param id], and has it off its feet, and nobody else.
-func _check_a_goal(id: int, what: String) -> void:
-	assert_gt(_bright(await _over_figures(), _about(id, 8)), 5, "%s: it goes through it" % what)
-	var at: Vector2 = await _puck_at()
-	assert_almost_eq(at.x, _feet_of(id).x, 2.0 * A_FRAME, "%s: the puck is there" % what)
-	_play_frames(3)
-	assert_eq(_thrown(), [id] as Array[int], "%s: and has that one off its feet" % what)
-	_play_into(_sim.tick + 2)
-	assert_eq(_word_said(), "GOAL", what)
-
-
 ## Each of its side has one on its head for as long as the shield that came with it.
 func _check_spare_hats(from: int) -> void:
 	for after: int in [52, 68, 70]:
@@ -414,71 +402,7 @@ func _check_it_picks_the_next() -> void:
 	await _check_a_goal(foes[1], "the second goal, with the first of them gone")
 
 
-## A landing of a use that came in a stretch the game skipped is seen where it lands, and none of
-## it behind the Enforcer: bare, and with what can be taken.
-func test_r3_what_lands_unannounced_is_in_its_place() -> void:
-	var rest: Array[StringName] = _five_of_each()
-	rest.assign(rest.filter(func(id: StringName) -> bool: return not APART.has(id)))
-	var none: Array[StringName] = []
-	for augments: Array[StringName] in [none, rest]:
-		_fight(augments)
-		for ability: StringName in [SLAP, BOARDS, GLOVES]:
-			await _check_what_lands_unannounced(ability)
-	await _check_goals_unannounced()
-	_fight(_five_of_each())
-	for ability: StringName in [SLAP, BOARDS, HATS]:
-		await _check_all_of_it_is_seen("%s, unannounced" % ability, _skips.bind(ability))
-
-
-## The goals of a use that the game skipped go through the nearest of them, whichever way the fight
-## goes. Its hats come from all sides, the party's from behind the Enforcer.
-func _check_goals_unannounced() -> void:
-	for way: int in [1, -1]:
-		_stand_apart(HATS)
-		if way < 0:
-			_turn_about()
-		var used: int = _skip_its_use(HATS)
-		for blow: int in [3, 8, 13]:
-			_play_into(used + blow)
-			var what: String = "hat_trick, unannounced, facing %d, %d" % [way, blow]
-			await _check_a_goal(_first_three()[0], what)
-		_let_it_be()
-
-
-## A guardian is thrown by none of them, nor turned over, nor flattened: it only shudders, each time
-## it is struck. It is shoved to the glass with the others, and stands at its place else.
-func test_r3_a_guardian_stays_on_its_feet() -> void:
-	for all: bool in [false, true]:
-		var augments: Array[StringName] = []
-		if all:
-			augments = _five_of_each()
-		_fight(augments)
-		var guardian: Combatant = _battle.monsters[0]
-		guardian.def_id = &"slime_king"
-		_world.cast.remove(guardian.id)
-		_world.guardians.note(_sim)
-		_play_frames()
-		for ability: StringName in _four:
-			_stand_apart(ability)
-			var from: int = _cast(ability).tick
-			var figure := _world.character(guardian.id).get_node(^"Mirror") as Node2D
-			var high: float = 0.0
-			while _sim.tick < from + ALL_LANDED:
-				_play_frames()
-				var off: Vector2 = _off_its_place(guardian.id)
-				var is_shoved: bool = ability == BOARDS and _sim.tick < from + 30
-				high = maxf(high, -off.y + absf(figure.rotation) * 20.0)
-				var what: String = "%s, %d" % [ability, _sim.tick - from]
-				assert_true(is_shoved or absf(off.x) < 6.0, "%s: it is at its place" % what)
-				assert_lt(absf(off.y), 6.0, "%s: on its feet" % what)
-				assert_lt(absf(figure.rotation), 0.35, "%s: upright" % what)
-				var size: Vector2 = _world.character(guardian.id).loans.squeezed
-				assert_almost_eq(size, Vector2.ONE, Vector2.ONE * 0.05, "%s: its size" % what)
-			assert_gt(high, 1.0, "%s: it shudders" % ability)
-			_let_it_be()
-
-
-# --- R4 ------------------------------------------------------------------------
+# --- R4 ----------------------------------------------------------------------
 
 
 func test_r4_it_lets_go() -> void:
@@ -526,40 +450,6 @@ func _check_it_lands_without_it(ability: StringName) -> void:
 		await _check_all_of_it_is_seen("%s, %s" % [ability, "fallen" if falls else "stunned"], cut)
 
 
-## After [param begins] every landing of the move that is under way is seen at each of those it
-## reaches: at an enemy as it lands, at an ally soon.
-func _check_all_of_it_is_seen(what: String, begins: Callable) -> void:
-	begins.call()
-	_shown.clear()
-	var expected: Dictionary[String, Vector2i] = {}  # whom something is to be seen at, and by when
-	for later: int in ALL_LANDED * _tick_frames:
-		var before: int = _shown.size()
-		_play_frames()
-		for shown: Shown in _shown.slice(before):
-			for id: int in shown.reached:
-				var lands: String = "%s's effect %d" % [what, shown.landing.target_id]
-				var soon: int = 0 if _foe_ids().has(id) else FLOWN
-				expected["%s: seen at %s" % [lands, _name_of(id)]] = Vector2i(id, _sim.tick + soon)
-		if expected.is_empty():
-			continue
-		var over: Dictionary[Vector2i, Color] = await _over_figures()
-		for at: String in expected.keys():
-			var id: int = expected[at].x
-			var on_it := Rect2i(_mid(id) - Vector2i(11, 24), Vector2i(23, 36))
-			var is_seen: bool = _lit(over, on_it) > 0
-			if is_seen or _sim.tick >= expected[at].y:
-				assert_true(is_seen, at)
-				expected.erase(at)
-	assert_gt(_shown.size(), 1, "%s: it lands" % what)
-	_let_it_be()
-
-
-## The calm fight, wide apart, with the use of [param ability] in a stretch the game skipped.
-func _skips(ability: StringName) -> void:
-	_stand_apart(ability)
-	_skip_its_use(ability)
-
-
 ## In the middle of [param ability] the fight walks the Enforcer a step and has it strike one who is
 ## in its reach: nothing of the move ends but the pose it would strike in, and at its end the
 ## Enforcer is whole.
@@ -601,109 +491,7 @@ func _check_the_party_goes_on(ability: StringName) -> void:
 	assert_false((_drawer() as EnforcerDrawer).ice.visible, "%s: nor its ice" % ability)
 
 
-# --- What is seen --------------------------------------------------------------
-
-
-## Plays the calm fight, wide apart, into the wind-up of [param ability]. The tick of its use.
-func _play_its_windup(ability: StringName) -> int:
-	_stand_apart(ability)
-	var began: int = _cast(ability, SimEvent.Kind.ABILITY_STARTED).tick
-	return began + Combatant.seconds_to_ticks(Content.ability(ability).windup)
-
-
-## Nothing of [param ability] is seen any more, and the Enforcer is whole.
-func _check_it_is_over(ability: StringName) -> void:
-	assert_eq((await _snap()).size(), 0, "%s: all of it is gone" % ability)
-	assert_eq(_drawer().acts().size(), 0, "%s: and over" % ability)
-	assert_false((_drawer() as EnforcerDrawer).ice.visible, "%s: the ice has melted" % ability)
-	_check_it_is_whole("%s: at its end" % ability)
-
-
-## What lies over the figures: the glass, the goal and the hats on the ice are behind them.
-func _over_figures() -> Dictionary[Vector2i, Color]:
-	var behind: Node2D = _drawer().get_node("Behind")
-	behind.visible = false
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	behind.visible = true
-	return drawn
-
-
-## The middle of fighter [param id] as it is drawn now: these moves throw them about.
-func _mid(id: int) -> Vector2i:
-	var sprite: CharacterSprite = _world.character(id)
-	var figure := sprite.get_node(^"Mirror") as Node2D
-	var middle: Vector2 = _drawer().middle_of(id) - sprite.position
-	return Vector2i((sprite.position + figure.transform * middle).round())
-
-
-func _first_three() -> Array[int]:
-	var found: Array[int] = []
-	found.assign(_foe_ids().slice(0, 3))
-	return found
-
-
-## The columns that the Enforcer and then each of [param foes] are drawn in.
-func _in_line(foes: Array[int]) -> Array[int]:
-	var found: Array[int] = [_mid(_user).x]
-	for id: int in foes:
-		found.append(_mid(id).x)
-	return found
-
-
-## The box past column [param far] in which the glass or the goal stands.
-func _past(far: float) -> Rect2i:
-	return Rect2i(roundi(far) + 14, _floor_row() - 40, 60, 40)
-
-
-## The last column of the ice that lies there now.
-func _ice_ends() -> float:
-	var ends: float = -INF
-	var ice: EnforcerIce = (_drawer() as EnforcerDrawer).ice
-	if ice.visible:
-		for pixel: Vector2 in ice.pixels():
-			ends = maxf(ends, pixel.x)
-	return ends
-
-
-func _its_pose() -> StringName:
-	return _world.character(_user).look.pose
-
-
-## The middle of the puck, by its under side, which nothing else has the colour of; far off if it
-## isn't seen.
-func _puck_at() -> Vector2:
-	var seen: Dictionary[Vector2i, Color] = _only(
-		await _snap(), EVERYWHERE, [EnforcerPuck.under_side(_tone())]
-	)
-	var middle := Vector2.ZERO
-	for place: Vector2i in seen:
-		middle += Vector2(place) / seen.size()
-	return middle if not seen.is_empty() else Vector2(-1000.0, -1000.0)
-
-
-## How high each of [param foes] is thrown at least, from now to the end of the next tick.
-func _thrown_up(foes: Array[int]) -> float:
-	var high: Dictionary[int, float] = {}
-	var until: int = _sim.tick + 1
-	while _sim.tick < until or _tick_frame != 0:
-		for id: int in foes:
-			high[id] = maxf(high.get(id, 0.0) as float, -_off_its_place(id).y)
-		_play_frames()
-	return high.values().min()
-
-
-## The longest unbroken run of [param colour] in a row of [param box].
-static func _longest_row(drawn: Dictionary[Vector2i, Color], box: Rect2i, colour: Color) -> int:
-	var longest: int = 0
-	for y: int in range(box.position.y, box.end.y):
-		var run: int = 0
-		for x: int in range(box.position.x, box.end.x):
-			run = run + 1 if drawn.get(Vector2i(x, y), Color.BLACK) == colour else 0
-			longest = maxi(longest, run)
-	return longest
-
-
-# --- R8 ------------------------------------------------------------------------
+# --- R8 ----------------------------------------------------------------------
 
 
 ## On the way to another area the heroes that have poses come into its light one figure a frame,
@@ -798,7 +586,7 @@ func _who_they_are() -> String:
 	return ", ".join(names)
 
 
-# --- R9 ------------------------------------------------------------------------
+# --- R9 ----------------------------------------------------------------------
 
 
 ## Whoever is shoved to a wall takes the first free place from it, the farthest first, and none
@@ -833,17 +621,10 @@ func _check_shoved(
 ) -> void:
 	for way: float in [1.0, -1.0]:
 		for state: Combatant.State in [Combatant.State.IDLE, Combatant.State.MOVING]:
-			var hero := Combatant.from_hero(Content.hero_class(_class), 1, 0)
-			var foes: Array[Combatant] = []
-			for i: int in stood.size():
-				var id: int = Expedition.FIRST_MONSTER_ID + i
-				foes.append(Combatant.from_monster(make_monster_def(), 1, id))
-			var ends: Vector2 = walls * way
-			var battle := Battle.new([hero], foes, ends.x, ends.y, way > 0.0, SimRng.new(SEED))
-			hero.x = SHOVES_AT * way
-			for i: int in stood.size():
-				foes[i].x = stood[i] * way
-				foes[i].state = state
+			var battle: Battle = _shoving_battle(stood, walls * way)
+			var foes: Array[Combatant] = battle.monsters
+			for foe: Combatant in foes:
+				foe.state = state
 			var shove := AbilityEffect.new()
 			shove.does = AbilityEffect.Does.PUSH
 			shove.lands = AbilityEffect.Lands.ENEMIES
@@ -851,7 +632,23 @@ func _check_shoved(
 			shove.radius = radius
 			var ability := AbilityDef.new()
 			ability.effects = [shove]
-			BattleAbilities.land(battle, hero, ability, shove, foes[0], 0)
+			BattleAbilities.land(battle, battle.heroes[0], ability, shove, foes[0], 0)
 			var said: String = "%s, %+.0f, %s" % [what, way, Combatant.State.find_key(state)]
 			for i: int in stood.size():
 				assert_almost_eq(foes[i].x * way, stand[i], 0.001, "%s: enemy %d" % [said, i + 1])
+
+
+## A fight in a room from wall to wall of [param walls]: the Enforcer by itself, at
+## [constant SHOVES_AT], and enemies that stand at [param stood], in tiles the way the room goes.
+func _shoving_battle(stood: Array[float], walls: Vector2) -> Battle:
+	var way: float = signf(walls.y - walls.x)
+	var hero := Combatant.from_hero(Content.hero_class(_class), 1, 0)
+	var foes: Array[Combatant] = []
+	for i: int in stood.size():
+		var id: int = Expedition.FIRST_MONSTER_ID + i
+		foes.append(Combatant.from_monster(make_monster_def(), 1, id))
+	var battle := Battle.new([hero], foes, walls.x, walls.y, way > 0.0, SimRng.new(SEED))
+	hero.x = SHOVES_AT * way
+	for i: int in stood.size():
+		foes[i].x = stood[i] * way
+	return battle
