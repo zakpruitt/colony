@@ -17,6 +17,7 @@ class Face:
 
 
 const BODY: StringName = &"body"
+const MIRROR: NodePath = ^"Mirror"
 ## The box of a face whose figure has no eyes drawn on it: how wide, and how far down from the top
 ## of the figure its middle is, as a share of its height.
 const WIDE: float = 5.0
@@ -28,6 +29,14 @@ var _faces: Dictionary[int, Face] = {}
 
 func _init(drawer: DrawerFighters) -> void:
 	_drawer = drawer
+
+
+## Whether there is somebody for things to hang on: fighter [param id] stands, and is not in the
+## snake, where its figure isn't drawn.
+func is_there(id: int) -> bool:
+	if not _drawer.standing(id):
+		return false
+	return (_drawer.world().character(id).get_node(MIRROR) as Node2D).visible
 
 
 ## The box round the eyes of fighter [param id], in the world's pixels; an empty one when it is not

@@ -97,7 +97,7 @@ func stretch(sprite: CharacterSprite, head: Vector2, way: float, bow: float, bit
 	snake.clear()
 	snake.run = -float(companion.neck.step) if companion != null else 0.0
 	snake.lay(_line, _line.size())
-	snake.lay_head(head, way, bites)
+	snake.lay_head(snake.over, head, way, bites)
 	snake.over.draw_on(look.drawer)
 
 

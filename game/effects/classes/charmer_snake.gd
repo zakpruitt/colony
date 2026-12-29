@@ -3,10 +3,33 @@ extends RefCounted
 ## The Charmer's snake for as long as an ability shows it: stretched out, grown, or with a lump of
 ## something in it. Its body is laid along a line of points, as thick as it is there, black between
 ## bands that run along it: whole ([method lay]) or a part at a time, each part over those before it
-## ([method lay_part]). Its head is one of two pictures ([method lay_head], [method lay_big_head]).
-## What is laid is painted over the figures ([member over]) or behind them ([member behind]).
+## ([method lay_part]). Its head is one of three pictures ([method lay_head],
+## [method lay_middle_head], [method lay_big_head]). What is laid is painted over the figures
+## ([member over]) or behind them ([member behind]).
 ##
 ## It is laid anew only when it moves, in lists that keep their room.
+
+
+## One of its heads that can open its jaws: its rows ([constant BIG]), which pixel of them lies on
+## the end of its body, how many are its upper jaw's, how far from the nape each of its fangs is,
+## and how long they are.
+class Head:
+	extends RefCounted
+	var rows: Array[String]
+	var nape: Vector2
+	var uppers: int
+	var fangs: Array[int]
+	var fang: int
+
+	func _init(
+		drawn: Array[String], on: Vector2, upper: int, teeth: Array[int], tooth: int
+	) -> void:
+		rows = drawn
+		nape = on
+		uppers = upper
+		fangs = teeth
+		fang = tooth
+
 
 ## The most ribs a part of a body has: one a pixel of its line's longer way.
 const MOST: int = 640
@@ -15,9 +38,10 @@ const MOST: int = 640
 const APART: Vector2 = Vector2(4.8, 2.2)
 const LIT: float = 0.3
 ## How far from its middle a lump makes it thicker.
-const LUMP: float = 5.5
-## Its two heads, looking right, a letter a pixel: `#` black, `m` dim, `o` the colour, `w` white.
-## The first rows are its upper jaw's, the rest its lower's; it opens between them.
+const LUMP: float = 9.0
+## Its heads, looking right, a letter a pixel: `#` black, `m` dim, `o` the colour, `w` white. The
+## first rows are its upper jaw's, the rest its lower's; it opens between them. The middle one is
+## seen for a moment as it grows from the small one into the big one.
 const SMALL: Array[String] = [".mmmm.", "m#w##m", "m###mo", ".mmmm."]
 const SMALL_OPEN: Array[String] = [".mmmm.", "m#w##m", ".###ow", "m##m..", ".###ow", ".mmmm."]
 const BIG: Array[String] = [
@@ -32,22 +56,35 @@ const BIG: Array[String] = [
 	".m##########m...",
 	"...mmmmmmmmm....",
 ]
-## Which pixel of each lies on the end of its body, how many rows of the big one are its upper
-## jaw's, and the lines it has asleep, its shut eye and its mouth: from where, in which row and
-## how long.
+const MIDDLE: Array[String] = [
+	"...mmmmm...",
+	".mm#w###mm.",
+	"m##w#w###mm",
+	"m#########m",
+	"m########oo",
+	".m######m..",
+	"..mmmmmm...",
+]
+## Which pixel of each lies on the end of its body, how many rows of the bigger ones are their upper
+## jaw's, and the lines the big one has asleep, its shut eye and its mouth: from where, in which row
+## and how long.
 const SMALL_NAPE: Vector2 = Vector2(2, 2)
 const SMALL_OPEN_NAPE: Vector2 = Vector2(2, 3)
 const BIG_NAPE: Vector2 = Vector2(5, 6)
 const BIG_UPPER: int = 7
+const MIDDLE_NAPE: Vector2 = Vector2(3, 4)
+const MIDDLE_UPPER: int = 5
 const LID: Vector3i = Vector3i(3, 3, 4)
 const MOUTH: Vector3i = Vector3i(8, 7, 6)
 ## How far the big one's jaws go up and down at the snout as it opens, and how far down the lower
 ## one is moved.
 const GAPES: Vector2 = Vector2(5.0, 4.0)
 const DROPS: float = 2.0
-## Its fangs, open: how far from the nape each is, and how long.
+## Its fangs, open: how far from the nape each is, and how long; and those of the middle one.
 const FANGS: Array[int] = [2, 9]
 const FANG: int = 4
+const MIDDLE_FANGS: Array[int] = [1, 6]
+const MIDDLE_FANG: int = 2
 ## Its tongue, from the big head's nape: where it comes out, how long it is, and how long its fork.
 const TONGUE := Vector2(11, 0)
 const TONGUE_LONG: int = 5
@@ -60,8 +97,6 @@ var thick: Vector2 = Vector2.ONE:
 	set(value):
 		thick = value
 		apart = APART.x + APART.y * maxf(value.x, value.y)
-## The lumps in it: how far from its head each is, along its line, and how much thicker it is there.
-var lumps: PackedVector2Array = []
 ## How far its bands have run toward its head, in pixels, and how far it is from one to the next.
 var run: float = 0.0
 var apart: float = APART.x + APART.y
@@ -71,9 +106,16 @@ var long: float = 0.0
 var floor_at: float = INF
 ## Whether its scales are pale.
 var pale: bool = false
+## From how far along its line to how far its bands shine, and those that do, over the figures and
+## behind them: for whoever lays it to draw over it, in the light.
+var shines: Vector2 = Vector2(INF, -INF)
+var shine_over := CharmerInk.new()
+var shine_behind := CharmerInk.new()
 ## How often it has been laid anew.
 var laid: int = 0
 
+var _big := Head.new(BIG, BIG_NAPE, BIG_UPPER, FANGS, FANG)
+var _middle := Head.new(MIDDLE, MIDDLE_NAPE, MIDDLE_UPPER, MIDDLE_FANGS, MIDDLE_FANG)
 var _worn: DeepglowTone
 var _fill: Color
 ## A band's colour and that of its under side, as it is, and pale.
@@ -81,7 +123,7 @@ var _bands: Array[Color] = []
 var _shades: Array[Color] = []
 var _colours: Dictionary[String, Color] = {}
 ## Of each rib of the part being laid: its first pixel, how many it has, below 0 for one that lies
-## level across an upright stretch, and whether it is in a band.
+## level across an upright stretch, and whether it is in a band: 1, or 2 for one that shines.
 var _corners: PackedVector2Array = []
 var _counts: PackedInt32Array = []
 var _lit: PackedByteArray = []
@@ -123,6 +165,8 @@ func clear() -> void:
 	laid += 1
 	over.clear()
 	behind.clear()
+	shine_over.clear()
+	shine_behind.clear()
 
 
 ## Lays its body through the first [param count] of [param line], its head's end first, as thick as
@@ -178,10 +222,6 @@ func _lay_stretch(
 	for rib: int in mini(ribs, MOST - _ribs):
 		var along: int = first + rib * step
 		var half: float = lerpf(thick_from, thick_to, float(rib) / ribs)
-		for lump: Vector2 in lumps:
-			var off: float = (gone - lump.x) / LUMP
-			if absf(off) < 2.5:
-				half += lump.y * exp(-off * off)
 		var pixels: int = maxi(roundi((2.0 * half + 1.0) * wider), 1)
 		var corner: float = roundf(side + slope * (along - start) - (pixels - 1) / 2.0)
 		if level:
@@ -191,6 +231,8 @@ func _lay_stretch(
 		_corners[_ribs] = Vector2(along, corner) if level else Vector2(corner, along)
 		_counts[_ribs] = maxi(pixels, 0) if level else -pixels
 		_lit[_ribs] = 1 if fposmod(gone + run, apart) < apart * LIT else 0
+		if _lit[_ribs] == 1 and gone >= shines.x and gone <= shines.y:
+			_lit[_ribs] = 2
 		_ribs += 1
 		gone += each
 
@@ -201,18 +243,24 @@ func _close(ink: CharmerInk) -> void:
 	var shade: Color = _shades[1 if pale else 0]
 	for i: int in _ribs:
 		var pixels: int = _counts[i]
-		var colour: Color = band if _lit[i] == 1 and absi(pixels) <= 3 else _worn.dim
+		var colour: Color = band if _lit[i] > 0 and absi(pixels) <= 3 else _worn.dim
 		if pixels > 0:
 			ink.column(_corners[i], pixels, colour)
 		elif pixels < 0:
 			ink.run(_corners[i], -pixels, colour)
 	for i: int in _ribs:
 		var inside: int = absi(_counts[i]) - 2
-		var lit: bool = _lit[i] == 1
-		if inside <= 0 or (lit and inside == 1):
-			continue
+		var lit: bool = _lit[i] > 0
 		var level: bool = _counts[i] > 0
 		var at: Vector2 = _corners[i] + (Vector2.DOWN if level else Vector2.RIGHT)
+		if _lit[i] == 2:
+			var shine: CharmerInk = shine_behind if ink == behind else shine_over
+			if level:
+				shine.column(at, maxi(inside, 1), _worn.hot)
+			else:
+				shine.run(at, maxi(inside, 1), _worn.hot)
+		if inside <= 0 or (lit and inside == 1):
+			continue
 		var upper: int = ceili(inside * 0.5) if lit else inside
 		var under: Vector2 = at + (Vector2.DOWN if level else Vector2.RIGHT) * upper
 		if level:
@@ -226,9 +274,51 @@ func _close(ink: CharmerInk) -> void:
 	_ribs = 0
 
 
-## Lays its head as it is on the hood, its nape at [param at], looking right for a [param way] of 1
-## and left for -1, its jaws open when it [param bites].
-func lay_head(at: Vector2, way: float, bites: bool) -> void:
+## Lays a lump in [param ink] where its body goes [param toward] at [param at], [param along] pixels
+## from its head: [param much] thicker there each way than [member thick], and flatter and longer
+## for a [param flat] below 1. Its bands shine as the body's do ([member shines]). Call it once the
+## body is laid.
+func lay_lump(
+	ink: CharmerInk, at: Vector2, toward: Vector2, along: float, much: float, flat: float
+) -> void:
+	var middle: Vector2 = at.round()
+	var reach: int = ceili(maxf(thick.x + much, LUMP / flat))
+	for y: int in range(-reach, reach + 1):
+		var from: int = -reach
+		var last := Color.TRANSPARENT
+		for x: int in range(-reach, reach + 2):
+			var off := Vector2(x, y)
+			var behind_it: float = off.dot(toward)
+			var bent: float = behind_it * flat / LUMP
+			var half: float = thick.x + much * flat * sqrt(maxf(1.0 - bent * bent, 0.0))
+			var out: float = off.x * toward.y - off.y * toward.x
+			var colour := Color.TRANSPARENT
+			if absf(bent) < 1.0 and absf(out) <= half and x <= reach and middle.y + y <= floor_at:
+				colour = _colour_in_lump(along + behind_it, out * signf(toward.x), half)
+			if colour != last:
+				if last.a > 0.0:
+					ink.run(middle + Vector2(from, y), x - from, last)
+				if last == _worn.hot:
+					shine_over.run(middle + Vector2(from, y), x - from, last)
+				from = x
+				last = colour
+
+
+## What a lump is painted in [param gone] pixels from the head of its body, [param out] pixels from
+## that one's middle, below 0 over it, where it is [param half] pixels thick each way.
+func _colour_in_lump(gone: float, out: float, half: float) -> Color:
+	if absf(out) > half - 1.0:
+		return _worn.dim
+	if fposmod(gone + run, apart) >= apart * LIT:
+		return _fill
+	if gone >= shines.x and gone <= shines.y:
+		return _worn.hot
+	return _bands[1 if pale else 0] if out < half * 0.3 else _shades[1 if pale else 0]
+
+
+## Lays its head as it is on the hood in [param ink], its nape at [param at], looking right for a
+## [param way] of 1 and left for -1, its jaws open when it [param bites].
+func lay_head(ink: CharmerInk, at: Vector2, way: float, bites: bool) -> void:
 	var rows: Array[String] = SMALL_OPEN if bites else SMALL
 	var nape: Vector2 = SMALL_OPEN_NAPE if bites else SMALL_NAPE
 	for y: int in rows.size():
@@ -236,7 +326,7 @@ func lay_head(at: Vector2, way: float, bites: bool) -> void:
 		for x: int in row.length():
 			if row[x] != ".":
 				var spot := Vector2((x - nape.x) * way, y - nape.y)
-				over.put(at.round() + spot, _colours[row[x]])
+				ink.put(at.round() + spot, _colours[row[x]])
 
 
 ## Lays its head as big as a barrel in [param ink], its nape at [param at], looking [param way] and
@@ -245,28 +335,42 @@ func lay_head(at: Vector2, way: float, bites: bool) -> void:
 func lay_big_head(
 	ink: CharmerInk, at: Vector2, way: float, open: float, asleep: bool = false
 ) -> void:
-	for y: int in BIG.size():
-		var row: String = BIG[y]
-		var upper: bool = y < BIG_UPPER
+	_lay_jaws(ink, _big, at, way, open, asleep)
+	if asleep:
+		_lay_line_on(ink, at, way, LID, Color.WHITE)
+		_lay_line_on(ink, at, way, MOUTH, _worn.colour)
+
+
+## Lays the middle one of its heads as [method lay_big_head] does the big one.
+func lay_middle_head(ink: CharmerInk, at: Vector2, way: float, open: float) -> void:
+	_lay_jaws(ink, _middle, at, way, open, false)
+
+
+## Lays [param head], its nape at [param at], as [method lay_big_head] says.
+func _lay_jaws(
+	ink: CharmerInk, head: Head, at: Vector2, way: float, open: float, asleep: bool
+) -> void:
+	at = at.round()
+	var wide: float = head.rows[0].length()
+	for y: int in head.rows.size():
+		var row: String = head.rows[y]
+		var upper: bool = y < head.uppers
 		var down: float = 0.0 if upper else DROPS * open
 		var gape: float = -GAPES.x * open if upper else GAPES.y * open
 		for x: int in row.length():
 			if row[x] == ".":
 				continue
-			var spot := Vector2((x - BIG_NAPE.x) * way, y - BIG_NAPE.y + down)
-			spot.y = roundf(spot.y + gape * x / row.length())
+			var spot := Vector2((x - head.nape.x) * way, y - head.nape.y + down)
+			spot.y = roundf(spot.y + gape * x / wide)
 			var colour: Color = _colours[row[x]]
 			if asleep and row[x] != "#":
 				colour = _fill if row[x] == "w" else _worn.colour
-			ink.put(at.round() + spot, colour)
-	if asleep:
-		_lay_line_on(ink, at, way, LID, Color.WHITE)
-		_lay_line_on(ink, at, way, MOUTH, _worn.colour)
+			ink.put(at + spot, colour)
 	if open < 0.3:
 		return
-	for fang: int in FANGS:
-		var root: float = roundf(-GAPES.x * open * (fang + BIG_NAPE.x) / BIG[0].length())
-		ink.column(at.round() + Vector2(fang * way, root + 1.0), FANG, Color.WHITE)
+	for fang: int in head.fangs:
+		var root: float = roundf(-GAPES.x * open * (fang + head.nape.x) / wide)
+		ink.column(at + Vector2(fang * way, root + 1.0), head.fang, Color.WHITE)
 
 
 ## Lays [param line] of its big head ([constant LID]) in [param colour].

@@ -8,6 +8,7 @@ const SEED: int = 407
 const SHED: StringName = &"shed_skin"
 const SOFTY: StringName = &"big_softy"
 const DANCE: StringName = &"snake_dance"
+const MEAL: StringName = &"swallowed_whole"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/charmer.gd")
 ## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, in
@@ -16,10 +17,21 @@ const MOMENTS: Dictionary[StringName, Array] = {
 	&"shed_skin": [-1, 19, 3],
 	&"big_softy": [-1, 22, 3],
 	&"snake_dance": [-1, 15, 3],
+	&"swallowed_whole": [-1, 12, 3],
 }
 ## How far the Charmer steps back out of its skin, in pixels, and how high that stands.
 const STEPS_BACK: float = 8.0
 const SKIN_TALL: int = 27
+## Where the enemies stand as the snake eats the furthest of them, the strongest: the one before
+## that beside it, the first out of reach of the blow. And the ticks after the bite at which it goes
+## on a step, and is hurt by that with an augment.
+const AT_TABLE: Array[float] = [1.9, 4.4, 6.0]
+const STEPS: Array[int] = [5, 10, 15, 20]
+## The two eyes that look out of a lump are so far apart.
+const EYES_APART: int = 4
+## How far a guardian may be from its place, in pixels, and lean, in radians, as it shudders.
+const SHUDDERS: float = 2.0
+const LEANS: float = 0.1
 
 
 func before_all() -> void:
@@ -67,6 +79,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 		await _check_shed_skin(all)
 		await _check_big_softy(all)
 		await _check_snake_dance(all)
+		await _check_swallowed_whole(all)
 
 
 ## A move whose use the game skipped, as after a hitch, lands where it would have.
@@ -427,6 +440,217 @@ func _check_the_second_verse(from: int) -> void:
 	_play_into(from + 57)
 
 
+## The snake leaves the hood, grows and closes its jaws over the strongest enemy: nobody stands
+## there any more, and a lump with two eyes goes down the snake, a step every half second. Then it
+## comes up again and flies out of the jaws, and as the blow lands whoever is near where it stood is
+## thrown off its feet, and nobody else.
+func _check_swallowed_whole(all: bool) -> void:
+	_stand_apart(MEAL, AT_TABLE)
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	var inside: Array[int] = foes.slice(1 if all else 2)
+	_cast(MEAL, SimEvent.Kind.ABILITY_STARTED)
+	assert_true(_snake().taken, "the snake has left the hood")
+	var some: int = (await _snap()).size()
+	_play_to(_sim.tick + 3)
+	assert_gt((await _snap()).size(), some * 2, "it grows")
+	assert_eq(_out_of_sight(), [] as Array[int], "everybody stands there yet")
+	var from: int = _cast(MEAL).tick
+	_hold_still()
+	assert_eq(_word_said(), "GULP", "it swallows")
+	assert_eq(_word_of(_user).position.x, _feet_of(foes[2]).x, "the strongest")
+	assert_eq(_out_of_sight(), inside, "and that is out of sight")
+	var gone: float = -INF
+	for step: int in STEPS:
+		_play_to(from + step - 2)
+		var lumps: Array[Vector2i] = _lumps(await _snap())
+		assert_eq(lumps.size(), inside.size(), "a lump for each, %d" % step)
+		assert_gt(_down_the_snake(lumps), gone + 2.0, "a step further down, %d" % step)
+		gone = _down_the_snake(lumps)
+		await _check_it_is_chewed(from + step, foes[2] if all else -1)
+	assert_eq(_out_of_sight(), inside, "it is in there yet")
+	_play_into(from + 24)
+	assert_eq(_out_of_sight(), [] as Array[int], "it has come out")
+	assert_eq(_thrown(), inside, "and flies")
+	assert_eq(_lumps(await _snap()).size(), 0, "no lump is left")
+	_play_into(from + 25)
+	assert_eq(_named_at(_sim.tick), foes.slice(1), "setup: who is near")
+	await _check_seen_at(foes.slice(1), "slime bursts on them")
+	_play_to(from + 26)
+	assert_eq(_thrown(), foes.slice(1), "they are thrown off their feet")
+	if all:
+		await _check_what_comes_out_with_it(from)
+	_play_into(from + (66 if all else 31))
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+	assert_true(_is_itself(), "it has its snake again")
+	assert_false(_snake().taken, "on its hood")
+	for id: int in foes:
+		assert_eq(_off_its_place(id), Vector2.ZERO, "%s stands in its place" % _name_of(id))
+
+
+## With its augments whoever is in the snake is squeezed as it goes on, at tick [param lands]: its
+## eyes are shut, bits of slime fly off it and off nobody else, and light has run up the stripes
+## from it to the hood since the last second began. Without them ([param id] is -1) nothing is.
+func _check_it_is_chewed(lands: int, id: int) -> void:
+	_play_to(lands - 1)
+	var lumps: Array[Vector2i] = _lumps(await _snap())
+	var had: int = _drawer()._spark_at.size()
+	_play_into(lands)
+	var chewed: Array[int] = []
+	if id != -1:
+		chewed.append(id)
+	assert_eq(_named_at(lands), chewed, "setup: who is hurt inside")
+	assert_eq(_lumps(await _snap()).is_empty(), id != -1, "it is squeezed: %s" % (id != -1))
+	var bits: PackedVector2Array = _drawer()._spark_at.slice(had)
+	assert_eq(bits.is_empty(), id == -1, "bits fly: %s" % (id != -1))
+	for bit: Vector2 in bits:
+		var near: float = INF
+		for lump: Vector2i in lumps:
+			near = minf(near, bit.distance_to(lump))
+		assert_lt(near, 16.0, "off the one in there")
+
+
+## With its augments: a ring of bubbles goes out as far as the burp stuns, and two rows of tooth
+## marks stay on the strongest as long as it bleeds, and on nobody else.
+func _check_what_comes_out_with_it(from: int) -> void:
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	var middle: Vector2i = _mid(foes[2])
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for side: int in [-1, 1]:
+		var far := Rect2i(middle + Vector2i(32 * side - 9, -26), Vector2i(18, 40))
+		assert_gt(_lit(drawn, far, _any()), 12, "bubbles go out to the side %d" % side)
+	for after: int in [40, 64]:
+		_play_to(from + after)
+		drawn = await _snap()
+		for i: int in 3:
+			var marks: int = _lit(drawn, _about(foes[i], 9), _any())
+			assert_eq(marks > 10, i == 2, "tooth marks on enemy %d, %d: %d" % [i + 1, after, marks])
+			assert_eq(marks > 0, i == 2, "and nothing on the others")
+
+
+## One too big for it stays where it stands. The snake winds round it, half of each loop before it
+## and half behind, and it shudders as that presses. A stun that did not take has the snake bite
+## into it instead.
+func test_r3_a_guardian_is_too_big_to_swallow() -> void:
+	_fight(_five_of_each())
+	_calm()
+	var guardian: Combatant = _battle.monsters[2]
+	guardian.def_id = &"slime_king"
+	guardian.fury = 0.3
+	_world.cast.remove(guardian.id)
+	_world.guardians.note(_sim)
+	for shaken: bool in [false, true]:
+		_stand_apart(MEAL, [1.0, 1.9, 2.9])
+		for other: Combatant in _battle.monsters.slice(0, 2):
+			other.state = Combatant.State.DEAD  # a guardian fights alone
+			other.health = 0
+		if shaken:
+			_stunned(guardian, 0.1)
+		var from: int = _cast(MEAL).tick
+		_hold_still()
+		assert_eq(_word_said(), "", "nobody is swallowed")
+		_play_to(from + 7)
+		var body: Rect2i = _covered_by(guardian.id)
+		var over: Dictionary[Vector2i, Color] = await _over_figures()
+		var behind: int = _lit(await _snap(), body) - _lit(over, body)
+		var loops := Rect2i(body.position.x, body.end.y - 14, body.size.x, 12)
+		assert_eq(_lit(over, loops) > body.size.x * 4, not shaken, "loops lie before it")
+		assert_eq(behind > body.size.x, not shaken, "and behind it")
+		var moved: float = 0.0
+		var over_by: float = 0.0
+		while _sim.tick < from + 32:
+			_play_frames()
+			assert_eq(_out_of_sight(), [] as Array[int], "it stays in sight")
+			moved = maxf(moved, _off_its_place(guardian.id).length())
+			over_by = maxf(over_by, absf(_lean_of(guardian.id)))
+			if _sim.tick == from + 24:
+				assert_true(_snake().taken, "until the blow")
+		assert_between(moved, 0.5, SHUDDERS, "it shudders")
+		assert_lt(over_by, LEANS, "and stays on its feet")
+		assert_false(_snake().taken, "the snake is on the hood again")
+		_play_to(from + 70)
+
+
+## Whoever dies in the snake looks out of it no more. A ball of slime flies out in its place, and
+## the blow lands on those round it.
+func test_r3_one_may_die_inside() -> void:
+	_fight()
+	_stand_apart(MEAL, AT_TABLE)
+	var foes: Array[int] = _foe_ids().slice(0, 3)
+	var from: int = _cast(MEAL).tick
+	_hold_still()
+	_play_to(from + 9)
+	assert_eq(_lumps(await _snap()).size(), 1, "setup: it is in there")
+	_strike(_battle.heroes[1], _battle.combatant(foes[2]), ENDLESS * 2)
+	_play_to(from + 14)
+	assert_eq(_lumps(await _snap()).size(), 0, "its eyes are shut")
+	var there := Rect2i(_mid(foes[1]) - Vector2i(20, 26), Vector2i(44, 40))
+	assert_eq(_lit(await _snap(), there), 0, "nothing is where it stood")
+	_play_to(from + 24)
+	assert_gt(_lit(await _snap(), there, [_tone().colour]), 8, "slime flies there")
+	_play_into(from + 25)
+	assert_eq(_named_at(_sim.tick), [foes[1]] as Array[int], "setup: who is near")
+	await _check_seen_at([foes[1]], "it bursts on that one")
+	_play_into(from + 31)
+	assert_eq((await _snap()).size(), 0, "it is all gone")
+
+
+## What an ability before it has hung on an enemy (folds of skin, cold air, low notes) is not seen
+## where that stood while it is in the snake.
+func test_r3_nothing_hangs_where_nobody_stands() -> void:
+	_fight(_five_of_each())
+	for before: StringName in [SHED, SOFTY, DANCE]:
+		_stand_apart(before, [1.0, 1.9, 2.9])
+		var gone: Combatant = _battle.monsters[2]
+		_play_to(_cast(before).tick + 18)
+		_hold_still()
+		var there := Rect2i(_mid(gone.id) - Vector2i(10, 30), Vector2i(21, 44))
+		_play_to(_cast(MEAL).tick + 8)
+		assert_has(_out_of_sight(), gone.id, "setup: it is inside")
+		var bears: Array = gone.statuses.keys()
+		assert_gt(bears.size(), 1, "setup: %s does something to it yet" % before)
+		assert_eq(_lit(await _snap(), there), 0, "%s: nothing hangs there" % before)
+
+
+## The enemies whose figures are not drawn.
+func _out_of_sight() -> Array[int]:
+	var found: Array[int] = []
+	for enemy: Combatant in _battle.monsters.slice(0, 3):
+		var sprite: CharacterSprite = _world.character(enemy.id)
+		if enemy.is_alive() and not (sprite.get_node(^"Mirror") as Node2D).visible:
+			found.append(enemy.id)
+	return found
+
+
+## The place of each pair of eyes that looks out of the snake as [param drawn] has it: two columns
+## of white, black between them.
+func _lumps(drawn: Dictionary[Vector2i, Color]) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for at: Vector2i in drawn:
+		var looks: bool = true
+		for x: int in EYES_APART + 1:
+			for y: int in 2:
+				var eye: bool = x == 0 or x == EYES_APART
+				var colour: Color = drawn.get(at + Vector2i(x, y), Color.TRANSPARENT)
+				looks = looks and (colour == Color.WHITE) == eye and colour.a > 0.0
+		if looks:
+			found.append(at + Vector2i(EYES_APART / 2, 0))
+	return found
+
+
+## How far down the snake [param lumps] are, over the hood and down its hero's back.
+func _down_the_snake(lumps: Array[Vector2i]) -> float:
+	var sum: float = 0.0
+	for at: Vector2i in lumps:
+		sum += (at.y - at.x * _toward_foes()) / lumps.size()
+	return sum
+
+
+## The box fighter [param id]'s figure covers, in the world.
+func _covered_by(id: int) -> Rect2i:
+	var box: Rect2i = _box_over(_world.character(id))
+	return Rect2i(box.position + Vector2i(_feet_of(id)), box.size)
+
+
 ## How far fighter [param id]'s figure leans, in radians, to the right above 0.
 func _lean_of(id: int) -> float:
 	return (_world.character(id).get_node(^"Mirror") as Node2D).rotation
@@ -580,16 +804,24 @@ func test_r4_it_lets_go() -> void:
 		_check_it_lets_go(ability, MOMENTS[ability], SHED)  # which begins with the figure whole
 
 
-## Whole again, it has the head of its snake too.
+## Whole again, it has the head of its snake too, and nobody is left in that.
 func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	super(what, slack)
 	assert_false(_snake().headless, "%s: with the head of its snake" % what)
+	if _battle != null:
+		assert_eq(_out_of_sight(), [] as Array[int], "%s: and nobody in it" % what)
 
 
-## Out of its skin nothing touches it: it is stunned all the same.
-func _stunned() -> void:
-	_fighter().statuses.erase(AbilityEffect.Status.UNTOUCHABLE)
-	super()
+## [param who], the Charmer when null, is stunned for [param seconds], by one of its own side: out
+## of its skin no enemy can.
+func _stunned(who: Combatant = null, seconds: float = 0.2) -> void:
+	var stun := AbilityEffect.new()
+	stun.does = AbilityEffect.Does.STATUS
+	stun.status = AbilityEffect.Status.STUNNED
+	stun.seconds = seconds
+	var on: Combatant = who if who != null else _fighter()
+	BattleStatuses.apply(_battle, _battle.heroes[1], on, stun, &"")
+	_play_tick()
 
 
 ## What [param ability] still lands after the Charmer is stunned or has fallen is seen on everyone
@@ -617,10 +849,10 @@ func _check_what_is_out_still_lands(ability: StringName) -> void:
 
 
 ## Whether the Charmer is still in the middle of [param ability]: out of its skin, with its snake
-## round the party, or with that out from its hood.
+## round the party or grown big, or with that out from its hood.
 func _goes_on(ability: StringName) -> bool:
 	match ability:
-		SOFTY:
+		SOFTY, MEAL:
 			return _snake().taken
 		DANCE:
 			return _snake().headless

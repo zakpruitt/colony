@@ -432,14 +432,14 @@ func _draw_rags(act: ClassDrawer.Act, rags: Rags) -> void:
 	ink.clear()
 	if act.age < rags.folds_end:
 		for id: int in rags.folded:
-			if has_status(id, AbilityEffect.Status.WEAKENED) and drawer.standing(id):
+			if has_status(id, AbilityEffect.Status.WEAKENED) and drawer.faces.is_there(id):
 				var since: float = act.age - rags.folds
 				var eyes: Rect2 = drawer.faces.eyes_of(id)
 				var body: Rect2 = drawer.faces.body_of(id)
 				CharmerRags.lay_folds(ink, body, eyes, since, tone(), drawer.dark)
 	if act.age < rags.scraps_end:
 		for id: int in rags.faced:
-			if not has_status(id, AbilityEffect.Status.BLINDED) or not drawer.standing(id):
+			if not has_status(id, AbilityEffect.Status.BLINDED) or not drawer.faces.is_there(id):
 				continue
 			var eyes: Rect2 = drawer.faces.eyes_of(id)
 			var since: float = act.age - rags.scraps

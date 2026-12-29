@@ -406,9 +406,9 @@ func _draw_spirals(act: ClassDrawer.Act, those: Swayed) -> void:
 	var knocked: float = act.age - those.knocks + MEETS
 	var dots: int = 0 if knocked > 0.0 and knocked < MEETS + WAKES else DOTS
 	for i: int in those.ids.size():
-		if not _is_rapt(act, those, i):
-			continue
 		var id: int = those.ids[i]
+		if not _is_rapt(act, those, i) or not drawer.faces.is_there(id):
+			continue
 		var eyes: Vector2 = drawer.faces.eyes_of(id).get_center()
 		for dot: int in dots:
 			var turn: float = act.age * SPINS + dot * DOT_TURNS
@@ -476,7 +476,7 @@ static func _notes_each(ids: PackedInt32Array) -> int:
 func _draw_low(act: ClassDrawer.Act, those: Reached) -> void:
 	ink.clear()
 	for id: int in those.ids:
-		if not has_status(id, AbilityEffect.Status.SLOWED) or not drawer.standing(id):
+		if not has_status(id, AbilityEffect.Status.SLOWED) or not drawer.faces.is_there(id):
 			continue
 		var feet := Vector2(drawer.world().character(id).position.x, foot_row(id))
 		for x: int in range(-WAVE, WAVE + 1):

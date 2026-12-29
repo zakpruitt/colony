@@ -421,9 +421,9 @@ func _draw_closing(act: ClassDrawer.Act, softy: Softy, canvas: DrawerCanvas) -> 
 
 
 ## What a loop round fighter [param id] lies about: as wide as its body, its middle where a blow
-## strikes it, its lower edge the row it stands on. Empty when it is not shown.
+## strikes it, its lower edge the row it stands on. Empty when nobody is there.
 func _held(id: int) -> Rect2:
-	if drawer.world().character(id) == null:
+	if not drawer.faces.is_there(id):
 		return Rect2()
 	var body: Rect2 = drawer.faces.body_of(id)
 	var foot: float = foot_row(id)
@@ -540,7 +540,7 @@ func _draw_cold(act: ClassDrawer.Act, those: Struck) -> void:
 	var low: float = drawer.floor_row() - 1.0
 	var far: float = 0.0
 	for id: int in those.ids:
-		if not has_status(id, AbilityEffect.Status.SLOWED) or not drawer.standing(id):
+		if not has_status(id, AbilityEffect.Status.SLOWED) or not drawer.faces.is_there(id):
 			continue
 		var x: float = drawer.world().character(id).position.x
 		far = maxf(far, (x - act.from.x) * act.facing)
