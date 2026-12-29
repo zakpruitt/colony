@@ -13,6 +13,7 @@ Each hero has four actions. Each action has five augments. The checklists descri
 | [Witch Doctor](witch_doctor.md) | Hex Swarm, Pinprick, Soul Siphon, Big Juju | 20 |
 | [Shellback](shellback.md) | Duck In, Rollout, Slick, Give It Back | 20 |
 | [Clockmaker](clockmaker.md) | Wind Up, Once More, Turn It Back, Stop the Clock | 20 |
+| [Lamplighter](lamplighter.md) | Lit Ground, Moths, Dazzle, Pass the Flame | 20 |
 
 ## Reading a fight
 
