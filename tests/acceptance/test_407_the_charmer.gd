@@ -1,61 +1,23 @@
-extends HeroCardsFixture
-## Acceptance tests for specs/407-the-charmer/spec.md: what its cards say is so in a fight (R2),
-## each move is drawn on its beat (R3) and lets go (R4). R1 is test_380_every_class with the
-## Charmer's table, R6 and R7 the tests over every hero, and R5 the tables of `dev.py parties` in
-## the pull request.
+extends CharmerFixture
+## Acceptance tests for specs/407-the-charmer/spec.md: what its cards say is so in a fight (R2), and
+## each move is drawn on its beat (R3). That it lets go (R4) and leaves nothing over an empty place
+## (R8) is test_407_the_charmer_lets_go; R1 is test_380_every_class with the Charmer's table, R6 and
+## R7 the tests over every hero, and R5 the tables of `dev.py parties` in the pull request.
 
-const SEED: int = 407
-const SHED: StringName = &"shed_skin"
-const SOFTY: StringName = &"big_softy"
-const DANCE: StringName = &"snake_dance"
-const MEAL: StringName = &"swallowed_whole"
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/charmer.gd")
-## The bright point a hero's blow strikes at.
-const Contacts := preload("res://game/effects/cast_sparks.gd")
-## Three moments of each move at which it is cut short, in ticks after its use: in its wind-up, in
-## the middle of what it does, and just after it is used.
-const MOMENTS: Dictionary[StringName, Array] = {
-	&"shed_skin": [-1, 19, 3],
-	&"big_softy": [-1, 22, 3],
-	&"snake_dance": [-1, 15, 3],
-	&"swallowed_whole": [-1, 12, 3],
-}
-## How far the Charmer steps back out of its skin, in pixels, and how high that stands.
-const STEPS_BACK: float = 8.0
-const SKIN_TALL: int = 27
-## Where the enemies stand as the snake eats the furthest of them, the strongest: the one before
-## that beside it, the first out of reach of the blow. And the ticks after the bite at which it goes
-## on a step, and is hurt by that with an augment.
-const AT_TABLE: Array[float] = [1.9, 4.4, 6.0]
+## The ticks after the bite at which what the snake has eaten goes on a step, and is hurt by that
+## with an augment.
 const STEPS: Array[int] = [5, 10, 15, 20]
-## The two eyes that look out of a lump are so far apart.
-const EYES_APART: int = 4
 ## How far a guardian may be from its place, in pixels, and lean, in radians, as it shudders.
 const SHUDDERS: float = 2.0
 const LEANS: float = 0.1
-
-## The flashes and sparks of blows seen so far.
-var _bits_known: Dictionary[int, bool] = {}
-
-
-func before_all() -> void:
-	super()
-	_of_class(&"charmer", SEED)
-
 
 # --- R2 ------------------------------------------------------------------------
 
 
 func test_r2_each_card_is_true() -> void:
 	_check_cards(TABLE.SEEN)
-
-
-## Everybody is hurt, the Rogue the most of the others.
-func _make_ready(_ability: StringName) -> void:
-	for hero: Combatant in _battle.heroes:
-		hero.health = 600
-	_battle.heroes[1].health = 400
 
 
 ## Enemy 1 strikes at the Charmer while that has slipped out of its skin, and the shield of the
@@ -94,7 +56,7 @@ func test_r3_what_lands_unannounced_is_in_its_place() -> void:
 		if all:
 			augments = _five_of_each()
 		_fight(augments)
-		for ability: StringName in MOMENTS:
+		for ability: StringName in _four:
 			await _check_what_lands_unannounced(ability)
 
 
@@ -620,32 +582,6 @@ func test_r3_nothing_hangs_where_nobody_stands() -> void:
 		assert_lt(_off_its_place(gone.id).x, -8.0, "%s: it flies out of the mouth" % before)
 
 
-## The enemies whose figures are not drawn.
-func _out_of_sight() -> Array[int]:
-	var found: Array[int] = []
-	for enemy: Combatant in _battle.monsters.slice(0, 3):
-		var sprite: CharacterSprite = _world.character(enemy.id)
-		if enemy.is_alive() and not (sprite.get_node(^"Mirror") as Node2D).visible:
-			found.append(enemy.id)
-	return found
-
-
-## The place of each pair of eyes that looks out of the snake as [param drawn] has it: two columns
-## of white, black between them.
-func _lumps(drawn: Dictionary[Vector2i, Color]) -> Array[Vector2i]:
-	var found: Array[Vector2i] = []
-	for at: Vector2i in drawn:
-		var looks: bool = true
-		for x: int in EYES_APART + 1:
-			for y: int in 2:
-				var eye: bool = x == 0 or x == EYES_APART
-				var colour: Color = drawn.get(at + Vector2i(x, y), Color.TRANSPARENT)
-				looks = looks and (colour == Color.WHITE) == eye and colour.a > 0.0
-		if looks:
-			found.append(at + Vector2i(EYES_APART / 2, 0))
-	return found
-
-
 ## How far down the snake [param lumps] are, over the hood and down its hero's back.
 func _down_the_snake(lumps: Array[Vector2i]) -> float:
 	var sum: float = 0.0
@@ -693,19 +629,6 @@ func _eye_of_the_snake(drawn: Dictionary[Vector2i, Color]) -> float:
 	for at: Vector2i in _only(drawn, over, [Color.WHITE]):
 		return at.x
 	return NAN
-
-
-func _snake() -> CharmerCompanion:
-	return _world.character(_user).companion as CharmerCompanion
-
-
-## What lies behind the figures is none of what is seen on them.
-func _over_figures() -> Dictionary[Vector2i, Color]:
-	var behind := _drawer().get_node(^"Behind") as CanvasItem
-	behind.visible = false
-	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	behind.visible = true
-	return drawn
 
 
 ## From the last of the party to the first, over the floor.
@@ -756,26 +679,11 @@ func _laid_over() -> Array[int]:
 	return found
 
 
-## The box of what stands where the Charmer does in the fight, from [param low] to [param high]
-## pixels over the floor.
-func _over_it(low: int, high: int) -> Rect2i:
-	var feet := Vector2i(_feet_of(_user))
-	return Rect2i(feet.x - 9, feet.y - high, 19, high - low)
-
-
 ## Between the Charmer and fighter [param id], over the floor.
 func _before_it(id: int) -> Rect2i:
 	var feet := Vector2i(_feet_of(_user))
 	var wide: int = int(_feet_of(id).x) - feet.x - 20
 	return Rect2i(feet.x + 13, feet.y - 60, wide, 55)
-
-
-## How many pixels of [param drawn] over the Charmer's place are those of an outline.
-func _tall(drawn: Dictionary[Vector2i, Color]) -> int:
-	var top: int = 0
-	for at: Vector2i in _only(drawn, _over_it(0, 50), [_tone().colour, _tone().hot]):
-		top = maxi(top, int(_feet_of(_user).y) - at.y)
-	return top
 
 
 ## The white pixels of [param drawn] at the enemies.
@@ -796,203 +704,3 @@ func _middle_of_row(drawn: Dictionary[Vector2i, Color], high: int) -> int:
 		least = mini(least, at.x)
 		most = maxi(most, at.x)
 	return (least + most) / 2
-
-
-# --- R4 ------------------------------------------------------------------------
-
-
-## Whatever cuts a move short, the Charmer has its snake and stands in its place in that very
-## frame. What is on its way still lands where it is seen.
-func test_r4_it_lets_go() -> void:
-	_tick_frames = 1
-	for ability: StringName in MOMENTS:
-		_fight(_five_of_each())
-		await _check_what_is_out_still_lands(ability)
-		await _check_a_step_ends_nothing(ability)
-		_fight(_five_of_each())
-		_check_it_lets_go(ability, MOMENTS[ability], SHED)  # which begins with the figure whole
-
-
-## Whole again, it has the head of its snake too, and nobody is left in that.
-func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
-	super(what, slack)
-	assert_false(_snake().headless, "%s: with the head of its snake" % what)
-	if _battle != null:
-		assert_eq(_out_of_sight(), [] as Array[int], "%s: and nobody in it" % what)
-
-
-## [param who], the Charmer when null, is stunned for [param seconds].
-func _stunned(who: Combatant = null, seconds: float = 0.2) -> void:
-	_under(AbilityEffect.Status.STUNNED, who if who != null else _fighter(), seconds)
-	_play_tick()
-
-
-## [param who] is under status [param kind] for [param seconds], from one of the Charmer's own side:
-## out of its skin no enemy can reach it.
-func _under(kind: AbilityEffect.Status, who: Combatant, seconds: float) -> void:
-	var effect := AbilityEffect.new()
-	effect.does = AbilityEffect.Does.STATUS
-	effect.status = kind
-	effect.seconds = seconds
-	BattleStatuses.apply(_battle, _battle.heroes[1], who, effect, &"")
-
-
-## What [param ability] still lands after the Charmer is stunned or has fallen is seen on everyone
-## it reaches.
-func _check_what_is_out_still_lands(ability: StringName) -> void:
-	for falls: bool in [false, true]:
-		_play_a_move(ability, 0)
-		if falls:
-			_strike(_battle.monsters[0], _fighter(), ENDLESS)
-			_play_tick()
-		else:
-			_stunned()
-		_shown.clear()
-		for later: int in 62:
-			var before: int = _shown.size()
-			_play_tick()
-			for shown: Shown in _shown.slice(before):
-				var drawn: Dictionary[Vector2i, Color] = await _snap()
-				for id: int in shown.reached:
-					var what: String = "%s, %s, %d" % [ability, falls, later]
-					var there: int = _lit(drawn, _about(id))
-					assert_gt(there, 0, "%s: seen at %s" % [what, _name_of(id)])
-		assert_gt(_shown.size(), 0, "%s, %s: it lands" % [ability, falls])
-		_let_it_be()
-
-
-## Whether the Charmer is still in the middle of [param ability]: out of its skin, with its snake
-## round the party or grown big, or with that out from its hood.
-func _goes_on(ability: StringName) -> bool:
-	match ability:
-		SOFTY, MEAL:
-			return _snake().taken
-		DANCE:
-			return _snake().headless
-	return not _is_itself()
-
-
-## A step and a strike in the middle of [param ability] end nothing of it: it goes along to where
-## the fight takes it.
-func _check_a_step_ends_nothing(ability: StringName) -> void:
-	_play_a_move(ability, 4)
-	_fighter().x += 0.5
-	_fighter().attack_range = Battle.MELEE_REACH  # with it, from where it stands
-	_fighter().state = Combatant.State.IDLE
-	_fighter().ready_tick = _battle.tick
-	_heard.clear()
-	for later: int in range(1, 9):
-		_play_tick()
-		var what: String = "%s, a step and a strike, %d" % [ability, later]
-		assert_true(_goes_on(ability), "%s: it goes on" % what)
-		var sprite: CharacterSprite = _world.character(_user)
-		var glides: bool = absf(sprite.position.x - _fighter().x * World.TILE) > 0.5
-		if glides or sprite.is_attacking():
-			assert_eq(sprite.look.pose, &"", "%s: its flute is down" % what)
-		if ability == SHED:
-			assert_gte(_tall(await _snap()), SKIN_TALL, "%s: the skin stands there" % what)
-			assert_eq(_off_its_place(), Vector2(-STEPS_BACK, 0.0), what)
-	var strikes := func(event: SimEvent) -> bool: return event.kind == SimEvent.Kind.ATTACK_STARTED
-	assert_true(_heard.any(strikes), "setup: it strikes")
-	_let_it_be()
-
-
-# --- R8 ------------------------------------------------------------------------
-
-
-## While the strongest is in the snake there is nothing over the place the fight has it at: none of
-## the marks it wore, nor a champion's, nor the name of what it does. A blow that hits it then, the
-## snake's or another hero's, flashes at the lump and throws its sparks from there, a bolt and a
-## pet's shot fly there, and what a drawer puts on it goes there too, but for what lies round its
-## place. In the frame its figure is back so is all of the rest.
-func test_r8_nothing_over_an_empty_place() -> void:
-	_fight([&"chew_first"])
-	_stand_apart(MEAL, AT_TABLE)
-	var foe: Combatant = _battle.monsters[2]
-	var crowned: ChampionMark = ChampionMark.put_on(_world.character(foe.id), foe, _world)
-	var wears: Array[AbilityEffect.Status] = [
-		AbilityEffect.Status.STUNNED, AbilityEffect.Status.SLOWED, AbilityEffect.Status.WEAKENED
-	]
-	for kind: AbilityEffect.Status in wears:
-		_under(kind, foe, 60.0)
-	_play_to(_cast(MEAL, SimEvent.Kind.ABILITY_STARTED).tick + 4)
-	var names := SimEvent.new(SimEvent.Kind.ABILITY_STARTED, _sim.tick, foe.id, _user, 1)
-	names.ability_id = &"club_sweep"
-	_hear([names])
-	var marks: StatusMarks = _fx.ability_effects.marks
-	var worn: Array[int] = marks.shown(foe.id)
-	assert_eq(worn.size(), wears.size(), "setup: it wears them")
-	assert_true(crowned.bar_shown(), "setup: it is a champion")
-	assert_eq(_fx.ability_effects.names_over(foe.id).size(), 1, "setup: it is named")
-	var place: Vector2 = _mid(foe.id)
-	var from: int = _cast(MEAL).tick
-	_hold_still()
-	assert_eq(_out_of_sight(), [foe.id] as Array[int], "setup: it is swallowed")
-	_new_bits()
-	var strikes: Array[int] = [from + 8, from + 12]
-	var lump := Vector2.INF
-	while _out_of_sight().has(foe.id):
-		var what: String = "%d ticks after the bite" % (_sim.tick - from)
-		assert_eq(marks.shown(foe.id), [] as Array[int], "%s: no mark" % what)
-		assert_false(crowned.is_visible_in_tree(), "%s: nor a champion's" % what)
-		assert_eq(_fx.ability_effects.names_over(foe.id).size(), 0, "%s: no name" % what)
-		var looks_out: Array[Vector2i] = _lumps(await _snap())
-		lump = Vector2(looks_out[0]) if not looks_out.is_empty() else lump
-		if strikes.has(_sim.tick):
-			strikes.erase(_sim.tick)
-			_strike_from_all_sides(foe)
-		_play_frames()
-		_check_blows_go_to(lump, foe, place)
-	assert_eq(strikes.size(), 0, "setup: it was struck in there")
-	assert_eq(marks.shown(foe.id), worn, "it is out, and its marks are back")
-	assert_true(crowned.bar_shown(), "a champion's too")
-	assert_eq(Vector2(_mid(foe.id)), place, "and it is struck where it stands")
-
-
-## The Rogue strikes [param foe] and pushes it, a bolt sets off for it and a pet's shot.
-func _strike_from_all_sides(foe: Combatant) -> void:
-	var rogue: Combatant = _battle.heroes[1]
-	_strike(rogue, foe, 5)
-	_fx.ability_effects._dust[foe.id] = AbilityEffects.DUST_SECONDS
-	_hear([SimEvent.new(SimEvent.Kind.PROJECTILE_LAUNCHED, _sim.tick, rogue.id, foe.id, 3)])
-	assert_eq(_world.bolts.flying.size(), 1, "setup: a bolt is on its way")
-	assert_true(PetEffects.play(_world, &"singe", _feet_of(rogue.id), foe.id), "setup: and a shot")
-
-
-## What strikes [param foe] in this frame strikes it at [param lump], in the snake, and what is on
-## its way to it flies there, not to [param place], where it stood.
-func _check_blows_go_to(lump: Vector2, foe: Combatant, place: Vector2) -> void:
-	for bolt: Bolt in _world.bolts.flying:
-		assert_lt(bolt.to.distance_to(lump), 12.0, "a bolt flies to the lump")
-	for bit: Node2D in _world.fx.nodes(PetEffects.BUDGET):
-		var shot := bit as PetEffects.Shot
-		if shot != null:
-			var to: Vector2 = shot.to - _world.cast.position
-			assert_lt(to.distance_to(lump), 12.0, "and a pet's shot")
-	var bits: PackedVector2Array = _new_bits()
-	if bits.is_empty():
-		return
-	for bit: Vector2 in bits:
-		assert_lt(bit.distance_to(lump), 12.0, "a blow's flash and sparks are at the lump")
-	var rogue: ClassDrawer = _world.class_drawers.drawer(&"rogue")
-	assert_lt(rogue.middle_of(foe.id).distance_to(lump), 7.0, "what is drawn on it too")
-	assert_lt(rogue.head_of(foe.id).distance_to(lump), 12.0, "and over it")
-	var round_it := SimEvent.new(SimEvent.Kind.EFFECT_LANDED, _sim.tick, _user)
-	round_it.x = foe.x
-	assert_lt(rogue.middle_round(foe.id, round_it).distance_to(place), 2.0, "not what is round it")
-
-
-## Where the flashes and sparks of blows are that were not there as it was last asked, but for what
-## is on its way or left behind by it.
-func _new_bits() -> PackedVector2Array:
-	var found: PackedVector2Array = []
-	for each: Node2D in _world.fx.nodes(&"combat") + _world.fx.nodes(&"ability"):
-		var bit := each as FxParticle
-		if bit != null and bit.kind != &"trail" and not _bits_known.has(bit.get_instance_id()):
-			_bits_known[bit.get_instance_id()] = true
-			found.append(bit.position)
-	for contact: Contacts.Flash in _world.class_drawers._sparks.flashes:
-		if not _bits_known.has(contact.get_instance_id()):
-			_bits_known[contact.get_instance_id()] = true
-			found.append(contact.at)
-	return found
