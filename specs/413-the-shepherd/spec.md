@@ -53,7 +53,7 @@ At level 1, and the gain a level; move speed 2.5; skill, knack, artifact and pri
 
 > Tale: "{hero} lost the lamb, and found it asleep in a helmet."
 >
-> At camp: "One, two, three… no, that's a Knight."
+> At camp: "One, two, three... no, that's a Knight."
 
 ## Its moves
 
@@ -98,8 +98,8 @@ for a while. The lamb trots back.
 | **Honey in It** `honey_in_it` | It goes on healing for a while. | target: mending ×0.2 of its healing a second, 5 s at 0.8 s | A golden drop at each heal. |
 | **Seconds** `seconds` | The lamb comes back with one for another ally. | another beside the target: heal ×0.9 of its healing at 1.6 s | It trots straight on to the next. |
 | **Strong Bones** `strong_bones` | It's good for the bones, and takes a few blows too. | target: shielded ×0.6 of its healing, 5 s at 0.8 s | Small white bones light up in the ally's outline. |
-| **Full Cream** `full_cream`<br>needs Honey in It | Whoever drinks it hits harder for a while. | target: mighty 1.2, 5 s at 0.8 s | The moustache is bigger, and so are the arms. |
-| **Spilt Milk** `spilt_milk`<br>needs Seconds | Enemies slip on what's left on the floor. | enemies: slowed 1.4, 4 s at 1.6 s | The bottle rolls over to them and leaves a white puddle. |
+| **Spilt Milk** `spilt_milk`<br>needs Honey in It | Enemies slip on what's left on the floor. | enemies: slowed 1.4, 4 s at 1.6 s | The bottle rolls over to them and leaves a white puddle. |
+| **Full Cream** `full_cream`<br>needs Seconds | Whoever drinks it hits harder for a while. | target: mighty 1.2, 5 s at 0.8 s; another beside the target: mighty 1.2, 5 s as it drinks | The moustache is bigger, and so are the arms. |
 
 ### Counting Sheep (`counting_sheep`)
 
@@ -136,7 +136,7 @@ over every enemy, and out at the far side. Tufts and dust hang after them.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
-| **The Dog** `the_dog` | A sheepdog keeps them in a heap, and they're slower. | enemies: slowed 1.5, 4 s at 1 s | It runs along behind, turns at the end and lies down. |
+| **The Dog** `the_dog` | A sheepdog circles them, and they're slower. | enemies: slowed 1.5, 4 s at 1 s | It runs along behind, once round them, and lies down. |
 | **The Ram** `the_ram` | A ram comes first, and it stuns. | enemies: stunned, 1 s at 0.8 s | Bigger, darker, with curled horns, head down. |
 | **Wool Everywhere** `wool_everywhere` | Everyone gets a small shield from the wool left behind. | allies: shielded ×0.4 of its healing, 5 s at 1.2 s | Tufts settle on each ally. |
 | **Stragglers** `stragglers`<br>needs The Dog | A few come late and run over them again. | enemies: ×0.5 healing as damage at 2.4 s, 2 times, 0.4 s apart | Three more, one of them going the wrong way first. |
@@ -181,6 +181,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - A shield can be used up before its time, and what the card says of the end still comes then: the last thin wool stays
   on the ally, takes no blows any more, and bursts on the beat.
+- `Seconds` and `Full Cream` reach the second drinker at about one moment, and each looks its ally up as it lands: they
+  have to find the same one. Strength changes nobody's health, so it may come a tick before the heal.
 - `Winter Coat`'s wool ends as the plain one does, at 4 s and with the heal: one burst, only bigger. The wool was to last
   6 s, but in new games the fight was over before that in two uses of three; at 4 s it bursts and heals in 53% of them.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
