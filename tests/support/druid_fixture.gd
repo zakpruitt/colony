@@ -69,7 +69,7 @@ func _over_figures() -> Dictionary[Vector2i, Color]:
 ## What the drawer has behind the figures in this frame that glows.
 func _drawn_behind() -> Dictionary[Vector2i, Color]:
 	await _snap()
-	return (_drawer() as DruidDrawer)._behind.recorded
+	return (_drawer() as DruidDrawer)._behind.recorded.duplicate()
 
 
 ## The box of the ring that [param act] of the stag shows.

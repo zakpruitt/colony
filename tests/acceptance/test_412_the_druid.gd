@@ -551,7 +551,7 @@ func _check_the_whole_stag() -> void:
 	_play_to(from + 9)
 	_no_sparks()
 	assert_eq((await _over_figures()).size(), 0, "the stag's leaves are gone")
-	assert_gt(await _deer_among_allies(), 120, "the first hind runs there")
+	assert_gt(await _deer_among_allies(), 50, "the first hind runs there")
 	for late: float in (_shape_of(_sole(&"stag")) as DruidGreatStag.Shown).herd:
 		assert_between(await _tall_at(_sole(&"stag"), late), 15, 30, "half as tall as the stag")
 	_play_into(from + 10)
@@ -561,7 +561,7 @@ func _check_the_whole_stag() -> void:
 		_play_to(from + beat - 1)
 		_no_sparks()
 		if beat == 13:
-			assert_gt(await _deer_among_allies(), 120, "and the second")
+			assert_gt(await _deer_among_allies(), 50, "and the second")
 		var before: Dictionary[Vector2i, Color] = await _over_figures()
 		_play_into(from + beat)
 		for id: int in enemies:
@@ -599,26 +599,33 @@ func _check_the_whole_stag() -> void:
 	await _check_nothing_is_left()
 
 
-## How high over the floor a deer of [param act] reaches that runs [param late] seconds after the
-## stag, the leaves that fly about it left out.
-func _tall_at(act: ClassDrawer.Act, late: float) -> int:
+## What is behind the figures of the deer that [param act] shows, the leaves that fly about them
+## left out.
+func _deer_of(act: ClassDrawer.Act) -> Dictionary[Vector2i, Color]:
 	var shown := _shape_of(act) as DruidGreatStag.Shown
 	var flying: Array[Vector3] = shown.flurries
 	var whirls: Array[DruidGreatStag.Whirl] = shown.whirls
 	shown.flurries = []
 	shown.whirls = []
-	var middle: int = roundi(shown.run.place(act.age - late))
-	var box := Rect2i(middle - 14, _floor_row() - 80, 55, 80)
-	var tall: int = _floor_row() - _topmost(await _drawn_behind(), box)
+	var drawn: Dictionary[Vector2i, Color] = await _drawn_behind()
 	shown.flurries = flying
 	shown.whirls = whirls
-	return tall
+	return drawn
 
 
-## How much is lit behind the allies, over the grass.
+## How high over the floor a deer of [param act] reaches that runs [param late] seconds after the
+## stag.
+func _tall_at(act: ClassDrawer.Act, late: float) -> int:
+	var run: DruidRun = (_shape_of(act) as DruidGreatStag.Shown).run
+	var middle: int = roundi(run.place(act.age - late))
+	var box := Rect2i(middle - 14, _floor_row() - 80, 55, 80)
+	return _floor_row() - _topmost(await _deer_of(act), box)
+
+
+## How much of the deer is behind the allies, over the grass.
 func _deer_among_allies() -> int:
 	var among: Rect2i = _between(_user, _battle.heroes[0].id).grow_side(SIDE_BOTTOM, -8)
-	return _lit(await _snap(), among) - _lit(await _over_figures(), among)
+	return _lit(await _deer_of(_sole(&"stag")), among)
 
 
 ## A nut is at fighter [param at] and at no other enemy on tick [param tick], and at none before it,
