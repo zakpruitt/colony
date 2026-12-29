@@ -12,10 +12,15 @@ extends DruidLook
 ## One whose bearer falls stands on the floor there for what it has still to do.
 
 
-## The seeds in the air: whose heads they are for, and where they left the log.
+## The seeds in the air: whose head each is for, -1 for no second one, and where they left the log.
 class Seeds:
 	extends RefCounted
-	var to := PackedInt32Array()
+	var first: int = -1
+	var second: int = -1
+	## What finds whom the second is for, and the place that is bound for: it turns in the air when
+	## another comes to need it more.
+	var finds: AbilityEffect
+	var bound: Vector2 = Vector2.INF
 	var from: Vector2 = Vector2.INF
 	var lands: float = 0.0
 
@@ -115,12 +120,22 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = begin(&"seed", event, ability.windup + SLACK)
 	var seeds := Seeds.new()
 	seeds.lands = ability.windup
-	seeds.to.append(event.target_id)
-	var second: AbilityEffect = DrawerEffects.added_by(ability, TWO_SEEDS)
-	var other: int = one_found(act, second) if second != null else -1
-	if other >= 0:
-		seeds.to.append(other)
+	seeds.first = event.target_id
+	seeds.finds = DrawerEffects.added_by(ability, TWO_SEEDS)
 	drawer.keep(act, seeds)
+	_aim_the_second(act, seeds, 0.0)
+
+
+## The second of [param seeds] is for the one that its effect would find now.
+func _aim_the_second(act: ClassDrawer.Act, seeds: Seeds, delta: float) -> void:
+	if seeds.finds == null:
+		return
+	var is_new: bool = seeds.second < 0
+	seeds.second = one_found(act, seeds.finds)
+	if seeds.second >= 0:
+		var head: Vector2 = crown_of(seeds.second)
+		var left: float = seeds.lands - act.age
+		seeds.bound = head if is_new else turn_to(seeds.bound, head, left, delta)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -249,6 +264,7 @@ func ending(act: ClassDrawer.Act) -> void:
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if act.look != &"plant":
+		_aim_the_second(act, drawer.shape_of(act) as Seeds, delta)
 		return
 	var bed := drawer.shape_of(act) as Bed
 	for plant: DruidPlant in bed.plants:
@@ -328,22 +344,26 @@ func _root_of(plant: DruidPlant) -> Vector2:
 # --- The seed ---------------------------------------------------------------------
 
 
-## Each seed sits on the end of the log, then flies in a bow to the head it is for, and is there
-## with the use.
+## Each of [param seeds] sits on the end of the log, then flies in a bow to the head it is for, and
+## is there with the use.
 func _draw_seeds(act: ClassDrawer.Act, seeds: Seeds) -> void:
 	if act.age < FLICKS or seeds.from == Vector2.INF:
 		seeds.from = _log_of(act)
 	var share: float = clampf((act.age - FLICKS) / (seeds.lands - FLICKS), 0.0, 1.0)
-	for id: int in seeds.to:
-		var to: Vector2 = crown_of(id)
-		var high: float = THROWN + THROWN_FAR * absf(to.x - seeds.from.x)
-		for i: int in range(TRAIL, 0, -1):
-			var was: float = share - 0.05 * i
-			if was > 0.0:
-				drawer.px(over(seeds.from, to, was, high), inks[1 if i > 3 else 2])
-		var at := Vector2i(over(seeds.from, to, share, high).round())
-		drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(2, 2)), inks[3])
-		drawer.px_rect(Rect2i(at, Vector2i.ONE), inks[4])
+	_draw_seed(seeds.from, crown_of(seeds.first), share)
+	if seeds.second >= 0:
+		_draw_seed(seeds.from, seeds.bound, share)
+
+
+func _draw_seed(from: Vector2, to: Vector2, share: float) -> void:
+	var high: float = THROWN + THROWN_FAR * absf(to.x - from.x)
+	for i: int in range(TRAIL, 0, -1):
+		var was: float = share - 0.05 * i
+		if was > 0.0:
+			drawer.px(over(from, to, was, high), inks[1 if i > 3 else 2])
+	var at := Vector2i(over(from, to, share, high).round())
+	drawer.px_rect(Rect2i(at - Vector2i.ONE, Vector2i(2, 2)), inks[3])
+	drawer.px_rect(Rect2i(at, Vector2i.ONE), inks[4])
 
 
 ## Where the thick end of the log of the Druid of [param act] is.

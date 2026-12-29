@@ -10,6 +10,8 @@ const MOST_OF_THEM: int = 3
 ## of them are over one who stands under its crown: there are three times as many over its middle.
 const LEAVES := Vector2i(30, 80)
 const ENOUGH: int = 150
+## How far a seed or a nut comes in one frame at most, also while it turns.
+const A_FRAMES_WAY: int = 24
 ## How flat a monster is pressed, and how else a look has one drawn that hangs from a thread:
 ## smaller, and pulled at.
 const PRESSED := Vector2(1.4, 0.3)
@@ -55,6 +57,40 @@ func _wait_at_the_far_wall() -> void:
 	for monster: Combatant in _battle.monsters:
 		monster.x = ends.y if is_right else ends.x + 1
 		monster.move_speed = 0.0
+
+
+# --- Whom it is for --------------------------------------------------------------
+
+
+## A second seed is for whoever needs it most as it lands. It turns on its way to one who is hurt
+## meanwhile, and is over the head on which its plant comes up.
+func test_r3_a_second_seed_turns_to_whom_it_will_mend() -> void:
+	_fight([&"two_seeds"])
+	_stand_apart(SEEDLING)
+	_play_to(_cast(SEEDLING, SimEvent.Kind.ABILITY_STARTED).tick + 1)
+	var hurt: Combatant = _battle.heroes[0]
+	var before: Combatant = _battle.heroes[2]
+	hurt.health = 100
+	await _check_it_turns(-INF, true)
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	assert_gt(_lit(drawn, _head_of(hurt.id), [Color.WHITE]), 0, "it is over the one just hurt")
+	assert_eq(_lit(drawn, _head_of(before.id)), 0, "and not over whom it was for")
+	_play_to(_cast(SEEDLING).tick + 5)
+	for hero: Combatant in [hurt, before]:
+		var there: bool = _lit(await _snap(), _over_head(hero.id)) > 0
+		assert_eq(there, hero == hurt, "a plant on %s" % _name_of(hero.id))
+
+
+## What flies past [param from], the hindmost of it with [param hindmost], is a little further on in
+## each frame of the next tick: it turns, and is not all at once on another way.
+func _check_it_turns(from: float, hindmost: bool) -> void:
+	var was: Vector2i = await _white_past(from)
+	for frame: int in _tick_frames:
+		_play_frames()
+		var now: Vector2i = await _white_past(from)
+		var step: int = now.x - was.x if hindmost else now.y - was.y
+		assert_between(step, 1, A_FRAMES_WAY, "frame %d: it turns" % frame)
+		was = now
 
 
 # --- What becomes of it ----------------------------------------------------------
@@ -156,6 +192,16 @@ static func _highest(places: PackedVector2Array) -> float:
 
 
 # --- What is drawn --------------------------------------------------------------
+
+
+## The columns of the first and of the last white pixel over the figures past [param from].
+func _white_past(from: float) -> Vector2i:
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
+	var found := Vector2i(1_000_000, -1_000_000)
+	for place: Vector2i in drawn:
+		if drawn[place] == Color.WHITE and place.x > from:
+			found = Vector2i(mini(found.x, place.x), maxi(found.y, place.x))
+	return found
 
 
 ## The box over hero [param id], as wide as a head, that the leaves of an oak are in.

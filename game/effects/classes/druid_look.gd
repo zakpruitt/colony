@@ -232,6 +232,13 @@ static func back_out(share: float) -> float:
 	return 1.0 + 2.9 * left * left * left + 1.9 * left * left
 
 
+## Where a thing in the air is bound for that was for [param place] and is for [param goal] now, a
+## frame of [param delta] seconds later: it turns there evenly, and is right as it lands,
+## [param left] seconds from now.
+static func turn_to(place: Vector2, goal: Vector2, left: float, delta: float) -> Vector2:
+	return place.lerp(goal, delta / (left + delta)) if left > 0.0 else goal
+
+
 ## The place [param share] of the way from [param from] to [param to], over a bow [param high]
 ## pixels high.
 static func over(from: Vector2, to: Vector2, share: float, high: float) -> Vector2:
