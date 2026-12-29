@@ -793,8 +793,10 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 
 
 ## What the moves go by on the sheets of the others is read as a fight begins, not in its middle:
-## how large they are, and where they have their eyes.
+## how large they are, where they have their eyes and what they hold. The tank and the support are
+## each drawn from another sheet by the time light goes into it, their weapons away.
 func test_r7_no_sheet_is_read_in_a_fight() -> void:
+	_beside = [&"shellback", &"clockmaker"]
 	_fight(_five_of_each())
 	_play_frames()
 	# The world reads each sheet it sees as well, over the frames after: that is done before this asks.
@@ -808,10 +810,17 @@ func test_r7_no_sheet_is_read_in_a_fight() -> void:
 	var read: Array[String] = SpriteBounds._regions.keys()
 	var seen: Array[String] = faces.keys()
 	assert_gt(mini(read.size(), seen.size()), 0, "(it reads some)")
+	_frame_parts.push_front(_hold_them_bare)
 	for ability: StringName in _four:
 		_play_a_move(ability, 30)
 	assert_eq(SpriteBounds._regions.keys(), read, "and no others")
 	assert_eq(faces.keys(), seen, "nor anybody's eyes")
+
+
+## Every hero that has a pose with its weapon away is drawn in it in this frame.
+func _hold_them_bare(_delta: float) -> void:
+	for hero: Combatant in _battle.heroes:
+		_world.character(hero.id).hold_pose(&"bare")
 
 
 ## In a frame between two of its beats the figure is elsewhere, as it is every frame while the Camp

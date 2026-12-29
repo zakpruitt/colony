@@ -61,6 +61,9 @@ var _tick_frame: int = 0
 
 var _class: StringName
 var _fight_seed: int
+## The classes that stand beside the hero in a fight, each in its role's place, for the first
+## party's own. A test names them before its fight; the next test has the first party again.
+var _beside: Array[StringName] = []
 
 
 ## The script draws [param class_id]'s abilities, its fights on [param seed_value].
@@ -74,6 +77,7 @@ func before_each() -> void:
 	super()
 	_tick_frames = GAME_STEPS_PER_TICK
 	_settle_ticks = SETTLE_TICKS
+	_beside = []
 
 
 ## Two real frames, in which the particles the fights retired are freed: GUT lists every one that
@@ -96,6 +100,8 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 	if hero == null:
 		hero = stand_in(_sim.party, _class)
 		_sim.party.artifacts.assign([_class])
+	for class_id: StringName in _beside:
+		stand_in(_sim.party, class_id)
 	_user = hero.id
 	hero.set_talents(_nodes(augments))
 	CharacterSprite._created = 0  # each figure's phase, where a bat's wings are, is the same

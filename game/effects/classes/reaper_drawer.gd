@@ -51,7 +51,7 @@ func _on_sim_event(event: SimEvent) -> void:
 
 
 ## What the looks go by on the sheets of the others is read before anybody strikes: how large each
-## of them is, part by part, and where the enemies have their eyes.
+## of them is, part by part, what the heroes hold, and where the enemies have their eyes.
 func _look_them_over() -> void:
 	var battle: Battle = _world.simulation.expedition.battle
 	if battle == null:
@@ -61,8 +61,17 @@ func _look_them_over() -> void:
 		if sprite == null:
 			continue
 		SpriteBounds.box_of(sprite)
-		if not battle.heroes.has(fighter):
+		if battle.heroes.has(fighter):
+			_learn_weapon(sprite)
+		else:
 			eyes.learn(sprite)
+
+
+## Reads what [param hero] holds in each of its poses, which are sheets of their own.
+static func _learn_weapon(hero: CharacterSprite) -> void:
+	var figure: PixelSheet = PixelSheet.load_sheet(hero.look.sheet_path)
+	for pose: PixelSheet in HeroPoses.of(hero.look.hero_class, figure).values():
+		SpriteBounds.opaque(pose.part(&"weapon"))
 
 
 func _draw() -> void:
