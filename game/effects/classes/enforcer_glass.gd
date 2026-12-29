@@ -54,25 +54,39 @@ func paint(canvas: DrawerCanvas, now: float, worn: DeepglowTone) -> void:
 	if tall <= 0:
 		return
 	var boards: int = roundi(BOARDS * share)
-	var left: float = _shaking(now)
 	var near: int = roundi(x + shaken(now))
-	var far: int = near + roundi(way) * (WIDE - 1)
-	var side: int = mini(near, far)
+	var side: int = mini(near, near + roundi(way) * (WIDE - 1))
 	var foot: int = roundi(row)
-	var pane: int = tall - boards
 	canvas.px_rect(Rect2i(side, foot - boards, WIDE, boards), canvas.dark)
 	canvas.px_rect(Rect2i(near, foot - boards, 1, boards), worn.colour)
 	canvas.px_rect(Rect2i(side, foot - boards, WIDE, 1), worn.hot)
 	canvas.px_rect(Rect2i(side + 1, foot - 3, WIDE - 2, 1), worn.dim)
-	canvas.px_rect(Rect2i(near, foot - tall, 1, pane), worn.hot if left > 0.3 else worn.colour)
-	canvas.px_rect(Rect2i(far, foot - tall, 1, pane), worn.dim)
-	canvas.px_rect(Rect2i(side, foot - tall, WIDE, 1), worn.colour)
-	for y: int in range(1, pane):
-		var at: int = foot - boards - y
-		if left > 0.0 and posmod(y * 7, 11) < RIPPLES:
-			canvas.px(Vector2(near + way * (1 + y % 3), at), worn.colour)
-		elif y > pane / 4 and y < pane - 4 and (y / 2) % 2 == 0:
-			canvas.px(Vector2(near + way * (1 + y * (WIDE - 2) / pane), at), worn.dim)
+	_paint_pane(canvas, now, worn, Vector2i(near, foot - boards), tall - boards)
+
+
+## Paints the pane that stands on the boards: [param foot] the pixel its near edge has over them,
+## [param high] how high it is.
+func _paint_pane(
+	canvas: DrawerCanvas, now: float, worn: DeepglowTone, foot: Vector2i, high: int
+) -> void:
+	var left: float = _shaking(now)
+	var far: int = foot.x + roundi(way) * (WIDE - 1)
+	canvas.px_rect(Rect2i(foot.x, foot.y - high, 1, high), worn.hot if left > 0.3 else worn.colour)
+	canvas.px_rect(Rect2i(far, foot.y - high, 1, high), worn.dim)
+	canvas.px_rect(Rect2i(mini(foot.x, far), foot.y - high, WIDE, 1), worn.colour)
+	for y: int in range(1, high):
+		_paint_row(canvas, worn, Vector2i(foot.x, foot.y - y), y, high, left)
+
+
+## Paints what is seen in row [param y] of the pane, of [param high]: the light that runs through it
+## while it shakes, [param left] of that still, else a gleam across it.
+func _paint_row(
+	canvas: DrawerCanvas, worn: DeepglowTone, near: Vector2i, y: int, high: int, left: float
+) -> void:
+	if left > 0.0 and posmod(y * 7, 11) < RIPPLES:
+		canvas.px(Vector2(near.x + way * (1 + y % 3), near.y), worn.colour)
+	elif y > high / 4 and y < high - 4 and (y / 2) % 2 == 0:
+		canvas.px(Vector2(near.x + way * (1 + y * (WIDE - 2) / high), near.y), worn.dim)
 
 
 ## How much of its shaking is left at [param now], from 1 as it is struck to 0.

@@ -20,8 +20,8 @@ class Rally:
 	var stick: EnforcerStick
 	var way := EnforcerWay.new()
 	var glass := EnforcerGlass.new()
-	## How many of the stick's shots the puck has gone off for; and when it strikes the glass (x), and
-	## how hard (y).
+	## How many of the stick's shots the puck has gone off for; and when it strikes the glass (x),
+	## and how hard (y).
 	var sent: int = 0
 	var bangs := PackedVector2Array()
 	## The last blow: whom it reached and when, which way the puck went and how hard it was.
@@ -29,7 +29,7 @@ class Rally:
 	var struck: float = -INF
 	var flew: Vector2 = Vector2.RIGHT
 	var hard: float = 1.0
-	var thrown: Dictionary[int, Thrown] = {}
+	var thrown: Dictionary[int, EnforcerThrown] = {}
 	## Those with ice round their feet: since when (x), and until when (y).
 	var iced: Dictionary[int, Vector2] = {}
 	## Whom the big one goes in behind, the last of them; -1 without a bar round it.
@@ -335,7 +335,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		sprite.companion.take()
 		if not is_busy(act):
 			rally.stick.swing(sprite, rally.held.move, act.age)
-	throw_them(rally.thrown, act.age)
+	EnforcerThrown.throw_them(drawer, rally.thrown, act.age)
 	if _is_over(act, rally):
 		act.life = 0.0
 
@@ -375,12 +375,11 @@ func _strike(act: ClassDrawer.Act, rally: Rally, effect: AbilityEffect) -> void:
 	elif is_equal_approx(effect.delay, rally.tips):
 		rally.flew.y = -1.0
 	for i: int in rally.those.ids.size():
-		var up := Thrown.new()
 		var comes: float = rally.way.passes(rally.those.at[i].x, act.age - LATE)
-		up.from = clampf(comes, act.age, act.age + LATE)
-		up.takes = THROWN_BIG_FOR if big else THROWN_FOR
-		up.up = THROWN_BIG if big else THROWN
-		up.turns = TAU if big else 0.0
+		var from: float = clampf(comes, act.age, act.age + LATE)
+		var up := EnforcerThrown.new(from, THROWN_FOR, THROWN)
+		if big:
+			up = EnforcerThrown.new(from, THROWN_BIG_FOR, THROWN_BIG, TAU)
 		rally.thrown[rally.those.ids[i]] = up
 
 

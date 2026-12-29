@@ -26,7 +26,8 @@ var _ice_clock: float = 0.0
 func _init() -> void:
 	_book_asks_middles = true
 	add_look(EnforcerSlapShot.ID, EnforcerSlapShot.new(self))
-	for ability_id: StringName in [&"into_the_boards", &"drop_the_gloves", &"hat_trick"]:
+	add_look(EnforcerIntoTheBoards.ID, EnforcerIntoTheBoards.new(self))
+	for ability_id: StringName in [&"drop_the_gloves", &"hat_trick"]:
 		add_look(ability_id, EnforcerLook.new(self))
 	know_arc(EnforcerStick.BAND, EnforcerStick.SWEEP)
 

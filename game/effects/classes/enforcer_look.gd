@@ -3,7 +3,7 @@ extends AbilityLook
 ## The look of one of the Enforcer's abilities: what [EnforcerDrawer] hands the ability's events and
 ## acts to. Shared by the four: one act for a wind-up and the use it comes to ([method wind_up],
 ## [method use]), its age the seconds since the use, below 0 before it; the ice, and where the rink
-## ends ([method end_of_rink]); whom a landing reached ([class Reached]), and how those are thrown.
+## ends ([method end_of_rink]); and whom a landing reached ([class Reached]).
 
 
 ## Those a landing reached, each with where it was struck.
@@ -13,16 +13,6 @@ class Reached:
 	var at := PackedVector2Array()
 
 
-## One of them thrown up: since when, by the age of its act, for how long, how high, and how far
-## round.
-class Thrown:
-	extends RefCounted
-	var from: float = 0.0
-	var takes: float = 1.0
-	var up: float = 0.0
-	var turns: float = 0.0
-
-
 ## Seconds a wind-up's act is kept past its time, for the use to find it.
 const SLACK: float = 0.1
 ## The far end of the rink: how far past the furthest enemy it is, and how far off from the
@@ -30,10 +20,12 @@ const SLACK: float = 0.1
 const PAST: float = 26.0
 const NEAREST: float = 64.0
 const OFF_THE_WALL: float = 10.0
-## An enemy no wider than this each way is thrown as far as any ([method lightness]).
-const SMALL: float = 11.0
-## How high a guardian shudders at most, in pixels.
-const SHUDDERS: float = 3.0
+## Lines of speed: how many, how far behind the middle they begin, how long they are at full pace
+## and how far one is over the next, in pixels.
+const SPEED_LINES: int = 5
+const SPEED_FROM: float = 10.0
+const SPEED_LONG: float = 20.0
+const SPEED_APART: float = 5.0
 ## How much of its colour a line is painted in, over its dim. The glow lightens what is lit
 ## ([WorldGlow]), and this pale a colour to white; painted so it comes out as the colour itself.
 const UNDER_GLOW: float = 0.6
@@ -116,10 +108,38 @@ static func passed(act: ClassDrawer.Act, when: float, delta: float) -> bool:
 func is_busy(act: ClassDrawer.Act) -> bool:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var fighter: Combatant = battle.combatant(act.source) if battle != null else null
+	return fighter == null or fighter.state == Combatant.State.MOVING or is_striking(act)
+
+
+## Whether the Enforcer of [param act] winds up a strike of its own.
+func is_striking(act: ClassDrawer.Act) -> bool:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	var fighter: Combatant = battle.combatant(act.source) if battle != null else null
 	if fighter == null:
 		return true
-	var strikes: bool = fighter.state == Combatant.State.WINDUP and fighter.pending_action == null
-	return strikes or fighter.state == Combatant.State.MOVING
+	return fighter.state == Combatant.State.WINDUP and fighter.pending_action == null
+
+
+## Has the figure [param sprite], which [param act] has, glide over the ice in column [param x] in
+## this frame, leaning [param by] radians the way it looks, its arm and its stick at the angles of
+## [param holds]; [param turned] round, it looks back the way it came. Its fighter's steps carry it
+## along, and a strike of its own it does as it stands, where it is.
+func skate(
+	act: ClassDrawer.Act,
+	sprite: CharacterSprite,
+	x: float,
+	by: float,
+	holds: Vector2,
+	turned: bool = false
+) -> void:
+	sprite.companion.take()
+	sprite.loans.move_figure(Vector2(roundf(x) - roundf(sprite.position.x), 0.0))
+	if turned:
+		sprite.loans.squeeze(Vector2(-1.0, 1.0))
+	if not is_striking(act):
+		var skater := sprite.companion as EnforcerCompanion
+		skater.lean(by)
+		skater.swing_stick(holds.x, holds.y)
 
 
 ## Where [param place] of the sheet is drawn by [param sprite], on its part [param part], as it is
@@ -179,6 +199,25 @@ func feet_of(act: ClassDrawer.Act) -> Vector2:
 	return sprite.position if sprite != null else act.from
 
 
+## Lines of speed behind something that goes [param way] past [param at], a pixel over the ice:
+## [param how] fast, 0 to 1, at [param now].
+func draw_speed(at: Vector2, way: float, how: float, now: float) -> void:
+	for i: int in SPEED_LINES:
+		var flickers: float = 0.75 + 0.25 * sin(now * 60.0 + i * 2.1)
+		var long: float = SPEED_LONG * how * flickers * (1.0 if i % 2 == 0 else 0.7)
+		if long >= 2.0:
+			var from := Vector2(
+				at.x - way * (SPEED_FROM + i % 2 * 5.0), at.y - 3.0 - i * SPEED_APART
+			)
+			var lit: Color = tone().hot if i % 2 == 0 else lines.colour
+			drawer.line(from, from - Vector2(way * long, 0.0), lit)
+
+
+## Steady chance: 0 to 1, always the same for [param index] of an act with [param salt].
+static func chance(salt: int, index: int) -> float:
+	return float(hash(Vector2i(salt, index)) & 0xffff) / 65536.0
+
+
 # --- Whom it reaches ----------------------------------------------------------
 
 
@@ -202,45 +241,6 @@ func has_status(id: int, kind: AbilityEffect.Status) -> bool:
 	var battle: Battle = drawer.world().simulation.expedition.battle
 	var fighter: Combatant = battle.combatant(id) if battle != null else null
 	return fighter != null and fighter.is_alive() and fighter.has_status(kind)
-
-
-## How far [param sprite]'s figure is thrown, as a share of what a small one's is: the wider it is
-## the less.
-static func lightness(sprite: CharacterSprite) -> float:
-	return minf(SMALL / SpriteBounds.half_width(sprite), 1.0)
-
-
-## Has the figure of fighter [param id] thrown [param up] pixels up in this frame, [param aside] to
-## the right, and turned over backwards about its middle by [param turned] radians: a big one less
-## far, and a guardian, too heavy to be thrown, shudders.
-func throw_up(id: int, up: float, aside: float = 0.0, turned: float = 0.0) -> void:
-	var sprite: CharacterSprite = drawer.world().character(id)
-	if sprite == null or sprite.is_dead():
-		return
-	var light: float = lightness(sprite)
-	if drawer.world().guardians.has(id):
-		sprite.loans.move_figure(Vector2(0.0, -minf(up * light, SHUDDERS)))
-		return
-	var by := Vector2(aside, -up) * light
-	if turned != 0.0:
-		# The loan turns it about its feet and lifts it off the floor: that much back again.
-		var box: Rect2i = SpriteBounds.box_of(sprite)
-		var half_tall: float = box.size.y * 0.5
-		var out: float = SpriteLoans.FEET.x - box.position.x
-		if sin(turned) < 0.0:
-			out = box.end.x - SpriteLoans.FEET.x
-		by.x += half_tall * sin(turned) * sprite.seat.facing
-		by.y += out * absf(sin(turned)) - half_tall * (1.0 - cos(turned))
-	sprite.loans.move_figure(by, turned)
-
-
-## Has each of [param thrown], by its fighter's id, as high up as it is at [param now].
-func throw_them(thrown: Dictionary[int, Thrown], now: float) -> void:
-	for id: int in thrown:
-		var one: Thrown = thrown[id]
-		var share: float = (now - one.from) / one.takes
-		if share > 0.0 and share < 1.0:
-			throw_up(id, one.up * there_and_back(share), 0.0, one.turns * share)
 
 
 # --- Curves -------------------------------------------------------------------
