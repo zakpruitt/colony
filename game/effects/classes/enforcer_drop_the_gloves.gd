@@ -574,8 +574,10 @@ func draw(act: ClassDrawer.Act) -> void:
 		_draw_pace(act, bout)
 	if bout.rose < INF and now < bout.rose + UP_LIGHT:
 		_draw_uppercut(bout, now - bout.rose)
+	var last: float = maxf(one.struck, bout.fight.next.struck)
 	for foe: EnforcerFight.Foe in bout.fight.foes:
-		_draw_knock(foe, now)
+		if foe.struck == last:  # what is seen of a blow ends as the next one lands
+			_draw_knock(foe, now)
 	if now >= bout.tooth:
 		EnforcerSpoils.paint_tooth(drawer, bout.tooth_from, act.facing, now - bout.tooth, _inks)
 
