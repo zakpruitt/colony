@@ -1,7 +1,8 @@
 extends HeroCardsFixture
 ## Acceptance tests for specs/412-the-druid/spec.md: what its cards say is so in a fight (R2), each
-## move is seen on its beat (R3) and lets go of its figure (R4), and the showcase plays all four
-## (R6). The tests over every hero hold R1, R6 and R7, and the tables of `dev.py parties` R5.
+## move is seen on its beat (R3) and lets go of its figure (R4), the showcase plays all four (R6),
+## no move makes or reads anything in a fight (R7), and a monster pressed flat is flat whole (R8).
+## The tests over every hero hold R1, R6 and R7 too, and the tables of `dev.py parties` R5.
 
 ## A fight in a wide room, whose party walks right.
 const SEED: int = 10
@@ -77,6 +78,16 @@ func _stand_apart(ability: StringName, apart: Array[float] = _apart) -> void:
 	_frame(0)
 
 
+## [param one] and [param other] stand where the other did.
+func _change_places(one: Combatant, other: Combatant) -> void:
+	var stood: float = one.x
+	one.x = other.x
+	other.x = stood
+	for fighter: Combatant in [one, other]:
+		_world.character(fighter.id).position.x = fighter.x * World.TILE
+	_frame(0)
+
+
 ## A blow falls on the one that wears the bark.
 func _strike_into(ability: StringName, ticks: int) -> void:
 	if ability == BARKSKIN and ticks == 19:
@@ -88,21 +99,16 @@ func _strike_into(ability: StringName, ticks: int) -> void:
 
 ## Each move as its card is shown, bare and with its five augments.
 func test_r3_each_move_is_seen_on_its_beat() -> void:
-	for all: bool in [false, true]:
-		var augments: Array[StringName] = []
-		if all:
-			augments = _five_of_each()
-		_fight(augments)
-		if all:
-			await _check_the_whole_seedling()
-			await _check_the_whole_barkskin()
-			await _check_the_whole_oak()
-			await _check_the_whole_stag()
-		else:
-			await _check_seedling()
-			await _check_barkskin()
-			await _check_old_oak()
-			await _check_great_stag()
+	_fight()
+	await _check_seedling()
+	await _check_barkskin()
+	await _check_old_oak()
+	await _check_great_stag()
+	_fight(_five_of_each())
+	await _check_the_whole_seedling()
+	await _check_the_whole_barkskin()
+	await _check_the_whole_oak()
+	await _check_the_whole_stag()
 
 
 ## Whatever its moves do to the others, all augments taken, a guardian shudders and stays on its
@@ -137,11 +143,9 @@ func test_r3_a_guardian_stays_on_its_feet() -> void:
 ## A move whose use the game skipped, as after a hitch, lands where it would have, bare and with
 ## its five augments.
 func test_r3_what_lands_unannounced_is_in_its_place() -> void:
+	var bare: Array[StringName] = []
 	for all: bool in [false, true]:
-		var augments: Array[StringName] = []
-		if all:
-			augments = _five_of_each()
-		_fight(augments)
+		_fight(_five_of_each() if all else bare)
 		for ability: StringName in _four:
 			await _check_what_lands_unannounced(ability)
 			_stand_apart(ability)
@@ -171,6 +175,30 @@ func test_r3_the_blow_that_wins_is_seen() -> void:
 			assert_gt(await _foremost(), ran + 5, "it runs on")
 
 
+## When the ally falls that has the plant, that stands on the floor there, grows on, opens in its
+## time, and what it sends out comes: to the enemies and to each ally left.
+func test_r3_a_plant_outlives_its_bearer() -> void:
+	_fight([&"dandelion", &"pollen"])
+	_stand_apart(SEEDLING)
+	var bearer: Combatant = _battle.heroes[1]
+	var from: int = _cast(SEEDLING).tick
+	_play_to(from + 14)
+	_strike(_battle.monsters[0], bearer, ENDLESS)
+	var stands := Rect2i(roundi(_feet_of(bearer.id).x) - 14, _floor_row() - 30, 29, 30)
+	var tops: Array[int] = [_floor_row() - 6]
+	for beat: int in [18, 28, 32]:
+		_play_to(from + beat)
+		tops.append(_topmost(await _snap(), stands))
+		assert_lt(tops[-1], tops[-2] - 4, "it stands on the floor and grows: %s" % str(tops))
+	await _check_seen_at(_foe_ids().slice(0, 3), "the cloud")
+	_play_to(from + 35)
+	for id: int in _ally_ids():
+		var there: bool = _lit(await _snap(), _head_of(id), [Color.WHITE]) > 2
+		assert_eq(there, id != bearer.id, "a parachute at %s" % _name_of(id))
+	_play_to(from + 65)
+	await _check_nothing_is_left()
+
+
 ## All but the one of which nothing can be told by whom it is seen at ([constant AT_OTHERS_TOO]).
 func _blows_to_come(ability: StringName, used: int) -> Array[int]:
 	var ticks: Array[int] = super(ability, used)
@@ -189,16 +217,16 @@ func _check_seedling() -> void:
 	var air := Rect2i(roundi(_feet_of(_user).x) + 8, _floor_row() - 80, 52, 48)
 	assert_gt(_lit(await _snap(), air), 3, "a seed is in the air")
 	var from: int = _cast(SEEDLING).tick
-	var stood: Array[int] = []
-	for beat: int in [9, 11, 19, 21, 29]:
+	var tops: Array[int] = []
+	for beat: int in [9, 10, 19, 20, 29]:
 		_play_to(from + beat)
 		var drawn: Dictionary[Vector2i, Color] = await _snap()
-		stood.append(_tall_on(drawn, bearer))
+		tops.append(_topmost(drawn, _over_head(bearer)))
 		for id: int in _ally_ids():
 			var there: bool = _lit(drawn, _over_head(id)) > 0
 			assert_eq(there, id == bearer, "%d: a plant on %s" % [beat, _name_of(id)])
 	for step: int in [1, 3]:
-		assert_gt(stood[step], stood[step - 1] + 1, "a step up at each heal: %s" % str(stood))
+		assert_lt(tops[step], tops[step - 1] - 1, "a step up at each heal: %s" % str(tops))
 	var lights := Rect2i(roundi(_feet_of(bearer).x) - 8, _floor_row() - 20, 17, 16)
 	assert_false(_flowers(await _snap(), bearer), "a bud, until its last heal")
 	assert_eq(_lit(await _snap(), lights), 0, "and no light falls yet")
@@ -208,7 +236,7 @@ func _check_seedling() -> void:
 	assert_true(_flowers(await _snap(), bearer), "a flower as big as a head")
 	await _check_none_at_enemies("the flower")
 	_play_to(from + 48)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## With its augments another ally has a plant that steps with its own mending and opens with the
@@ -224,11 +252,14 @@ func _check_the_whole_seedling() -> void:
 	var from: int = _cast(SEEDLING).tick
 	for bite: int in [10, 20]:
 		_play_to(from + bite - 1)
-		var before: int = _tall_on(await _snap(), other)
+		var before: int = _topmost(await _snap(), _over_head(other))
 		_play_into(from + bite)
 		await _check_seen_at(enemies.slice(0, 1), "the bite at %d" % bite)
+		var stalk: int = _lit(await _snap(), _between(bearer, enemies[0]))
+		assert_gt(stalk, 20, "%d: on a stalk from its plant" % bite)
 		_play_to(from + bite + 2)
-		assert_gt(_tall_on(await _snap(), other), before + 1, "%d: the other steps too" % bite)
+		var after: int = _topmost(await _snap(), _over_head(other))
+		assert_lt(after, before - 1, "%d: the other steps too" % bite)
 		if bite == 10:  # by the second the cloud is on its way
 			_play_to(from + 16)
 			await _check_none_at_enemies("after the bite")
@@ -244,20 +275,22 @@ func _check_the_whole_seedling() -> void:
 	for id: int in enemies:
 		assert_ne(_off_its_place(id), Vector2.ZERO, "%s sneezes" % _name_of(id))
 	for id: int in [bearer, other]:
-		assert_gt(_tall_on(await _snap(), id), 15, "%s: a clock on it" % _name_of(id))
+		var clock: int = _topmost(await _snap(), _over_head(id))
+		assert_lt(clock, _over_head(id).end.y - 15, "%s: a clock on it" % _name_of(id))
 		assert_false(_flowers(await _snap(), id), "%s: not a flower" % _name_of(id))
-	_play_to(from + 36)
+	_play_to(from + 35)
 	for id: int in enemies:
 		assert_eq(_off_its_place(id), Vector2.ZERO, "%s is done" % _name_of(id))
 	for id: int in _ally_ids():
-		assert_gt(_lit(await _snap(), _over_head(id)), 4, "%s: a parachute on it" % _name_of(id))
+		var chute: int = _lit(await _snap(), _head_of(id), [Color.WHITE])
+		assert_gt(chute, 2, "%s: a parachute on it" % _name_of(id))
 	_play_to(from + 43)
 	assert_false(_flowers(await _snap(), bearer), "it has closed")
 	assert_eq(_lit(await _snap(), _over_head(other)), 0, "the other's is gone")
 	_play_to(from + 48)
 	assert_true(_flowers(await _snap(), bearer), "and opens once more")
 	_play_to(from + 65)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## Plates of bark come at the weakest ally while the Druid winds up, and close round it from the
@@ -296,6 +329,10 @@ func _check_barkskin() -> void:
 	_strike(_battle.monsters[0], ally, ceili(shield) + 1)
 	_play_to(from + 49)
 	assert_between(_lit(await _snap(), coat), 20, chipped / 2, "used up, a thin layer is left")
+	_play_to(from + 50)
+	for beside: int in [coat.position.x - 8, coat.end.x]:
+		var flies := Rect2i(beside, coat.position.y, 8, coat.size.y)
+		assert_gt(_lit(await _snap(), flies), 3, "it flies apart")
 	_play_to(from + 51)
 	var low: int = _light_on(await _snap(), ally.id)
 	_play_to(from + 53)
@@ -305,15 +342,17 @@ func _check_barkskin() -> void:
 	assert_eq(_named_at(from + 50, SimEvent.Kind.HEALED), [ally.id] as Array[int], "as it heals")
 	await _check_none_at_enemies("the bark")
 	_play_to(from + 65)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
-## With its augments each other ally has one plate, ahead of it, bright drops run down inside the
-## coat and rings go out through it. It bursts at the enemies, and shards are at all three as it
-## heals. A thin coat closes on the ally, on nobody else, and is gone ten seconds after the use.
+## With its augments each other ally has one plate, ahead of it though the bark is on one behind the
+## Druid, bright drops run down inside the coat and rings go out through it. It bursts at the
+## enemies, and shards are at all three as it heals. A thin coat closes on the ally, on nobody else,
+## and falls to pieces ten seconds after the use.
 func _check_the_whole_barkskin() -> void:
 	_stand_apart(BARKSKIN)
 	var ally: int = _battle.heroes[1].id
+	_change_places(_battle.heroes[1], _fighter())
 	var from: int = _cast(BARKSKIN).tick
 	_play_to(from + 8)
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
@@ -330,7 +369,8 @@ func _check_the_whole_barkskin() -> void:
 	assert_gt(_lit(drawn, hollow, [_tone().dim]), 8, "rings go out through it")
 	await _check_none_at_enemies("the bark")
 	_play_to(from + 49)
-	assert_gt(_lit(await _snap(), _between(ally, _foe_ids()[0])), 8, "shards are on their way")
+	var way: Rect2i = _between(_battle.heroes[0].id, _foe_ids()[0])
+	assert_gt(_lit(await _snap(), way), 8, "shards are on their way")
 	_play_into(from + 50)
 	await _check_seen_at(_foe_ids().slice(0, 3), "the shards")
 	for beat: int in [65, 100]:
@@ -343,8 +383,10 @@ func _check_the_whole_barkskin() -> void:
 			else:
 				assert_eq(much, 0, "%d: none on %s" % [beat, _name_of(id)])
 		await _check_none_at_enemies("%d: the new bark" % beat)
+	_play_to(from + 106)
+	assert_gt(_topmost(await _snap()), _topmost(drawn) + 6, "it falls to pieces")
 	_play_to(from + 115)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## Lights run along the floor as the Druid winds up, and a trunk comes out of the floor in the
@@ -367,6 +409,9 @@ func _check_old_oak() -> void:
 		_play_to(from + heal - 4)
 		var before: Dictionary[Vector2i, Color] = await _snap()
 		assert_gt(_lit(before, over), 600, "%d: the crown is there" % heal)
+		for side: int in [foot.x - 17, foot.x + 5]:
+			var bough := Rect2i(side, _floor_row() - 26, 13, 6)
+			assert_gt(_lit(before, bough), 12, "%d: on its boughs" % heal)
 		for id: int in _ally_ids():
 			assert_gt(_lit(before, _over_head(id)), 60, "over %s" % _name_of(id))
 			var early: int = _lit(before, _legs_of(id), [Color.WHITE])
@@ -387,7 +432,7 @@ func _check_old_oak() -> void:
 	assert_gt(_topmost(await _snap()), top + 5, "it goes from the top")
 	assert_gt(_lit(await _snap(), trunk), 40, "down")
 	_play_to(from + 60)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## With its augments a shade reaches out over the enemies and falls on each of them, a nut is at the
@@ -422,6 +467,9 @@ func _check_the_whole_oak() -> void:
 		assert_gt(wide[i + 1], wide[i], "a ring thicker with each heal: %s" % str(wide))
 	var before: Dictionary[Vector2i, Color] = await _snap()
 	assert_eq(_lit(before, _over_head(enemies[1])), 0, "the shade is gone")
+	_play_into(from + 63)
+	for id: int in _ally_ids():
+		assert_gt(_lit(await _over_figures(), _over_head(id)), 15, "one falls on %s" % _name_of(id))
 	_play_into(from + 64)
 	var acorns: Dictionary[Vector2i, Color] = await _snap()
 	for id: int in _ally_ids():
@@ -431,7 +479,7 @@ func _check_the_whole_oak() -> void:
 		var beside := Rect2i(_mid(id) - Vector2i(18, 0), Vector2i(37, 15))
 		assert_gt(_lit(await _snap(), beside, [Color.WHITE]), 1, "off %s" % _name_of(id))
 	_play_to(from + 82)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## A ring opens behind the Druid as it winds up, and a stag comes out of it, of which nothing is
@@ -475,10 +523,12 @@ func _check_great_stag() -> void:
 	_play_to(from + 11)
 	assert_eq(_thrown(), enemies, "and thrown up")
 	assert_gt(await _foremost(), roundi(_feet_of(enemies[2]).x), "it is past the last")
+	_no_sparks()
+	await _check_seen_at(enemies, "the strokes of its antlers")
 	_play_to(from + 14)
 	assert_eq(_thrown(), [] as Array[int], "they are down again")
 	_play_to(from + 30)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
 ## With its augments two hinds run in its track: light goes up round each ally as they are healed
@@ -496,12 +546,15 @@ func _check_the_whole_stag() -> void:
 	_play_to(from + 9)
 	_no_sparks()
 	assert_eq((await _over_figures()).size(), 0, "the stag's leaves are gone")
+	assert_gt(await _deer_among_allies(), 120, "the first hind runs there")
 	_play_into(from + 10)
 	for id: int in _ally_ids():
 		assert_gt(_lit(await _over_figures(), _round(id)), 8, "a hind's round %s" % _name_of(id))
 	for beat: int in [13, 16]:
 		_play_to(from + beat - 1)
 		_no_sparks()
+		if beat == 13:
+			assert_gt(await _deer_among_allies(), 120, "and the second")
 		var before: Dictionary[Vector2i, Color] = await _over_figures()
 		_play_into(from + beat)
 		for id: int in enemies:
@@ -529,16 +582,33 @@ func _check_the_whole_stag() -> void:
 		for id: int in _ally_ids() + enemies:
 			assert_gt(_lit(await _snap(), _under(id)), 8, "%d: grass at %s" % [beat, _name_of(id)])
 	_play_to(from + 64)
-	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	await _check_nothing_is_left()
 
 
-## A nut is at fighter [param at] and at no other enemy on tick [param tick], and at none before it.
+## How much is lit behind the allies, over the grass.
+func _deer_among_allies() -> int:
+	var among: Rect2i = _between(_user, _battle.heroes[0].id).grow_side(SIDE_BOTTOM, -8)
+	return _lit(await _snap(), among) - _lit(await _over_figures(), among)
+
+
+## A nut is at fighter [param at] and at no other enemy on tick [param tick], and at none before it,
+## when it is in the air.
 func _check_a_nut_at(tick: int, at: int) -> void:
-	for before: int in [3, 0]:
+	for before: int in [3, 1, 0]:
 		_play_into(tick - before)
+		if before == 1:
+			var air: Rect2i = _between(_battle.heroes[0].id, at)
+			assert_gt(_bright(await _over_figures(), air), 3, "%d: a nut in the air" % tick)
+			continue
 		for id: int in _foe_ids().slice(0, 3):
 			var nut: int = _bright(await _snap(), _about(id, 7))
 			assert_eq(nut > 3, id == at and before == 0, "%d: a nut at %s" % [tick, _name_of(id)])
+
+
+## Nothing of it is seen any more, and no act goes on unseen.
+func _check_nothing_is_left() -> void:
+	assert_eq((await _snap()).size(), 0, "and nothing is left")
+	assert_eq(_drawer().acts().size(), 0, "nor goes on unseen")
 
 
 # --- R4 ------------------------------------------------------------------------
@@ -628,6 +698,46 @@ func test_r6_its_moment_in_the_showcase_shows_all_four() -> void:
 	while showcase.moment() == moment:
 		showcase.advance(STEP)
 	assert_has(showcase.evidence, moment, "each of its four was used")
+
+
+# --- R7 ------------------------------------------------------------------------
+
+
+## What its moves paint with was made as the game began, and what they ask of anybody's sheet was
+## read before the first of them: none of the four makes or reads any in the fight.
+func test_r7_a_move_makes_no_picture_and_reads_no_sheet() -> void:
+	var kept := KeptReaches.new()
+	for cache: Dictionary in [SpriteBounds._reaches, SpriteBounds._bodies, SpriteBounds._regions]:
+		cache.clear()
+	HeroHat._crowns.clear()
+	_fight(_five_of_each())
+	while not _world.cast.reach_due.is_empty():
+		_frame(0)  # the world measures whoever comes, long before the fight
+	var sheets: Dictionary[String, bool] = {}
+	for fighter: Combatant in _battle.fighters():
+		sheets[_world.character(fighter.id).look.sheet_path] = true
+	var known: Array[int] = _made_and_read(sheets)
+	assert_does_not_have(known, 0, "(there are some of each)")
+	for ability: StringName in _four:
+		_stand_apart(ability)
+		var used: int = _cast(ability).tick
+		while _sim.tick < used + ALL_LANDED:
+			_play_tick()
+			await get_tree().process_frame
+		assert_eq(_made_and_read(sheets), known, String(ability))
+	kept.give_back()
+
+
+## How many pictures there are, textures of them, sheets read for a crown, and parts of
+## [param sheets] read for their pixels.
+func _made_and_read(sheets: Dictionary[String, bool]) -> Array[int]:
+	var textures: int = 0
+	for stamp: DruidStamp in DruidStamp._made:
+		textures += stamp._textures.size()
+	var parts: int = 0
+	for part: String in SpriteBounds._regions:
+		parts += 1 if sheets.has(part.get_slice(" ", 0)) else 0
+	return [DruidStamp._made.size(), textures, HeroHat._crowns.size(), parts]
 
 
 # --- R8 ------------------------------------------------------------------------
@@ -776,11 +886,11 @@ static func _unlike(
 	return found
 
 
-## The topmost row of [param drawn].
-static func _topmost(drawn: Dictionary[Vector2i, Color]) -> int:
+## The topmost row of [param drawn] in [param box]; one far down for none.
+static func _topmost(drawn: Dictionary[Vector2i, Color], box: Rect2i = DruidStamp.ANYWHERE) -> int:
 	var top: int = 1_000_000
 	for place: Vector2i in drawn:
-		top = mini(top, place.y)
+		top = mini(top, place.y) if box.has_point(place) else top
 	return top
 
 
@@ -825,17 +935,6 @@ static func _longest_run(drawn: Dictionary[Vector2i, Color], y: int, left: int, 
 func _over_head(id: int) -> Rect2i:
 	var head: int = roundi(_feet_of(id).y) + _box_over(_world.character(id)).position.y
 	return Rect2i(roundi(_feet_of(id).x) - 12, head - 40, 25, 40)
-
-
-## How far over the floor the topmost pixel of [param drawn] over hero [param id]'s head is, less
-## the figure under it; 0 for none.
-func _tall_on(drawn: Dictionary[Vector2i, Color], id: int) -> int:
-	var over: Rect2i = _over_head(id)
-	var top: int = over.end.y
-	for place: Vector2i in drawn:
-		if over.has_point(place):
-			top = mini(top, place.y)
-	return over.end.y - top
 
 
 ## True if a flower sits over the head of hero [param id]: six rows of 9 pixels side by side.
