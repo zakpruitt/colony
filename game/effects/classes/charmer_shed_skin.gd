@@ -203,10 +203,16 @@ func ending(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"skin":
 			var shed := drawer.shape_of(act) as Shed
-			shed.falls = minf(shed.falls, act.age)
+			if shed.bursts and shed.bitten < INF:
+				_burst(act, shed)  # by the bite that has won it
+			else:
+				shed.falls = act.age if shed.bursts else minf(shed.falls, act.age)
 			shed.bursts = false
-			DrawerMath.play_out(act, shed.falls + FALLS)
-		&"spare", &"rags":
+			var home: float = act.age + CharmerNeck.HURRIES if neck.is_out(act) else 0.0
+			DrawerMath.play_out(act, maxf(shed.falls + FALLS, home))
+		&"spare":
+			DrawerMath.play_out(act, act.age + BREAKS)
+		&"rags":
 			act.end_tick = 0
 
 
@@ -266,9 +272,7 @@ func _tend(act: ClassDrawer.Act, shed: Shed) -> void:
 			_place(act, shed)
 			_throw_bits(FALLING, THROWN * 0.5)
 	if shed.bursts and shed.bitten < INF:
-		shed.bursts = false
-		_place(act, shed)
-		_throw_bits(BURSTING, BURST)
+		_burst(act, shed)
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
 		return
@@ -280,6 +284,13 @@ func _tend(act: ClassDrawer.Act, shed: Shed) -> void:
 	_aim(act, shed)
 	if shed.strikes and CharmerNeck.is_biting(_left(act, shed)):
 		CharmerNeck.take(sprite)
+
+
+## It goes to pieces.
+func _burst(act: ClassDrawer.Act, shed: Shed) -> void:
+	shed.bursts = false
+	_place(act, shed)
+	_throw_bits(BURSTING, BURST)
 
 
 ## Seconds to the bite, or since it, below 0.
@@ -326,8 +337,10 @@ func _draw_skin(act: ClassDrawer.Act, shed: Shed) -> void:
 	var left: float = _left(act, shed)
 	if shed.bitten == INF:
 		jaws.draw_closing(shed.bite, act.source, act.source, left)
-	if sprite != null and shed.strikes and CharmerNeck.is_biting(left):
-		neck.bite(sprite, neck.rests_at(sprite), shed.there, act.facing, left)
+	if sprite == null:
+		neck.go_home(act)
+	elif shed.strikes and CharmerNeck.is_biting(left):
+		neck.bite(act, neck.rests_at(sprite), shed.there, left)
 
 
 ## Whether a light is on the stripes of [param act]'s scarf now.

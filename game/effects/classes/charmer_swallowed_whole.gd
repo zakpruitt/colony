@@ -55,6 +55,9 @@ class Meal:
 	var eaten: Array[Eaten] = []
 	var swallows: bool = false
 	var holds: bool = false
+	## Where its head was as this began, and how far it had grown, when it was out of the hood.
+	var began_at: Vector2 = Vector2.INF
+	var began_as: float = 0.0
 	## When it was cut short, and where its head was then, how far it had grown and was wound.
 	var goes: float = INF
 	var left_at: Vector2 = Vector2.ZERO
@@ -161,8 +164,16 @@ var _hung := CharmerInk.new()
 var _stripes := CharmerStripes.new()
 
 
+## When whoever it was for fell and it is begun again, the snake goes on from where it is.
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	_rear_up(event, ability, ability.windup)
+	var before: ClassDrawer.Act = drawer.find(&"meal", event.source_id)
+	var act: ClassDrawer.Act = _rear_up(event, ability, ability.windup)
+	var was: Meal = drawer.shape_of(before) as Meal if before != null else null
+	if was != null and not was.is_used:
+		var meal := drawer.shape_of(act) as Meal
+		meal.began_at = was.maw.head
+		meal.began_as = was.maw.grown
+		before.life = 0.0
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -271,7 +282,8 @@ func _chew(event: SimEvent, act: ClassDrawer.Act, meal: Meal) -> void:
 	drawer.keep(drawer.begin(&"chewed", event, CharmerJaws.SHUT), those)
 
 
-func goes_out(act: ClassDrawer.Act) -> bool:
+## It draws back onto the hood, unless its hero winds it up again meanwhile.
+func dropped(act: ClassDrawer.Act) -> bool:
 	_cough_up(act, drawer.shape_of(act) as Meal)
 	return true
 
@@ -505,10 +517,14 @@ func _move_head(act: ClassDrawer.Act, meal: Meal, sprite: CharacterSprite) -> vo
 	var since: float = act.age - meal.bites
 	var left: float = meal.lands - act.age
 	if since < 0.0:
-		maw.grown = smoothstep(0.0, GROWS, act.age)
+		var grows: float = smoothstep(0.0, GROWS, act.age)
+		maw.grown = lerpf(meal.began_as, 1.0, grows)
 		var reared: Vector2 = REARED * Vector2(maw.way, 1.0) * smoothstep(0.0, REARS, act.age)
+		var up: Vector2 = _rests(small, maw) + reared
+		if meal.began_at != Vector2.INF:
+			up = meal.began_at.lerp(up, grows)
 		var out: float = clampf(1.0 + since / DARTS, 0.0, 1.0)
-		maw.head = (_rests(small, maw) + reared).lerp(meal.there, out * out)
+		maw.head = up.lerp(meal.there, out * out)
 		meal.open = minf(clampf((act.age - OPENS_AT) / OPENS, 0.0, 1.0), minf(-since / SNAPS, 1.0))
 		return
 	maw.grown = 1.0 - smoothstep(0.4, 1.0, -left / SHRINKS)

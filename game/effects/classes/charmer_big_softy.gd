@@ -33,6 +33,9 @@ class Softy:
 	var squeezed: int = 0
 	var tail: AbilityEffect
 	var swept: bool = false
+	## How far out that is on its way under their feet, from 0 to 1, and to how far off.
+	var out: float = 0.0
+	var far: float = 0.0
 	## On which side of the ally that mends its head lies, 1 for the right.
 	var side: float = 1.0
 	## Whether it draws together.
@@ -40,12 +43,13 @@ class Softy:
 
 
 ## Those a landing reached, what a loop round each lies about ([method _held]), and until when what
-## it did to them lasts, in seconds of its act.
+## it did to them lasts, in seconds of its act; and how far off the last stands that the cold is on.
 class Struck:
 	extends RefCounted
 	var ids := PackedInt32Array()
 	var held: Array[Rect2] = []
-	var lasts: float = 0.0
+	var lasts: float = INF
+	var far: float = 0.0
 
 
 const ID: StringName = &"big_softy"
@@ -157,7 +161,7 @@ func _lies_down(event: SimEvent, ability: AbilityDef, life: float) -> ClassDrawe
 
 
 ## Big as it is, it draws together when its wind-up is cut short too.
-func goes_out(act: ClassDrawer.Act) -> bool:
+func dropped(act: ClassDrawer.Act) -> bool:
 	_draw_together(act, drawer.shape_of(act) as Softy, HURRIES)
 	return true
 
@@ -224,8 +228,12 @@ func ending(act: ClassDrawer.Act) -> void:
 	match act.look:
 		&"coil":
 			_draw_together(act, drawer.shape_of(act) as Softy, HURRIES)
-		&"cold", &"swept":
-			act.end_tick = 0
+		&"cold":
+			act.end_tick = -1
+			act.life = act.age + HURRIES
+			(drawer.shape_of(act) as Struck).lasts = act.life
+		&"swept":
+			DrawerMath.play_out(act, TAIL_BACK)
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
@@ -246,7 +254,7 @@ func draw(act: ClassDrawer.Act) -> void:
 			_draw_cold(act, drawer.shape_of(act) as Struck)
 		&"squeezed":
 			for held: Rect2 in (drawer.shape_of(act) as Struck).held:
-				_lay_loop(held, _opened(act.age))
+				_lay_loop(held, 0.0, _opened(act.age))
 				_ring.over.draw_on(drawer)
 		&"swept":
 			_draw_tail(act.from.x, act.facing, 1.0 - act.age / TAIL_BACK, _furthest(act))
@@ -258,7 +266,7 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 			_draw_closing(act, drawer.shape_of(act) as Softy, canvas)
 		&"squeezed":
 			for held: Rect2 in (drawer.shape_of(act) as Struck).held:
-				_lay_loop(held, _opened(act.age))
+				_lay_loop(held, 0.0, _opened(act.age))
 				_ring.behind.draw_on(canvas)
 
 
@@ -353,7 +361,11 @@ func _draw_coil(act: ClassDrawer.Act, softy: Softy) -> void:
 	softy.coil.lay_head(snake, _top)
 	if not softy.coil.is_head_behind():
 		_top.draw_on(drawer)
-	if softy.used < 0.0 or softy.goes:
+	if softy.goes:
+		var left: float = (act.life - act.age) / HURRIES
+		_draw_tail(softy.coil.struck_place().x, act.facing, softy.out * left, softy.far)
+		return
+	if softy.used < 0.0:
 		return
 	var gone: float = _closing(act, softy)
 	if gone >= 0.0:
@@ -361,12 +373,13 @@ func _draw_coil(act: ClassDrawer.Act, softy: Softy) -> void:
 			if would_reach(softy.squeeze, act.source, act.source, enemy.id):
 				_lay_loop(_held(enemy.id), 1.0 - gone)
 				_ring.over.draw_on(drawer)
+	softy.out = 0.0
 	if softy.tail != null and not softy.swept:
 		var left: float = softy.used + softy.tail.delay - act.age
 		if left < SWEEPS:
-			var out: float = minf(1.0 - left / SWEEPS, 1.0 + (left + SLACK) / TAIL_BACK)
-			var x: float = softy.coil.struck_place().x
-			_draw_tail(x, act.facing, minf(out, 1.0), _furthest_of(act, softy))
+			softy.out = minf(1.0, minf(1.0 - left / SWEEPS, 1.0 + (left + SLACK) / TAIL_BACK))
+			softy.far = _furthest_of(act, softy)
+			_draw_tail(softy.coil.struck_place().x, act.facing, softy.out, softy.far)
 
 
 ## The light that runs off over its back from a blow, and the glints on its pale scales.
@@ -423,9 +436,9 @@ func _draw_closing(act: ClassDrawer.Act, softy: Softy, canvas: DrawerCanvas) -> 
 
 
 ## What a loop round fighter [param id] lies about: as wide as its body, its middle where a blow
-## strikes it, its lower edge the row it stands on. Empty when nobody is there.
+## strikes it, its lower edge the row it stands on. Empty when there is nobody to lie about.
 func _held(id: int) -> Rect2:
-	if not drawer.faces.is_there(id):
+	if drawer.faces.is_inside(id) or drawer.world().character(id) == null:
 		return Rect2()
 	var body: Rect2 = drawer.faces.body_of(id)
 	var foot: float = foot_row(id)
@@ -433,26 +446,33 @@ func _held(id: int) -> Rect2:
 	return Rect2(body.position.x, foot - 2.0 * up, body.size.x, 2.0 * up)
 
 
-## How far a loop is open again [param since] seconds after it closed, from 0 to 1.
+## How far a loop is off again [param since] seconds after it closed, from 0 to 1.
 static func _opened(since: float) -> float:
 	return clampf(since / OPENS * 2.0 - 1.0, 0.0, 1.0)
 
 
 ## Lays the loop about [param held] ([method _held]), [param open] of the way open, from 0 to 1: it
-## comes up round the body from the floor as it closes.
-func _lay_loop(held: Rect2, open: float) -> void:
+## comes up round the body from the floor as it closes. [param off] of it, from its beginning, has
+## slipped off again, going down to the floor.
+func _lay_loop(held: Rect2, open: float, off: float = 0.0) -> void:
 	_ring.clear()
 	if not held.has_area():
 		return
 	var foot: float = held.end.y
-	var wide: float = (held.size.x / 2.0 + LOOP_PAST) * (1.0 + LOOP_OPEN * open)
-	var middle := Vector2(held.get_center().x, lerpf(held.get_center().y, foot - 1.0, open))
+	var loose: float = maxf(open, off)
+	var wide: float = (held.size.x / 2.0 + LOOP_PAST) * (1.0 + LOOP_OPEN * loose)
+	var middle := Vector2(held.get_center().x, lerpf(held.get_center().y, foot - 1.0, loose))
 	_ring.floor_at = foot
 	_ring.thick = Vector2.ONE * LOOP
 	var gone: float = 0.0
 	for half: int in 2:
+		var from: float = clampf(2.0 * off - half, 0.0, 1.0)
+		if from == 1.0:
+			continue
 		for i: int in _tail_line.size():
-			var turn: float = PI * (1.0 + half + float(i) / (_tail_line.size() - 1))
+			var turn: float = (
+				PI * (1.0 + half + lerpf(from, 1.0, float(i) / (_tail_line.size() - 1)))
+			)
 			_tail_line[i] = middle + Vector2(cos(turn) * wide, sin(turn) * LOOP_DEEP)
 			_tail_radii[i] = LOOP
 		var into: CharmerInk = _ring.behind if half == 0 else _ring.over
@@ -536,16 +556,18 @@ func _lay_over(act: ClassDrawer.Act, those: Struck) -> void:
 # --- The cold ---------------------------------------------------------------------
 
 
-## Cold air along the floor, from the loops to the last one it slows, and round the feet of each.
+## Cold air along the floor, from the loops to the last one it slows, and round the feet of each. It
+## thins out as the fight ends.
 func _draw_cold(act: ClassDrawer.Act, those: Struck) -> void:
 	ink.clear()
 	var low: float = drawer.floor_row() - 1.0
-	var far: float = 0.0
+	if those.lasts == INF:
+		those.far = 0.0
 	for id: int in those.ids:
 		if not has_status(id, AbilityEffect.Status.SLOWED) or not drawer.faces.is_there(id):
 			continue
 		var x: float = drawer.world().character(id).position.x
-		far = maxf(far, (x - act.from.x) * act.facing)
+		those.far = maxf(those.far, (x - act.from.x) * act.facing)
 		for i: int in 3:
 			var turn: float = act.age * 3.0 + i * TAU / 3.0
 			var at := Vector2(x + 9.0 * cos(turn), low - 1.0 - 1.5 * i)
@@ -553,9 +575,9 @@ func _draw_cold(act: ClassDrawer.Act, those: Struck) -> void:
 				(at - Vector2(WISP / 2.0, 0.0)).round(), WISP, tone().hot if i == 0 else tone().dim
 			)
 	var from: float = act.from.x + act.facing * CharmerCoil.PAST
-	var goes: float = minf(far, COLD_FAR) - CharmerCoil.PAST
+	var goes: float = minf(those.far, COLD_FAR) - CharmerCoil.PAST
 	if goes > 0.0:
-		for i: int in WISPS:
+		for i: int in ceili(WISPS * minf((those.lasts - act.age) / HURRIES, 1.0)):
 			var gone: float = fposmod(act.age * DRIFTS + i * goes / WISPS * 2.0, goes)
 			var up: float = WISP_UP * chance(i, 3) * (0.6 + 0.4 * sin(2.0 * act.age + i))
 			var at := Vector2(from + act.facing * gone, low - up).round()

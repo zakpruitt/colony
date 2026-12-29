@@ -24,17 +24,20 @@ const LONG: Array[String] = [
 	"...#.....#...",
 ]
 ## How far each is from the middle, wide open, and the long ones; the seconds they close in, and are
-## seen shut for, the long ones once the white of the hit is gone; and how far under the middle the
-## points of those go.
+## seen shut for, the long ones once the white of the hit is gone; from which share of that on half
+## of their pixels are gone; and how far under the middle the points of the long ones go.
 const GAPE: float = 8.0
 const LONG_GAPE: float = 14.0
 const SNAPS: float = 0.1
 const SHUT: float = 0.16
 const LONG_SHUT: float = 0.28
+const THINS: float = 0.6
 const SINKS: float = 3.0
 
 ## Whether it has its long fangs out.
 var long: bool = false
+## Whether they are going.
+var _thin: bool = false
 
 ## The look that holds this, weakly, so neither keeps the other alive.
 var _held_by: WeakRef
@@ -80,10 +83,13 @@ func draw_closing(bite: AbilityEffect, user: int, target: int, left: float) -> v
 
 ## Draws them shut over each of [param those], [param since] seconds after they were bitten.
 func draw_shut(those: CharmerLook.Reached, since: float) -> void:
-	if since >= (LONG_SHUT if long else SHUT):
+	var lasts: float = LONG_SHUT if long else SHUT
+	if since >= lasts:
 		return
+	_thin = since > THINS * lasts
 	for i: int in those.ids.size():
 		draw(_look().struck_at(those, i), 0.0)
+	_thin = false
 
 
 ## Lays [param rows], the middle of the first at [param at] and the others under it, or over it for
@@ -93,7 +99,7 @@ func _lay(ink: CharmerInk, rows: Array[String], at: Vector2, down: float) -> voi
 	for y: int in rows.size():
 		var row: String = rows[y]
 		for x: int in row.length():
-			if row[x] != ".":
+			if row[x] != "." and not (_thin and (x + y) % 2 == 0):
 				ink.put(at + Vector2(x - row.length() / 2, y * down), _colours[row[x]])
 
 

@@ -36,7 +36,7 @@ func setup(stage: World) -> void:
 	_unlit_behind.lie_under(self, _behind, true)
 
 
-## What a move has begun in its wind-up may take a moment to go ([method CharmerLook.goes_out]).
+## What a move has begun in its wind-up may take a moment to go ([method CharmerLook.dropped]).
 func lost(id: int) -> void:
 	_let_go_out(id)
 	super(id)
@@ -52,7 +52,7 @@ func _let_go_out(id: int) -> void:
 	var winding: Array = _winding.get(id, [])
 	for i: int in range(winding.size() - 1, -1, -1):
 		var act: Act = winding[i]
-		if (act.shown_by as CharmerLook).goes_out(act):
+		if (act.shown_by as CharmerLook).dropped(act):
 			winding.remove_at(i)
 
 

@@ -32,12 +32,13 @@ const KNOCKS_UP: float = 2.0
 const TRIPPED := Vector2(5.0, 3.0)
 
 ## Who they are; on which side of each the one it meets is, 1 for the right, 0 for one alone; how
-## far it goes for it; and how far from its middle a knock of its is, on that side, 0 for one that
-## its partner has.
+## far it goes for it; how far from its middle a knock of its is, on that side, 0 for one that its
+## partner has; and where the star of that is, found as long as it stands.
 var ids := PackedInt32Array()
 var sides := PackedFloat32Array()
 var goes := PackedFloat32Array()
 var knocks := PackedFloat32Array()
+var stars := PackedVector2Array()
 
 var _look: CharmerLook
 
@@ -74,9 +75,21 @@ func lasts() -> float:
 ## Has them come together, [param share] of the way, from 0 to 1.
 func come(share: float) -> void:
 	for i: int in ids.size():
+		_see(i)
 		if sides[i] != 0.0 and _look.drawer.standing(ids[i]) and not _is_heavy(ids[i]):
 			var by := Vector2(sides[i] * goes[i] * share, 0.0)
 			_move(ids[i], by, sides[i] * LEANS * share)
+
+
+## Finds where the star of the [param index]th is while that one stands.
+func _see(index: int) -> void:
+	var id: int = ids[index]
+	if not _look.drawer.standing(id):
+		return
+	var off := Vector2(sides[index] * knocks[index], -KNOCKS_UP)
+	if sides[index] == 0.0:
+		off = TRIPPED * Vector2(_look.drawer.world().character(id).seat.facing, 1.0)
+	stars[index] = _look.seen_middle(id) + off
 
 
 ## They are thrown apart, [param since] seconds after the knock, and whoever is alone falls.
@@ -102,17 +115,14 @@ func recoil(since: float) -> void:
 			_move(ids[i], Vector2(off, -HOPS * thrown), -sides[i] * TIPS * thrown)
 
 
-## Draws the stars where they knocked, [param since] seconds ago.
+## Draws the stars where they knocked, [param since] seconds ago, whether that felled them or not.
 func draw_stars(since: float) -> void:
 	if since >= STARS:
 		return
 	for i: int in ids.size():
-		if not _look.drawer.standing(ids[i]) or (sides[i] != 0.0 and knocks[i] == 0.0):
-			continue
-		var off := Vector2(sides[i] * knocks[i], -KNOCKS_UP)
-		if sides[i] == 0.0:
-			off = TRIPPED * Vector2(_look.drawer.world().character(ids[i]).seat.facing, 1.0)
-		_star((_look.seen_middle(ids[i]) + off).round(), since / STARS)
+		_see(i)
+		if sides[i] == 0.0 or knocks[i] != 0.0:
+			_star(stars[i].round(), since / STARS)
 
 
 func _star(at: Vector2, share: float) -> void:
@@ -137,6 +147,8 @@ func _add(id: int, side: float, far: float, knock: float) -> void:
 	sides.append(side)
 	goes.append(far)
 	knocks.append(knock)
+	stars.append(Vector2.ZERO)
+	_see(ids.size() - 1)
 
 
 ## How many pixels there are from the body of [param left] to that of [param right].

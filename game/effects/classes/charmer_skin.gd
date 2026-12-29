@@ -23,10 +23,9 @@ const FACE_SHOWN: float = 0.55
 ## eye was, from its nose out and from its brow down.
 const FACE: Vector2i = Vector2i(3, 3)
 const HOLE := Rect2i(0, -1, 2, 3)
-## How low it is as it has fallen in, how much wider, and how much of it there still is then.
+## How low it is as it has fallen in, and how much wider: by then all of it has gone.
 const SUNK: float = 0.22
 const SPREAD: float = 0.25
-const LEFT: float = 0.45
 ## A thin one: of so many pixels along its edge so many are lit, and so many go by in a second.
 const THIN_EVERY: int = 6
 const THIN_LIT: int = 2
@@ -117,7 +116,7 @@ func paint(canvas: DrawerCanvas, worn: DeepglowTone) -> void:
 	var high: float = lerpf(1.0, SUNK, sunk * sunk)
 	var wide: float = facing * (1.0 + SPREAD * sunk)
 	var crawled: int = floori(maxf(thin, 0.0) * CRAWLS)
-	var holds: float = maxf(gone, sunk * (1.0 - LEFT))
+	var holds: float = maxf(gone, sunk * sunk)
 	for i: int in _at.size():
 		var spot: Vector2 = _at[i]
 		var from_top: float = spot.y + _tall

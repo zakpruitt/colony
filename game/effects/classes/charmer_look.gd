@@ -14,6 +14,8 @@ class Reached:
 
 ## Seconds a wind-up's act is kept past its time, for the use to find it.
 const SLACK: float = 0.1
+## Seconds one is kept whose target has fallen, for the next to find it: that begins a tick later.
+const HANGS_ON: float = 0.15
 ## The enemies when there is no fight.
 const NOBODY: Array[Combatant] = []
 
@@ -47,9 +49,9 @@ func unlit(_act: ClassDrawer.Act, _behind: bool) -> CharmerInk:
 	return null
 
 
-## The wind-up in which [param act] began is cut short. True when it goes in a way of its own; else
-## it is gone at once.
-func goes_out(_act: ClassDrawer.Act) -> bool:
+## The use of the ability that [param act] was begun for in the wind-up never comes. The act ends
+## with this, unless the look gives it an end of its own and returns true.
+func dropped(_act: ClassDrawer.Act) -> bool:
 	return false
 
 
@@ -139,6 +141,14 @@ func furthest_reached(effect: AbilityEffect, user: int, target: int, x: float, w
 			found = enemy.id
 			far = off
 	return found
+
+
+## Whether the hero of [param act], a wind-up that is lost, may wind the same up again at once: only
+## whoever it was for has fallen.
+func may_begin_again(act: ClassDrawer.Act) -> bool:
+	if drawer.world().simulation.expedition.battle == null or not drawer.standing(act.source):
+		return false
+	return not has_status(act.source, AbilityEffect.Status.STUNNED)
 
 
 ## Whether fighter [param id] has status [param kind] now.

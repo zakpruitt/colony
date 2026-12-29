@@ -44,6 +44,16 @@ class Tune:
 	var stood: float = INF
 	var stepped: float = -INF
 
+	## Goes on from [param before], [param after] seconds into that: the snake is out as far, and the
+	## notes that are on their way fly on.
+	func follow(before: Tune, after: float) -> void:
+		out = before.out
+		for i: int in before.which.size():
+			which.append(before.which[i])
+			left.append(before.left[i] - after)
+			lands.append(before.lands[i] - after)
+			froms.append(before.froms[i])
+
 
 ## Those who sway, each until its own end; when they knock into each other, and who into whom; and
 ## from when notes go round their heads. Times are of the act.
@@ -140,8 +150,29 @@ const WAVE: int = 11
 const WAVE_RUNS: float = 3.0
 
 
+## When whoever it was for fell and it is begun again, the snake stays out, and what it has played
+## goes on.
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	_take_up(event, ability)
+	var before: ClassDrawer.Act = drawer.find(&"dance", event.source_id)
+	var act: ClassDrawer.Act = _take_up(event, ability)
+	var was: Tune = drawer.shape_of(before) as Tune if before != null else null
+	if was != null and not was.is_used:
+		(drawer.shape_of(act) as Tune).follow(was, before.age)
+		before.life = 0.0
+
+
+## When only whoever it was for fell, it plays on until the next wind-up can have begun. Else the
+## snake draws back.
+func dropped(act: ClassDrawer.Act) -> bool:
+	if may_begin_again(act):
+		var tune := drawer.shape_of(act) as Tune
+		tune.plays = act.age + HANGS_ON
+		tune.sways = act.age
+		act.life = act.age + COMES
+		drawer.figures.take(act)
+		return true
+	act.life = act.age + CharmerNeck.HURRIES
+	return neck.is_out(act)
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -227,8 +258,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 
 
 func ending(act: ClassDrawer.Act) -> void:
-	if act.look in [&"dance", &"swayed", &"low"]:
-		act.end_tick = 0
+	match act.look:
+		&"dance":
+			DrawerMath.play_out(act, act.age + CharmerNeck.HURRIES if neck.is_out(act) else 0.0)
+		&"swayed", &"low":
+			act.end_tick = 0
 
 
 func tick(act: ClassDrawer.Act, delta: float) -> void:
@@ -319,6 +353,7 @@ func _draw_dance(act: ClassDrawer.Act, tune: Tune) -> void:
 		jaws.draw_closing(tune.bite, act.source, act.source, left)
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite == null:
+		neck.go_home(act)
 		return
 	var way: float = sprite.seat.facing
 	var turn: float = TAU * (act.age - tune.used) / SWAYS
@@ -326,9 +361,9 @@ func _draw_dance(act: ClassDrawer.Act, tune: Tune) -> void:
 	var sways: Vector2 = OUT + Vector2(SWINGS * sin(turn), DIPS * absf(sin(turn)))
 	var base: Vector2 = rests + sways * Vector2(way, 1.0) * smoothstep(0.0, 1.0, tune.out)
 	if tune.strikes and CharmerNeck.is_biting(left):
-		neck.bite(sprite, base, tune.there, act.facing, left)
+		neck.bite(act, base, tune.there, left)
 	elif tune.out > 0.0:
-		neck.stretch(sprite, base.round(), way, BOW * tune.out, false)
+		neck.stretch(act, base.round(), way, BOW * tune.out, false)
 
 
 ## The notes on their way: all of one beat leave the flute as one, and part for each enemy.
