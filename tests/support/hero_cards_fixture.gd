@@ -42,13 +42,14 @@ const COARSE: int = 3
 ## What is seen of a move once the fight is won, in those frames and in pixels: the share of it that
 ## is there yet at once, how soon after that a blow which won it is looked for, what goes in one
 ## frame without being missed, in how many frames the rest has gone by half at least, or blinked,
-## and for how many nothing stands still.
+## and for how many nothing stands still; and the tiles round the room a burst may go out into.
 const THERE_YET: float = 0.25
 const A_MOMENT: int = 2
 const SPECK: int = 24
 const GOES_IN: int = 4
 const BLINKS_IN: int = 8
 const STANDS_STILL: int = 15
+const ROUND_THE_ROOM: int = 4
 ## The effects that strike somebody.
 const STRIKES: Array[AbilityEffect.Does] = [
 	AbilityEffect.Does.DAMAGE, AbilityEffect.Does.REPEAT, AbilityEffect.Does.UNDO
@@ -593,8 +594,9 @@ func _let_it_be() -> void:
 
 ## However the fight is won while the hero's [param ability], with all that can be taken, goes on, a
 ## blow of it that wins it is seen, and what is seen from then on goes: nothing of it from one frame
-## to the next, and nothing of it is left standing. The fight is won by each blow of its own, and by
-## another in the tick before each landing; with nothing to come after the use, a second after that.
+## to the next, nothing of it is left standing, and nothing shoots off to nowhere because nobody is
+## there any more. The fight is won by each blow of its own, and by another in the tick before each
+## landing; with nothing to come after the use, a second after that.
 func _check_a_win_in_its_middle(ability: StringName) -> void:
 	var its_own_seed: int = _fight_seed
 	_fight_seed = SOON
@@ -641,15 +643,21 @@ func _fight_unseen(ability: StringName) -> void:
 	_stand_apart(ability)
 
 
+## Such a fight, looked at from here on, in [constant COARSE] frames a tick: one to be won.
+func _fight_to_win(ability: StringName) -> void:
+	_fight_unseen(ability)
+	_tick_frames = COARSE
+	_frame_seconds = GAME_STEP * GAME_STEPS_PER_TICK / COARSE
+
+
 ## The fight is won [param after] ticks after a use of the hero's [param ability], by the blow of it
 ## that comes then and strikes those of [param by], or without anybody there by another before it
 ## comes. How many pixels and sparks of it are seen a moment after.
 func _check_it_goes(ability: StringName, after: int, by: Array) -> int:
-	_fight_unseen(ability)
-	_tick_frames = COARSE
-	_frame_seconds = GAME_STEP * GAME_STEPS_PER_TICK / COARSE
+	_fight_to_win(ability)
 	var began: SimEvent = _cast(ability, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(began.tick + began.amount + after - 1)
+	var near: Rect2i = _sim.expedition.chamber().rect.grow(ROUND_THE_ROOM)
 	var shown: Dictionary[ClassDrawer.Act, Array] = {}
 	var before: int = 0
 	if after > 0:  # until the use it is the wind-up's, which is over with that whoever wins
@@ -676,6 +684,11 @@ func _check_it_goes(ability: StringName, after: int, by: Array) -> int:
 	assert_eq(_drawer().acts().size(), 0, "%s: all of it goes" % what)
 	for act: ClassDrawer.Act in shown:
 		_check_its_last_frames(shown[act], "%s: %s" % [what, act.look])
+		var out: int = 0
+		for picture: Dictionary in shown[act]:
+			for place: Vector2i in picture:
+				out += 0 if near.has_point(place / World.TILE) else 1
+		assert_eq(out, 0, "%s: %s shoots off nowhere" % [what, act.look])
 	return seen
 
 

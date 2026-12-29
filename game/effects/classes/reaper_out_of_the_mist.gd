@@ -448,7 +448,7 @@ func _draw_eyes_and_blade(act: ClassDrawer.Act, mist: Mist) -> void:
 		return
 	var since: float = act.age - mist.cuts[next]
 	if since > -COMES and since < GOES:
-		draw_hood(sprite)
+		_draw_hood(sprite)
 		draw_blade(sprite, tone().hot)
 		draw_eyes(sprite, 1.0, tone().hot)
 	if since < 0.0:
@@ -456,6 +456,13 @@ func _draw_eyes_and_blade(act: ClassDrawer.Act, mist: Mist) -> void:
 		draw_eyes(sprite, open, Color.WHITE, open > 0.6 and open < 1.6)
 	if mist.keen and since > -SPARK and since < 0.0:
 		_draw_spark(sprite, 1.0 + since / SPARK)
+
+
+## The hood of [param sprite], as dark as it gets: whoever can't be touched is drawn half faded
+## ([StatusMarks]), and nobody is to see a face in there for it.
+func _draw_hood(sprite: CharacterSprite) -> void:
+	_draw_on_head(sprite, HOOD, drawer.dark)
+	_draw_on_head(sprite, RIM, tone().dim)
 
 
 ## The spark that runs along the blade of [param sprite], [param share] of the way to the tip, the

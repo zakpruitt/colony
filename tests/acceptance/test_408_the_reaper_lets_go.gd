@@ -25,6 +25,18 @@ const LANDS: Dictionary[StringName, Array] = {
 	&"last_straw": [8],
 	&"harvest_moon": [12],
 }
+## The arcs that are in the air as a fight is won: of which move, by a blow how many ticks after the
+## use, and how far off the shoulder it goes, with all that can be taken. The use of a moon strikes
+## nobody: after that one it is another's blow.
+const ARCS: Array[Array] = [
+	[&"last_straw", 0, 25.0],
+	[&"last_straw", 8, 33.0],
+	[&"sow_and_reap", 20, 25.0],
+	[&"harvest_moon", 1, 30.0],
+	[&"harvest_moon", 12, 42.0],
+]
+## The frames in which an arc closes, at 3 a tick.
+const ARC_LASTS: int = 8
 ## The ticks after a use in which it is watched for what its wind-up may have left.
 const AFTER_A_USE: int = 3
 ## The most the moon goes to the side in one frame, and how near it is to its place a tick before it
@@ -232,6 +244,117 @@ func _check_it_stays_apart() -> void:
 func test_r9_a_win_in_its_middle() -> void:
 	for ability: StringName in _four:
 		await _check_a_win_in_its_middle(ability)
+
+
+## What the blade has left in the air as the fight is won closes where it is, over as many frames as
+## ever, though the Reaper stands up, turns round and walks off at once.
+func test_r9_an_arc_closes_where_it_is() -> void:
+	for arc: Array in ARCS:
+		var ability: StringName = arc[0]
+		var after: int = arc[1]
+		var radius: float = arc[2]
+		_fight_to_win(ability)
+		_turn_about()
+		for hero: Combatant in _battle.heroes:
+			hero.x += 0.0 if hero.id == _user else 5.0
+		var began: SimEvent = _cast(ability, SimEvent.Kind.ABILITY_STARTED)
+		_play_to(began.tick + began.amount + after - 1)
+		var band: Array[Vector2i] = _band(radius)
+		var drawn: Dictionary[Vector2i, Color] = await _snap()
+		var out: int = _count_in(drawn, band)
+		var high: int = _highest(drawn)
+		var what: String = "%s, the blow at %d" % [ability, after]
+		assert_gt(out, 100, "%s: (its arc has set out)" % what)
+		if after == 1:
+			_fell_all()
+		else:
+			_last_left(began.target_id)
+		var seen: Array[int] = []
+		var closes_for: int = _tick_frames if after == 1 else 0
+		for frames: int in [1, ARC_LASTS / 2 - closes_for, ARC_LASTS / 2]:
+			_play_frames(frames)
+			_no_sparks()
+			drawn = await _snap()
+			seen.append(_count_in(drawn, band))
+			assert_lt(_highest(drawn), high + World.TILE, "%s: nothing shoots up" % what)
+		assert_null(_battle, "%s: (it wins)" % what)
+		assert_eq(_world.character(_user).seat.facing, 1, "%s: (it turns round)" % what)
+		assert_gt(seen[0], out * 2 / 3, "%s: the arc is there yet" % what)
+		assert_gt(seen[1], out / 3, "%s: and closes" % what)
+		assert_lt(seen[2], out / 3, "%s: until it is gone" % what)
+	await _check_an_arc_told_late()
+	await _check_what_is_off_the_blade_stays_off()
+
+
+## A slow frame tells of the first cut and of the fight won by it at once: its arc is about the
+## Reaper, and not where that stood as it swung last. The second cut has none when another's blow
+## wins the fight two ticks before it.
+func _check_an_arc_told_late() -> void:
+	_fight_to_win(STRAW)
+	_stand_apart(STRAW)
+	_fighter().x -= 3.0
+	_play_to(_cast(STRAW).tick)
+	assert_gt(_count_in(await _snap(), _band(25.0)), 60, "(an arc)")
+	_play_to(_sim.tick + 12)
+	var from: int = _heard.size()
+	_play_a_move(STRAW, -2)
+	_last_left(_heard_since(from, STRAW, SimEvent.Kind.ABILITY_STARTED).target_id)
+	_frame(2)
+	assert_null(_battle, "(the cut wins in one frame with what was before it)")
+	assert_gt(_count_in(await _snap(), _band(25.0)), 40, "its arc is at the Reaper")
+	_fight_to_win(STRAW)
+	_play_a_move(STRAW, 6)
+	_fell_all()
+	var most: int = 0
+	for i: int in 3 * _tick_frames:
+		_play_frames()
+		_no_sparks()
+		most = maxi(most, _count_in(await _snap(), _band(33.0)))
+	assert_null(_battle, "(another's blow wins it)")
+	assert_lt(most, 12, "a cut that never comes has none")
+
+
+## What a stun, or the next of its abilities, has taken off its blade does not come back to it as
+## the fight is won.
+func _check_what_is_off_the_blade_stays_off() -> void:
+	for ability: StringName in [STRAW, MOON]:
+		for stunned: bool in [true, false]:
+			_fight_to_win(ability)
+			_play_a_move(ability, 2 if ability == STRAW else 8)
+			assert_gt(await _light_on_the_blade(), 9, "%s: (light is on it)" % ability)
+			if stunned:
+				_stunned(null, 2.0)
+			else:
+				_cast(MIST, SimEvent.Kind.ABILITY_STARTED)
+			_play_frames(2)
+			var left: int = await _light_on_the_blade()
+			_fell_all()
+			_end_tick()
+			_play_frames()
+			assert_null(_battle, "%s: (it is won)" % ability)
+			assert_lte(await _light_on_the_blade(), left, "%s: none comes back" % ability)
+
+
+## The bright pixels about its scythe, as that is held in this frame, without the sparks.
+func _light_on_the_blade() -> int:
+	_no_sparks()
+	return _bright(await _snap(), _box_of_the_weapon(_user, 6))
+
+
+## The pixels that the arc about the Reaper's shoulder lies in, [param radius] pixels off it.
+func _band(radius: float) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	var look: ReaperLook = (_drawer() as ReaperDrawer)._looks[STRAW]
+	var sprite: CharacterSprite = _world.character(_user)
+	var shoulder := Vector2i(look.on_figure(sprite, ReaperLook.ARM, ReaperLook.SHOULDER))
+	for off: Vector2 in ReaperSmear.of(radius)._at:
+		found.append(shoulder + Vector2i(roundi(off.x) * sprite.seat.facing, roundi(off.y)))
+	return found
+
+
+## How many of [param places] there is something in, of what is [param drawn].
+static func _count_in(drawn: Dictionary[Vector2i, Color], places: Array[Vector2i]) -> int:
+	return places.filter(func(place: Vector2i) -> bool: return drawn.has(place)).size()
 
 
 ## A fight that is lost leaves the enemies standing: the corn on them falls all the same, and the

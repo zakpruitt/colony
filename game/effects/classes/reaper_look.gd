@@ -82,6 +82,12 @@ var drawer: ReaperDrawer
 
 ## The colours of [constant INKS], in their order.
 var _inks := PackedColorArray()
+## The act that had the figure as the fight was over, if one had.
+var _had_it: ClassDrawer.Act
+## The shoulder that the last arc of the blade went about, which way, and the tick it was seen in.
+var _about: Vector2 = Vector2.ZERO
+var _way: int = 1
+var _swept_in: int = -1
 
 
 func _init(by: ReaperDrawer) -> void:
@@ -102,6 +108,16 @@ func draw_behind(_act: ClassDrawer.Act, _canvas: DrawerCanvas) -> void:
 ## [param _event] of the fight, of one of [constant ReaperDrawer.HEARD], whoever's it is.
 func heard(_event: SimEvent) -> void:
 	pass
+
+
+## What [param act] has on the blade goes from there, if it has the figure yet ([method _drawn_on]).
+## An arc told of with the end, in one slow frame, goes about the shoulder as that is now.
+func ending(act: ClassDrawer.Act) -> void:
+	var sprite: CharacterSprite = drawer.figures.of(act)
+	if sprite != null:
+		_had_it = act
+		if drawer.world().simulation.tick > _swept_in + 1:
+			_sweep_about(sprite)
 
 
 ## The game seconds that [param event]'s wind-up lasts.
@@ -167,13 +183,6 @@ func draw_blade(sprite: CharacterSprite, colour: Color, share: float = 1.0) -> v
 		from = to
 
 
-## The hood of [param sprite], as dark as it gets: whoever can't be touched is drawn half faded
-## ([StatusMarks]), and nobody is to see a face in there for it.
-func draw_hood(sprite: CharacterSprite) -> void:
-	_draw_on_head(sprite, HOOD, drawer.dark)
-	_draw_on_head(sprite, RIM, tone().dim)
-
-
 ## Paints [param runs], as (from, to, row), on the head of [param sprite].
 func _draw_on_head(sprite: CharacterSprite, runs: Array[Vector3i], colour: Color) -> void:
 	var placed: Transform2D = _placed(sprite, HEAD)
@@ -209,26 +218,36 @@ static func _keep(sprite: CharacterSprite) -> void:
 
 
 ## The sprite on whose blade [param act] has something: its user's for as long as the act has the
-## figure, and once the fight is [param over], as it stands then; else null.
-func _drawn_on(act: ClassDrawer.Act, over: bool) -> CharacterSprite:
-	if over and drawer.standing(act.source):
+## figure, and as it stands once the fight is over, if the act had it then; else null.
+func _drawn_on(act: ClassDrawer.Act) -> CharacterSprite:
+	if act == _had_it and drawer.standing(act.source):
 		return drawer.world().character(act.source)
 	return drawer.figures.of(act)
 
 
 ## What the blade of [param sprite] leaves in the air is [param smear], [param since] seconds after
-## its blow (before it, below 0); [param pale] for a blade full of light.
+## its blow (before it, below 0); [param pale] for a blade full of light. Once the fight is over,
+## [param over] seconds after that blow, it closes where it was, though the figure stands up and
+## walks off at once; and there is none of a blow that was still to come.
 func draw_smear(
-	sprite: CharacterSprite, smear: ReaperSmear, since: float, pale: bool = false
+	sprite: CharacterSprite, smear: ReaperSmear, since: float, pale: bool = false, over: float = INF
 ) -> void:
-	if since <= -SMEAR_FROM or since >= SMEAR_GONE:
+	if since <= -SMEAR_FROM or since >= SMEAR_GONE or over < SLACK * -0.5:
 		return
+	if over == INF:
+		_sweep_about(sprite)
 	var tail: float = clampf(since / SMEAR_GONE, 0.0, 1.0)
 	var swept := Vector2(tail * tail, clampf(1.0 + since / SMEAR_FROM, 0.0, 1.0))
-	var way: int = roundi(sprite.seat.facing * signf(sprite.loans.squeezed.x))
 	var hot: Color = Color.WHITE if pale else tone().hot
 	var cold: Color = tone().hot if pale else tone().colour
-	smear.draw(drawer, on_figure(sprite, ARM, SHOULDER), way, swept, hot, cold)
+	smear.draw(drawer, _about, _way, swept, hot, cold)
+
+
+## An arc of the blade goes about the shoulder of [param sprite] as that is in this frame.
+func _sweep_about(sprite: CharacterSprite) -> void:
+	_about = on_figure(sprite, ARM, SHOULDER)
+	_way = roundi(sprite.seat.facing * signf(sprite.loans.squeezed.x))
+	_swept_in = drawer.world().simulation.tick
 
 
 # --- The enemies ----------------------------------------------------------------

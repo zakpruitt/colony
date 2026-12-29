@@ -135,6 +135,8 @@ const RUN_LONG: float = 0.45
 var _swung: ReaperSmear = ReaperSmear.of(RADIUS)
 var _swung_pale: ReaperSmear = ReaperSmear.of(RADIUS_PALE)
 var _swung_more: ReaperSmear = ReaperSmear.of(RADIUS_MORE)
+## How high over the floor the line passes over the heads there are, or were last.
+var _passes: float = 0.0
 
 
 func started(event: SimEvent, _ability: AbilityDef) -> void:
@@ -170,6 +172,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 
 ## What has been cut closes, and what light is on its way gets there; no second cut comes.
 func ending(act: ClassDrawer.Act) -> void:
+	super(act)
 	if act.look == &"straw":
 		(drawer.shape_of(act) as Straw).over = act.age
 	elif act.look == &"cold":
@@ -247,8 +250,7 @@ func _draw_lights(act: ClassDrawer.Act) -> void:
 
 
 func _draw_straw(act: ClassDrawer.Act, straw: Straw) -> void:
-	var goes_on: bool = straw.over == INF
-	var sprite: CharacterSprite = _drawn_on(act, not goes_on)
+	var sprite: CharacterSprite = _drawn_on(act)
 	for found: Found in straw.cuts:
 		if drawer.standing(found.id):
 			found.at = drawer.middle_of(found.id)
@@ -260,26 +262,27 @@ func _draw_straw(act: ClassDrawer.Act, straw: Straw) -> void:
 				_draw_returning(sprite, found, act.facing, since - LEAVES)
 	if sprite == null:
 		return
-	if goes_on:
-		draw_smear(sprite, _swung, act.age)
+	draw_smear(sprite, _swung, act.age, false, straw.over)
 	if straw.heals:
 		_draw_thread(sprite, act.age)
 	if straw.falls > 0.0:
 		_draw_full_blade(sprite, straw, act.age)
-		if goes_on:
-			var smear: ReaperSmear = _swung_more if straw.more else _swung_pale
-			draw_smear(sprite, smear, act.age - straw.falls, true)
+		var smear: ReaperSmear = _swung_more if straw.more else _swung_pale
+		draw_smear(sprite, smear, act.age - straw.falls, true, straw.over - straw.falls)
 		_draw_coming_down(act, straw)
 
 
 ## The line from the blade of [param sprite] to the thin cut on [param at], [param since] seconds
-## after that one: over every head on the way.
+## after that one: over every head on the way, and as high still when that cut has felled the last.
 func _draw_hair(sprite: CharacterSprite, at: Vector2, act: ClassDrawer.Act, since: float) -> void:
 	if since <= -HAIR_FROM or since >= HAIR_GONE:
 		return
 	var from: Vector2 = on_blade(sprite, 1.0)
 	var to: Vector2 = at + CUT_FROM * Vector2(act.facing, 1.0)
-	var over: float = minf(minf(from.y, to.y), box_of_enemies().position.y - HAIR_OVER)
+	var heads: Rect2 = box_of_enemies()
+	if heads.size.x > 0.0:
+		_passes = drawer.floor_row() - heads.position.y + HAIR_OVER
+	var over: float = minf(minf(from.y, to.y), drawer.floor_row() - _passes)
 	var bend: float = over - (from.y + to.y) * 0.5
 	var part := Vector2(
 		clampf(since / HAIR_GONE, 0.0, 1.0), clampf(1.0 + since / HAIR_FROM, 0.0, 1.0)

@@ -158,6 +158,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   a moment ahead of its cut, a bird between two pecks) an end of its own, as its landing never comes. An act cut to its
   last tenth is as sudden as one that is gone. `HeroCardsFixture._check_a_win_in_its_middle` wins the fight on each
   landing and in the tick before it and looks at every act by itself: call it for a new hero's four.
+- **Nobody is left to ask about in the frame a fight is won, and the hero stands up, turns round and walks off in it.**
+  So what closes in the air keeps the place and the way it had (`ReaperLook.draw_smear`), and what goes over the heads
+  of the enemies the height they last had: `box_of_enemies` is empty by then, and a line drawn over that shot up to the
+  top of the world.
 - **Keep what is so apart from what is drawn of it.** The mist's edge comes after the row of enemies, a few pixels a
   frame, so that it does not jump as the last one falls; whatever goes by where they stand (the place a cut is made
   from) reads the row, never the edge.

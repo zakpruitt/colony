@@ -384,6 +384,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 
 
 func ending(act: ClassDrawer.Act) -> void:
+	super(act)
 	if act.look == &"shine":
 		act.life = 0.0
 	elif act.look == &"moon":
@@ -597,14 +598,13 @@ func _draw_what_comes_of(act: ClassDrawer.Act, moon: Moon) -> void:
 		var falls: bool = act.age < _drops_at(moon) + DROPS
 		var shown: Array[Vector4i] = _wolf_runs if runs or falls else _wolf_gathers
 		draw_stamp(drawer, shown, moon.wolf, act.facing < 0.0, drawer.floor_row())
-	var sprite: CharacterSprite = _drawn_on(act, moon.over < INF)
+	var sprite: CharacterSprite = _drawn_on(act)
 	if moon.used == INF or sprite == null:
 		return
-	if moon.over == INF:
-		draw_smear(sprite, _swung, act.age - moon.used)
+	draw_smear(sprite, _swung, act.age - moon.used, false, moon.over - moon.used)
 	for i: int in moon.swings.size():
-		if moon.over == INF:
-			draw_smear(sprite, _swung_huge, act.age - moon.swings[i], true)
+		var blow: float = moon.swings[i]
+		draw_smear(sprite, _swung_huge, act.age - blow, true, moon.over - blow)
 		_draw_edge_of(moon, i, sprite, act)
 
 

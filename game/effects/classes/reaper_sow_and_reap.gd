@@ -317,6 +317,7 @@ func heard(event: SimEvent) -> void:
 ## What still stands falls, whoever it stands on, and its ears fly; the scarecrow goes back into the
 ## floor, and the crows are off.
 func ending(act: ClassDrawer.Act) -> void:
+	super(act)
 	if act.look == &"field":
 		var field := drawer.shape_of(act) as Field
 		for bed: Bed in field.beds:
@@ -503,9 +504,9 @@ func _draw_field(act: ClassDrawer.Act, field: Field) -> void:
 		for id: int in field.held:
 			if drawer.standing(id) and has_status(id, AbilityEffect.Status.STUNNED):
 				_draw_roots(id, act.age)
-	var sprite: CharacterSprite = drawer.figures.of(act)
+	var sprite: CharacterSprite = _drawn_on(act)
 	if sprite != null and field.swung >= 0:
-		draw_smear(sprite, _swung, act.age - field.reaps[0])
+		draw_smear(sprite, _swung, act.age - field.reaps[0], false, field.over - field.reaps[0])
 	if field.next != null:
 		_draw_setting_out(act, field)
 
