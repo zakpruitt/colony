@@ -2826,6 +2826,10 @@ it alone may leave `move` empty: that hint is for a hero's body.
   put the status there last (`CombatStatus.ability_from`), though the status itself goes by its strongest
   part's. `ShownStatus` keeps by the events how strong a status is (`SimEvent.strength`: no view works it
   out from an ability).
+- **A push** moves whoever it lands on as many tiles away from its user (`Battle.push`), or as far as the wall. There each
+  takes the first free place from the wall forward (`Battle._first_free`, which one that backs away against a wall takes
+  its place by as well), never nearer to the user than it stood. Of several pushed at once the farthest goes first
+  (`BattleAbilities.land`): so they stand side by side, `MIN_SPACING` apart, in the order they stood in. It has no event.
 - **Effects that come later (spec 125).** An `AbilityEffect` with a `delay` (seconds after its ability
   lands), `repeats` (landings in all, `every` seconds apart, the first at the delay) or that lands on
   `GROUND` (everyone of the target's side within `radius` of where the target stood as the ability
