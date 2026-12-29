@@ -103,6 +103,7 @@ func _check_as_the_still_picture(main: Main, shown: HeroWindow, hero: Hero, what
 	var still: Vector2 = (
 		HeroPortrait.full_picture(hero.def().look(), HeroPortrait.worn_by(hero, looks)).get_size()
 	)
+	still -= _companion_adds(sprite)
 	var scene: Control = shown.hero_page.landscape
 	var fits: float = minf((scene.size.y - 12.0) / still.y, scene.size.x / still.x)
 	# As big as the picture was, or smaller where a move needs the room, which
@@ -120,6 +121,23 @@ func _check_as_the_still_picture(main: Main, shown: HeroWindow, hero: Hero, what
 	drawn = Rect2(sprite.scale * drawn.position + sprite.position, sprite.scale * drawn.size)
 	drawn.position += figure.position
 	assert_eq(drawn, Rect2(at, size), "%s: drawn there" % what)
+
+
+## By how much what [param sprite]'s companion plays of its hero's sheet itself, a lamb, makes the
+## still picture wider and taller: that has the whole sheet in it, and the figure is as big as the
+## rest and stands where that would. Nothing for a companion that plays no part of the sheet.
+func _companion_adds(sprite: CharacterSprite) -> Vector2:
+	var sheet: PixelSheet = PixelSheet.load_sheet(sprite.look.sheet_path)
+	var whole := Rect2i()
+	var alone := Rect2i()
+	for part_name: String in sheet.part_names:
+		var part: Rect2i = SpriteBounds.opaque(sheet.part(StringName(part_name)))
+		if not part.has_area():
+			continue
+		whole = whole.merge(part) if whole.has_area() else part
+		if sprite.companion == null or not sprite.companion.plays(StringName(part_name)):
+			alone = alone.merge(part) if alone.has_area() else part
+	return Vector2(whole.size - alone.size)
 
 
 ## Left alone for a breath the figure of [param shown] moves, no part by more than a pixel of it.

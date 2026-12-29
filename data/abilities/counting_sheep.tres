@@ -1,0 +1,116 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.3
+delay = 0.4
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.2
+delay = 1.6
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.3
+delay = 1.9
+repeats = 2
+every = 0.5
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"four_five"
+display_name = "Four, Five"
+description = "Two more sheep jump."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 9
+seconds = 4.0
+amount = 1.2
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"heavy_eyelids"
+display_name = "Heavy Eyelids"
+description = "Sleepy enemies take more damage for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 4
+seconds = 5.0
+amount = 0.1
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"sweet_dreams"
+display_name = "Sweet Dreams"
+description = "The party keeps healing for a while after."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 1.5
+delay = 2.9
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"black_sheep"
+display_name = "Black Sheep"
+description = "The last one is black, and lands on an enemy."
+needs = &"four_five"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.5
+delay = 2.9
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"lost_count"
+display_name = "Lost Count"
+description = "They wake up cross and hit each other. One alone hits itself."
+needs = &"heavy_eyelids"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"counting_sheep"
+display_name = "Counting Sheep"
+description = "Three sheep jump and heal the party. Enemies who count fall asleep."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.6
+ready_at_start = true
+aim = 4

@@ -17,8 +17,8 @@ const DEEPER: Array[int] = [0, 5, 15]
 ## When the pictures of a cast are taken: game seconds after its stun has landed.
 const LOOKS_AT: Array[float] = [0.05, 0.25, 0.5, 0.95]
 ## The augments that show more than their stun, whether it takes or not: High Noon's rays are white,
-## and the staff of an Earworm stands until Dizzy's tick.
-const SHOWS_ANYWAY: Array[StringName] = [&"high_noon", &"dizzy"]
+## the staff of an Earworm stands until Dizzy's tick, and The Ram is one that runs before the flock.
+const SHOWS_ANYWAY: Array[StringName] = [&"high_noon", &"dizzy", &"the_ram"]
 
 ## Makes the fights nobody watches; it is asked for nothing else, so it is never run as a test.
 var _kit: QuietFightFixture

@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 1.6
+delay = 0.8
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 4
+seconds = 5.0
+amount = 0.2
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"honey_in_it"
+display_name = "Honey in It"
+description = "It goes on healing for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 8
+does = 1
+multiplier = 0.9
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"seconds"
+display_name = "Seconds"
+description = "The lamb comes back with one for another ally."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 1
+seconds = 5.0
+amount = 0.6
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"strong_bones"
+display_name = "Strong Bones"
+description = "It's good for the bones, and takes a few blows too."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 1.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"spilt_milk"
+display_name = "Spilt Milk"
+description = "Enemies slip on what's left on the floor."
+needs = &"honey_in_it"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 7
+seconds = 5.0
+amount = 1.2
+delay = 0.8
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 8
+does = 4
+status = 7
+seconds = 5.0
+amount = 1.2
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"full_cream"
+display_name = "Full Cream"
+description = "Whoever drinks it hits harder for a while."
+needs = &"seconds"
+adds = Array[ExtResource("2")]([SubResource("effect_6"), SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"warm_milk"
+display_name = "Warm Milk"
+description = "The lamb brings the most hurt ally a bottle, and it heals."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 6.0
+windup = 0.3
+ready_at_start = true
+aim = 3
+anywhere = true
+condition = 1
+condition_share = 0.7
