@@ -376,7 +376,7 @@ func _end_of_way(act: ClassDrawer.Act, run: DruidRun) -> float:
 # --- How it looks -------------------------------------------------------------
 
 
-func draw_behind(act: ClassDrawer.Act, canvas: DruidBehind) -> void:
+func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	var shown := drawer.shape_of(act) as Shown
 	if act.look == &"calling":
 		_draw_ring(shown, canvas, DrawerMath.ease_out(act.age / OPENS), act.age)
@@ -424,7 +424,7 @@ func _how_open(shown: Shown, age: float) -> float:
 
 
 ## The ring, [param open] of it, black inside, its dashes running round it.
-func _draw_ring(shown: Shown, canvas: DruidBehind, open: float, age: float) -> void:
+func _draw_ring(shown: Shown, canvas: DrawerCanvas, open: float, age: float) -> void:
 	if open <= 0.05:
 		return
 	var size: Vector2 = shown.ring * open
@@ -442,7 +442,7 @@ func _draw_ring(shown: Shown, canvas: DruidBehind, open: float, age: float) -> v
 
 
 ## The light on the floor where it has just been, where that is earth.
-func _draw_track(run: DruidRun, canvas: DruidBehind, age: float) -> void:
+func _draw_track(run: DruidRun, canvas: DrawerCanvas, age: float) -> void:
 	var y: int = int(drawer.floor_row()) - 1
 	var seen: Rect2i = _out_of(run)
 	var last: float = run.place(minf(age, run.is_gone()))
@@ -461,7 +461,7 @@ func _draw_track(run: DruidRun, canvas: DruidBehind, age: float) -> void:
 		last = far
 
 
-func _draw_stag(shown: Shown, canvas: DruidBehind, age: float) -> void:
+func _draw_stag(shown: Shown, canvas: DrawerCanvas, age: float) -> void:
 	var run: DruidRun = shown.run
 	if age >= run.is_gone() + GOES_OUT:
 		return
@@ -488,7 +488,7 @@ func _draw_stag(shown: Shown, canvas: DruidBehind, age: float) -> void:
 
 
 ## A hind, [param age] seconds into its run, or its outline as it goes out with [param out].
-func _draw_hind(shown: Shown, canvas: DruidBehind, age: float, out: bool) -> void:
+func _draw_hind(shown: Shown, canvas: DrawerCanvas, age: float, out: bool) -> void:
 	var run: DruidRun = shown.run
 	if age < 0.0 or age >= run.at_end() + GOES_OUT:
 		return

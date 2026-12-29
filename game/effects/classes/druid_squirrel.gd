@@ -149,7 +149,7 @@ func _is_told(lands: float) -> bool:
 
 ## Paints it and its bough on [param canvas], behind the figures, at [param age], [param sprouted]
 ## seconds after the crown sprouted and [param gone] after that began to go.
-func paint(look: DruidLook, canvas: DruidBehind, age: float, sprouted: float, gone: float) -> void:
+func paint(look: DruidLook, canvas: DrawerCanvas, age: float, sprouted: float, gone: float) -> void:
 	var since: float = sprouted - LEAVES
 	if gone > 0.0:
 		since = minf(since, COMES + UP) - gone

@@ -46,13 +46,13 @@ func dress() -> void:
 
 
 ## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.
-func draw_behind(_act: ClassDrawer.Act, _canvas: DruidBehind) -> void:
+func draw_behind(_act: ClassDrawer.Act, _canvas: DrawerCanvas) -> void:
 	pass
 
 
 ## Paints on [param _canvas], under that, what of [param _act] does not glow: what is large and
 ## stays where the names and numbers of a fight rise.
-func draw_calm(_act: ClassDrawer.Act, _canvas: DruidBehind) -> void:
+func draw_calm(_act: ClassDrawer.Act, _canvas: DrawerCanvas) -> void:
 	pass
 
 

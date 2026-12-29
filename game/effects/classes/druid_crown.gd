@@ -98,18 +98,24 @@ func _lay_row(
 		_which.append(big * KINDS + int(DruidLook.chance(salt, i) * KINDS))
 
 
-## Paints on [param canvas] for [param look] the clumps of it that glow now, or those that do not,
-## its trunk's foot at [param foot], [param since] seconds after it sprouted, [param lit] after
-## light last came into it, and [param gone] after it began to go.
+## Paints on [param canvas] for [param look] the clumps of it that glow now, or with [param calm]
+## those that do not, its trunk's foot at [param foot], [param since] seconds after it sprouted,
+## [param lit] after light last came into it, and [param gone] after it began to go.
 func paint(
-	look: DruidLook, canvas: DruidBehind, foot: Vector2, since: float, lit: float, gone: float
+	look: DruidLook,
+	canvas: DrawerCanvas,
+	foot: Vector2,
+	since: float,
+	lit: float,
+	gone: float,
+	calm: bool
 ) -> void:
 	for i: int in _places.size():
 		var came: float = since - _out[i] * SPREADS
 		var goes: float = gone - _down[i] * GOES
 		var shone: float = lit - _out[i] * LIGHTS
 		var glows: bool = came < COMES or (shone >= 0.0 and shone < GLOWS)
-		if came < 0.0 or goes >= HALF or glows != canvas.glows:
+		if came < 0.0 or goes >= HALF or glows == calm:
 			continue
 		var share: float = DruidLook.back_out(came / COMES)
 		var place: Vector2 = _places[i]
@@ -121,7 +127,7 @@ func paint(
 			stamp = _bud
 		elif goes >= 0.0:
 			stamp = _thin[_which[i]]
-		var worn: PackedColorArray = look.inks if glows else look.calm
+		var worn: PackedColorArray = look.calm if calm else look.inks
 		stamp.paint(canvas, look.bright if bright else worn, foot + at)
 
 

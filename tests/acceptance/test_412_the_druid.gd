@@ -111,8 +111,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 	await _check_the_whole_stag()
 
 
-## Whatever its moves do to the others, all augments taken, a guardian shudders and stays on its
-## feet, as big as it is.
+## Whatever its moves do to the others, a guardian shudders and stays on its feet, as big as it is.
 func test_r3_a_guardian_stays_on_its_feet() -> void:
 	_fight(_five_of_each())
 	_calm()
@@ -410,10 +409,9 @@ func _check_the_whole_barkskin() -> void:
 	await _check_nothing_is_left()
 
 
-## Lights run along the floor as the Druid winds up, and a trunk comes out of the floor in the
-## middle of the party, then a crown over every head. With each heal light goes through that and
-## falls on each ally, and on nobody between two: the crown is calm then. After the last it goes
-## from the top down.
+## Lights run along the floor as the Druid winds up, and a trunk comes up in the middle of the
+## party, then a crown over every head. With each heal light goes through that and falls on each
+## ally, and between two it is calm and nobody is lit. After the last it goes from the top down.
 func _check_old_oak() -> void:
 	_stand_apart(OAK, OFF_THE_OAK)
 	_cast(OAK, SimEvent.Kind.ABILITY_STARTED)
@@ -852,10 +850,12 @@ func _check_what_lands_is_seen(what: String) -> void:
 
 ## What lies over the figures: a tree, a stag and grass stand behind them.
 func _over_figures() -> Dictionary[Vector2i, Color]:
-	var behind: DruidBehind = (_drawer() as DruidDrawer)._behind
-	behind.visible = false
+	var druid := _drawer() as DruidDrawer
+	druid._behind.visible = false
+	druid._calm.visible = false
 	var drawn: Dictionary[Vector2i, Color] = await _snap()
-	behind.visible = true
+	druid._behind.visible = true
+	druid._calm.visible = true
 	return drawn
 
 
