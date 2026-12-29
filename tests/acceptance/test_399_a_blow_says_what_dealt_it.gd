@@ -168,10 +168,12 @@ func _names_itself(ability: AbilityDef, by_hero: bool) -> void:
 	var target: Combatant = BattleAbilities.aim(battle, user, ability)
 	assert_true(BattleAbilities.use(battle, user, ability, target), "setup: %s lands" % ability.id)
 	var used: Array[SimEvent] = battle.drain_events()
-	# One with no delay before its first landing lands as it is used.
-	var landed: bool = _kinds_of(used).has(SimEvent.Kind.EFFECT_LANDED)
+	# One with no delay before its first landing lands as it is used: its blows are told after that,
+	# those of the use itself before.
+	var lands: int = _kinds_of(used).find(SimEvent.Kind.EFFECT_LANDED)
 	for blow: Array[SimEvent] in _blows_of(used):
-		_note_blow(blow, ability.id + (" later" if landed else ""))
+		var is_later: bool = lands >= 0 and used.find(blow[0]) > lands
+		_note_blow(blow, ability.id + (" later" if is_later else ""))
 	var seconds: float = 1.0
 	for each: AbilityEffect in ability.effects:
 		seconds = maxf(seconds, 1.0 + each.delay + each.repeats * each.every + each.seconds)
