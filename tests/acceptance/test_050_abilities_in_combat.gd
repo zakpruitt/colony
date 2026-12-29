@@ -643,7 +643,8 @@ func test_r9_the_twelve() -> void:
 	assert_eq(_amounts(_of_kind(landing, SimEvent.Kind.HIT, 1)), _ints([12, 12]))
 	assert_eq(_targets(_of_kind(landing, SimEvent.Kind.STATUS_BEGAN, 1)), _ints([10, 11]), "burns")
 
-	# Frost Nova: the near ones slowed and pushed back 2 tiles (to the wall); not the far one.
+	# Frost Nova: the near ones slowed and pushed back 2 tiles, which is as far as the wall: beside
+	# the far one there, which is not.
 	hero = _give_twelve(_hero(1), ["frost_nova"])
 	var monsters: Array[Combatant] = _typed([_dummy(10), _dummy(11), _dummy(12)])
 	events = run_battle(_battle([hero], monsters, 4.0), 20)
@@ -651,8 +652,8 @@ func test_r9_the_twelve() -> void:
 	assert_eq(
 		_targets(_of_kind(landing, SimEvent.Kind.STATUS_BEGAN, 1)), _ints([10, 11]), "Frost Nova"
 	)
-	assert_almost_eq(monsters[0].x, 4.0, 0.001, "and pushes")
-	assert_almost_eq(monsters[1].x, 4.0, 0.001)
+	assert_almost_eq(monsters[0].x, 11.0 / 3.0 - 2.0 * Battle.MIN_SPACING, 0.001, "and pushes")
+	assert_almost_eq(monsters[1].x, 11.0 / 3.0 - Battle.MIN_SPACING, 0.001)
 	assert_almost_eq(monsters[2].x, 11.0 / 3.0, 0.001, "the far one stays")
 
 	# Chain spark: each crit strikes every enemy for 3.
