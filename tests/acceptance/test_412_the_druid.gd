@@ -5,9 +5,6 @@ extends DruidFixture
 ## is in test_412_the_druid_up_close, R8 too. The tests over every hero hold R1, R6 and R7 as well,
 ## and the tables of `dev.py parties` R5.
 
-## Where the enemies stand while the oak is looked at: neither its crown nor its bough is over
-## them there.
-const OFF_THE_OAK: Array[float] = [11.0, 14.5, 18.0]
 ## When each is cut short: as it winds up, soon after its use, and well into what it still does.
 const MOMENTS: Dictionary[StringName, Array] = {
 	SEEDLING: [-1, 8, 30],
@@ -27,7 +24,6 @@ const AT_OTHERS_TOO: Dictionary[StringName, int] = {SEEDLING: 30, STAG: 11}
 const SHUDDERS: int = 6
 const SHUDDERS_OVER: float = 0.35
 const SHOWCASE: String = "res://game/dev/showcase.tscn"
-
 
 # --- R2 ------------------------------------------------------------------------
 

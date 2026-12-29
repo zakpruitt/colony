@@ -81,6 +81,22 @@ func test_r3_a_second_seed_turns_to_whom_it_will_mend() -> void:
 		assert_eq(there, hero == hurt, "a plant on %s" % _name_of(hero.id))
 
 
+## A nut is for the enemy that is nearest as it lands, and turns to that one in the air.
+func test_r3_a_nut_turns_to_the_one_it_will_strike() -> void:
+	_fight([&"squirrel"])
+	_stand_apart(OAK, OFF_THE_OAK)
+	var lands: int = _cast(OAK).tick + 12
+	_play_to(lands - 2)
+	var first: Combatant = _battle.monsters[0]
+	var next: Combatant = _battle.monsters[1]
+	first.x = _battle.monsters[2].x + 2.0
+	_world.character(first.id).position.x = first.x * World.TILE
+	await _check_it_turns(_feet_of(_battle.heroes[0].id).x + 16.0, false)
+	var drawn: Dictionary[Vector2i, Color] = await _over_figures()
+	assert_gt(_bright(drawn, _about(next.id, 7)), 3, "it is at the one that is nearest now")
+	assert_eq(_bright(drawn, _about(first.id, 7)), 0, "and not at whom it left the hand for")
+
+
 ## What flies past [param from], the hindmost of it with [param hindmost], is a little further on in
 ## each frame of the next tick: it turns, and is not all at once on another way.
 func _check_it_turns(from: float, hindmost: bool) -> void:

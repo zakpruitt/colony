@@ -16,6 +16,8 @@ const TABLE := preload("res://tests/support/classes/druid.gd")
 const FROM_THE_WALL: float = 2.0
 const BETWEEN: float = 2.0
 const IN_FRONT: Array[float] = [8.5, 12.5, 16.5]
+## And while that is the oak, neither whose crown nor whose bough is over them there.
+const OFF_THE_OAK: Array[float] = [11.0, 14.5, 18.0]
 
 
 func before_all() -> void:

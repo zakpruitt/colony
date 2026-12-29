@@ -80,10 +80,12 @@ const NUT: Array[String] = [".oo.", "oWOo", "oOOo", ".oo."]
 static var _poses: Array[DruidStamp] = []
 static var _nut: DruidStamp
 
-## What it throws, when each nut is at the enemy, and whom the one on its way is for.
+## What it throws, when each nut is at the enemy, whom the one on its way is for, and the place it
+## is bound for: it turns in the air when another enemy comes nearer.
 var effect: AbilityEffect
 var throws := PackedFloat32Array()
 var aim: int = -1
+var bound: Vector2 = Vector2.ZERO
 ## Where the last nut struck, and when.
 var struck: Vector2 = Vector2.ZERO
 var struck_at: float = -INF
@@ -111,13 +113,15 @@ func _init(by: AbilityEffect, foot: Vector2, half: float, toward: float) -> void
 		throws.append(by.delay + i * by.every)
 
 
-## At [param age] the nut that leaves its hand is for the one [param look] finds now.
-func aim_at(look: DruidLook, act: ClassDrawer.Act, age: float) -> void:
-	var flies: float = _until_next(age)
-	if flies <= FLIES and aim < 0:
-		aim = look.one_found(act, effect)
-	elif flies > FLIES:
-		aim = -1
+## The nut on its way, in this frame of [param delta] seconds of [param act], is for the one that
+## [param look] finds now.
+func aim_at(look: DruidLook, act: ClassDrawer.Act, delta: float) -> void:
+	var left: float = _until_next(act.age)
+	var is_new: bool = aim < 0
+	aim = look.one_found(act, effect) if left <= FLIES else -1
+	if aim >= 0:
+		var body: Vector2 = look.body_of(aim)
+		bound = body if is_new else DruidLook.turn_to(bound, body, left, delta)
 
 
 ## Its nut has struck at [param place], [param age] into its act.
@@ -176,17 +180,15 @@ func paint(look: DruidLook, canvas: DrawerCanvas, age: float, sprouted: float, g
 ## Paints the nut on its way and the one that drops off the enemy, over the figures.
 func paint_nut(look: DruidLook, age: float) -> void:
 	var next: float = _until_next(age)
-	if next <= FLIES and aim >= 0 and look.drawer.world().character(aim) != null:
+	if next <= FLIES and aim >= 0:
 		var hand: Vector2 = at + Vector2(HAND.x * way, HAND.y)
 		var share: float = minf(1.0 - next / FLIES, 1.0)
-		var to: Vector2 = look.body_of(aim)
 		for i: int in 3:
 			var trail: float = share - 0.09 * (i + 1)
 			if trail > 0.0:
-				look.drawer.px(
-					DruidLook.over(hand, to, trail, BOWED), look.inks[2 if i == 0 else 1]
-				)
-		_nut.paint(look.drawer, look.inks, DruidLook.over(hand, to, share, BOWED))
+				var place: Vector2 = DruidLook.over(hand, bound, trail, BOWED)
+				look.drawer.px(place, look.inks[2 if i == 0 else 1])
+		_nut.paint(look.drawer, look.inks, DruidLook.over(hand, bound, share, BOWED))
 	var since: float = age - struck_at
 	if since >= 0.0 and since < FALLS:
 		var share: float = since / FALLS

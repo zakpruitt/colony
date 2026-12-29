@@ -275,7 +275,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		oak.shade_on.clear()
 
 
-func tick(act: ClassDrawer.Act, _delta: float) -> void:
+func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var oak := drawer.shape_of(act) as Oak
 	if act.look != &"oak":
 		_place(oak, act.from.x)
@@ -288,7 +288,7 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 	if act.age >= oak.goes:
 		return
 	if oak.squirrel != null:
-		oak.squirrel.aim_at(self, act, act.age)
+		oak.squirrel.aim_at(self, act, delta)
 	for each: DruidWindfall in oak.windfalls:
 		if each.to.is_empty() and act.age >= each.lands - each.ahead():
 			each.to = all_found(act, each.effect)
