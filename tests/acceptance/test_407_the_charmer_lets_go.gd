@@ -1,7 +1,7 @@
 extends CharmerFixture
 ## Acceptance tests for R4 and R8 of specs/407-the-charmer/spec.md: whatever cuts a move of the
-## Charmer's short, it has its snake and all its parts again at once (R4), and nothing hangs over
-## the place of somebody the snake has swallowed (R8). The rest of the spec is test_407_the_charmer.
+## Charmer's short, it has its snake and all its parts again at once (R4), and nothing hangs over the
+## place of somebody the snake has swallowed (R8). The rest of the spec is test_407_the_charmer.
 
 ## The bright point a hero's blow strikes at.
 const Contacts := preload("res://game/effects/cast_sparks.gd")
@@ -26,7 +26,7 @@ func test_r4_it_lets_go() -> void:
 	_tick_frames = 1
 	for ability: StringName in MOMENTS:
 		_fight(_five_of_each())
-		await _check_what_is_out_still_lands(ability)
+		await _check_it_lands_all_the_same(ability)
 		await _check_a_step_ends_nothing(ability)
 		_fight(_five_of_each())
 		_check_it_lets_go(ability, MOMENTS[ability], SHED)  # which begins with the figure whole
@@ -34,7 +34,7 @@ func test_r4_it_lets_go() -> void:
 
 ## What [param ability] still lands after the Charmer is stunned or has fallen is seen on everyone
 ## it reaches.
-func _check_what_is_out_still_lands(ability: StringName) -> void:
+func _check_it_lands_all_the_same(ability: StringName) -> void:
 	for falls: bool in [false, true]:
 		_play_a_move(ability, 0)
 		if falls:
