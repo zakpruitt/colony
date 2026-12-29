@@ -248,7 +248,7 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   damage kept)
 - `docs/combat/enforcer.md`
 - `game/entities/sprite_look.gd`, `game/entities/hero_poses.gd`, `game/entities/character_sprite.gd`,
-  `game/world/journey_view.gd` (R8)
+  `game/world/journey_view.gd`, and what `docs/architecture.md` says under "Poses" of when each is lit (R8)
 - `sim/combat/battle.gd`, `sim/combat/battle_abilities.gd`, and the parts of `docs/architecture.md` and
   `docs/guides/simulation.md` that say what a shove does (R9). It may move the recorded games of others: name which.
 - `tests/acceptance/test_050_abilities_in_combat.gd` (where its Frost Nova leaves the two it shoves to a wall that a
