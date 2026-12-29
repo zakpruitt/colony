@@ -153,6 +153,14 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   `expedition.battle` null, and `chamber()` is null in a tunnel. Ask `simulation.party` for the heroes and
   `drawer.standing` for who is there, and draw nothing at a place that nobody was found at. `HeroCardsFixture` tells a
   wind-up and a use that way (`_check_it_lets_go`).
+- **What is up as a fight is won neither goes in one frame nor stands there.** The landings yet to come are dropped, and
+  `ending` is called on each act: let a cut close from where it is, and give whatever waits for a landing (a line drawn
+  a moment ahead of its cut, a bird between two pecks) an end of its own, as its landing never comes. An act cut to its
+  last tenth is as sudden as one that is gone. `HeroCardsFixture._check_a_win_in_its_middle` wins the fight on each
+  landing and in the tick before it and looks at every act by itself: call it for a new hero's four.
+- **Keep what is so apart from what is drawn of it.** The mist's edge comes after the row of enemies, a few pixels a
+  frame, so that it does not jump as the last one falls; whatever goes by where they stand (the place a cut is made
+  from) reads the row, never the edge.
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
@@ -169,6 +177,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   its edge to either side, places off the eyes to sit on or to wear something. `LamplighterSpots.to_world` brings them
   to the figure as it stands, in any pose, turned, squeezed or thrown back.
 
+- **Read a sheet before the fight, not in it.** The first `SpriteBounds.opaque` of a region looks at each of its pixels
+  (0.6 ms in the frame of a blow), and every one makes a key: read what the look goes by on others at
+  `ENCOUNTER_STARTED` (`ReaperDrawer._look_them_over`), and keep the box in the act's shape.
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push

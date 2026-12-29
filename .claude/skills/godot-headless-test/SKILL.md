@@ -61,9 +61,9 @@ any four grown heroes, or one name with a number laid on it), `GuardianFixture`,
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
 use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (one hero's
 four moves, each alone in a calm fight that is drawn: what its cards promise, told second by second, where the enemies
-stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place; an
-enemy it fells is lying there for the rest of that fight, and what only the lent figure shows, a lean or a mist, is not
-in `_snap`: ask the sprite),
+stand to be looked at, that it lets go of its figure, that what lands of a use the game skipped is in its place, and
+that what is up as the fight is won goes; an enemy it fells is lying there for the rest of that fight, and what only the
+lent figure shows, a lean or a mist, is not in `_snap`: ask the sprite),
 `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
@@ -156,7 +156,9 @@ Hardly any of the suite's time is waiting on a clock: the tests step the thing t
   when the test is about what happens between ticks.
 - **Things built.** A `Main` is about a quarter of a second to build (twice that for the first in a process).
   A test that needs the sim alone builds no `Main`, one that needs a HUD takes `HudFixture`, and a loop over
-  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other.
+  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other. What a test
+  has built stays in the tree until it ends, and every awaited frame plays all of it: with 25 fights behind it a
+  picture took 55 ms and not 8. Free the last one before the next (`HeroCardsFixture._fight`).
 - **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
   times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
   the requirement names (`PATH_SEEDS`), not more, and as few as still notice the broken code. Two hours of a
