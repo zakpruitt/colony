@@ -16,7 +16,7 @@ const TICKS: int = 400
 const HARD_STAGE: int = 26
 ## Ticks of them a hero is kept hurt: whoever acts on a hurt ally has its turn before another has
 ## healed it.
-const HURT_FOR: int = 30
+const HURT_FOR: int = 80
 ## The ability that stops an enemy: a blow on it waits then.
 const STOPS: StringName = &"stop_the_clock"
 

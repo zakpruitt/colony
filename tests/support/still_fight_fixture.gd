@@ -91,6 +91,7 @@ func _stand_still(flying: bool) -> void:
 			fighter.x = centre + 1.2 + row * 0.9
 			row += 1
 		_world.character(fighter.id).position = Vector2(fighter.x * World.TILE, _drawer.floor_row())
+		_world.character(fighter.id).loans.let_go()  # no frame of the world gives a figure back
 	assert_not_null(_aim, "a monster to aim at")
 
 

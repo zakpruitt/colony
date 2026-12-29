@@ -213,6 +213,12 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   a local unused is a warning, so an error, and then every test that touches the class fails at once for
   the wrong reason (`Invalid call ... in base 'Nil'` by the thousand). Use the parameter
   (`return "" if id != &"zzz" else ...`) and run `check --only=compile` on the mutant first.
+- **Many mutants are one run.** A throwaway test with a row for each (file, the text there, the text instead, the
+  check) puts them into `script.source_code`, calls `script.reload(true)`, runs the check and reads
+  `get_fail_count()`: 85 of the Druid's looks took ten minutes. Statics outlive the reload, so empty what `make_ready`
+  has filled; and `ProjectSettings.set_setting("debug/gdscript/warnings/enable", false)`, a frame before the first,
+  lets a mutant leave a local unused. 17 of the 85 were missed, most by a check that counted something else that lay
+  there too: an ally's plate where shards were to fly, sparks where a blow was to be, the landing's ring for what lands.
 
 ## Testing the sim
 

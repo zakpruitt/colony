@@ -116,6 +116,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
     puck, `_companion_pixel`): in the mirror the corner is on the pixel's other side, and what is thrown starts a pixel
     off. So look at it from both sides.
   - Something wide and pale (ice) is a white slab in the glow: give it a canvas off `WorldGlow.LAYER`.
+  - What glows is laid over everything in front of it, names and numbers too, and those rise over the heads. A large
+    thing that stays there (an oak's crown) glows as it comes and on its beats, for a fifth of a second, and stands in
+    the tone's `dim` on a canvas off that layer between them (`DruidLook.draw_calm`).
   - What turns up again on its hero (a shell back on its arm) is lit as that is, or it is seen to blink as it is swapped.
 
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
@@ -128,7 +131,8 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   `landed` none. Begin there what the use would have, as old as it would be by then (`ShellbackSlick._lay_out`), or
   show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
   party to the map's edge). `HeroCardsFixture` plays it, with the fight going either way
-  (`_check_what_lands_unannounced`).
+  (`_check_what_lands_unannounced`). How old it would be is counted in the fight's own ticks (`battle.tick`, by which
+  `battle.echoes` are due), which are not the simulation's that events carry (`DruidLook.age_of_use`).
 - **A wind-up often comes to nothing, and what it shows is then gone in one frame.** One Dazzle in seven of the
   Lamplighter's loses its target in the wind-up, and two in three of those begin again on that very tick. `ClassDrawer`
   ends what was begun and tells the look first (`AbilityLook.dropped`): what had left the hero by then goes out where it
@@ -137,8 +141,21 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
   lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
   (`LamplighterCompanion.let_moths_out`).
+- **The blow that wins a fight is told in one frame with its end**: `landed`, then `ending`, and the act's age may be a
+  frame short of the landing's time. So `ending` goes by what has been told, and never by whether something was due:
+  what has landed plays out, and what was on its way goes in a few frames. Most fights are over in under four seconds,
+  so this is what a player sees of a move most often.
+- **As a fight begins, the figures are two or three tiles behind where the fight has them**, and most moves are used
+  then. By the use they have caught up, and the party walks on to the enemies. An oak that went by the figures at the
+  wind-up's start stood in the rock in 27 fights of 29, and 2 of its 120 heals fell on a party under it. So what stands
+  on the floor for a while goes by the fight, and takes its place at the use: a fighter is at `Combatant.x *
+  World.TILE` (`DruidGround.place_of`), and will be where it has its target in reach (`party_in`). Behind the edge they
+  came in by is a tunnel three tiles high, or rock (`room_over`). No test's fight walks unless it is told to:
+  `DrawnAbilitiesFixture._walk_into_the_next` lets the party into its next one.
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
+  One on an ally who stands behind its hero faces backward, and so does the hero: what has a side toward the enemies (a
+  shield, whatever is thrown at them) goes by where those stand (`DruidLook.begin`).
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
   class's moving material over every lit pixel whose darkest channel is under 0.86 of its brightest (`NEAR_WHITE`,
   `flash.gdshader`), so a light in the class's `hot` comes out as the horn or the ice under it: mix the `hot` six
@@ -236,7 +253,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   is left where it stood.
 - **`middle_of` and `head_of` are where a fighter stands, not where its body is.** It lunges, swoops and is thrown
   back by its sprite's `seat.rig_shift()`, and a monster by its `monster.body.shift` besides. What is worn (a key,
-  rings, cracks) goes along by both (`ClockmakerLook.own_shift_of`), or it hangs in the air behind.
+  rings, cracks) goes along by both (`ClockmakerLook.own_shift_of`), or it hangs in the air behind. Nor is
+  `middle_of` the middle of a low one: over a slime it is above its head. A blow that is to land on a body thrown,
+  pressed flat or low goes by `DruidLook.body_of`.
 - **Whoever keeps a part of a sprite keeps the sprite's instance id with it.** One freed and made again in a fight has
   the fighter's id as before, and to read a part of the first is a script error (`ClockmakerPoses`).
 

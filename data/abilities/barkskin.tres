@@ -1,0 +1,113 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 1
+seconds = 5.0
+amount = 1.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 1
+multiplier = 0.6
+delay = 5.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 4
+seconds = 5.0
+amount = 0.1
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"sap"
+display_name = "Sap"
+description = "Sap runs under the bark, and the ally mends."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.8
+delay = 5.0
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"splinters"
+display_name = "Splinters"
+description = "It bursts outwards and hits every enemy."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 1
+seconds = 5.0
+amount = 0.4
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"shelter"
+display_name = "Shelter"
+description = "The others get a thin layer of bark too."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 1
+seconds = 5.0
+amount = 0.9
+delay = 5.2
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"evergreen"
+display_name = "Evergreen"
+description = "New bark grows once after it bursts."
+needs = &"shelter"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 7
+seconds = 5.0
+amount = 1.2
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"heartwood"
+display_name = "Heartwood"
+description = "The ally under it hits harder for a while."
+needs = &"sap"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"barkskin"
+display_name = "Barkskin"
+description = "Bark grows on the weakest ally and takes the blows, then heals."
+move = &"prayer"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 11.0
+windup = 0.3
+ready_at_start = true
+aim = 3
+anywhere = true

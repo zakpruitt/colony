@@ -32,6 +32,10 @@ const HOME: StringName = &"mossy_hollow"
 const SCREEN_MARGIN: float = 16.0
 ## Real seconds a monster takes to come to its rest pose when a stun begins.
 const STUN_SETTLE: float = 0.15
+## How far one that hangs from a thread can lean before that tears, in radians, and the share of its
+## height under which it has torn that.
+const TEARS: float = 0.5
+const TORN_UNDER: float = 0.5
 
 ## How many sets of frame textures have been made in this process.
 static var made: int = 0
@@ -49,6 +53,10 @@ var bits: MonsterBits = MonsterBits.new()
 var pace: float = 1.0
 ## How many times its script was asked for a pose.
 var poses: int = 0
+## What its script draws goes through this, from the feet in the sheet's pixels to its sprite's
+## place: turned and moved as its Mirror is, and squeezed with its figure about where that stands
+## ([SpriteLoans]).
+var drawn_through: Transform2D = Transform2D.IDENTITY
 
 var _id: StringName
 var _sheet: PixelSheet
@@ -311,15 +319,38 @@ func _draw() -> void:
 	if not _sprite.visible:
 		return
 	if not _dead():
-		draw_set_transform_matrix(_mirror.transform)
+		var share: Vector2 = _squeezed()
+		var feet: Vector2 = body.figure() * Vector2(0.5, 1.0)
+		var about_them := Transform2D(0.0, share, 0.0, feet * (Vector2.ONE - share))
+		drawn_through = _mirror.transform * about_them
+		var over: float = body.ceiling
+		if _hangs:
+			body.ceiling = _thread_reaches(over)
+		draw_set_transform_matrix(drawn_through)
 		moves.draw(body, self)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
+		body.ceiling = over
 	for index: int in bits.count():
 		var colour: Color = bits.colour(index, body.light, _cave, _fill)
 		if colour.a <= 0.0:
 			continue
 		var size: Vector2 = Vector2(2, 2) if bits.big(index) else Vector2.ONE
 		draw_rect(Rect2(bits.place(index).floor() - _sprite.position, size), colour)
+
+
+## How high over its feet its script draws the thread it hangs from, for that to end at the ceiling
+## [param over] them as all of it is drawn: nowhere once it has torn, whoever has its figure on loan
+## having it pressed flat or turned over.
+func _thread_reaches(over: float) -> float:
+	if _squeezed().y < TORN_UNDER or absf(_mirror.rotation) > TEARS:
+		return 0.0
+	return over if over == INF else -(drawn_through.affine_inverse() * Vector2(0.0, -over)).y
+
+
+## How much of its width and of its height its figure is drawn at by whoever has that on loan.
+func _squeezed() -> Vector2:
+	var character: CharacterSprite = _sprite as CharacterSprite
+	return character.loans.squeezed if character != null else Vector2.ONE
 
 
 ## A stun begins: its attack ends with no blow, and from anything but its idle it eases to rest

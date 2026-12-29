@@ -1,0 +1,109 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.2
+delay = 0.8
+repeats = 4
+every = 1.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 0.25
+delay = 1.2
+repeats = 5
+every = 0.7
+damage_from = 1
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"squirrel"
+display_name = "Squirrel"
+description = "A squirrel sits in it and throws nuts at the enemies."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 1
+seconds = 5.0
+amount = 0.35
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"falling_leaves"
+display_name = "Falling Leaves"
+description = "Its leaves are small shields for whoever they land on."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.3
+delay = 4.8
+repeats = 2
+every = 1.0
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"another_ring"
+display_name = "Another Ring"
+description = "It stands for longer, and the last heals are bigger."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 8
+seconds = 5.0
+amount = 0.8
+delay = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"cool_shade"
+display_name = "Cool Shade"
+description = "Its shade makes enemies hit softer for a while."
+needs = &"falling_leaves"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 3
+does = 1
+multiplier = 0.4
+delay = 6.4
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"ripe_acorns"
+display_name = "Ripe Acorns"
+description = "At the end an acorn drops for each ally and heals them."
+needs = &"another_ring"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"old_oak"
+display_name = "Old Oak"
+description = "A tree made of light grows up behind the party and heals everyone."
+move = &"channel"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 13.0
+windup = 0.6
+ready_at_start = true
+aim = 4
