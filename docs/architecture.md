@@ -84,10 +84,12 @@ The picture is drawn in two layers, each in its own pixels.
   worked out for it by the code that works them out for the figure, and its outline is lit round the parts as they
   then stand. Its texture is known by the figure's path, `HeroPoses.MARK` and the pose, since all of those are kept by
   a texture's path. The poses of a sheet (a class's own, or a skin's) are composed as the first hero drawn from it is
-  made, and `SpriteLook.draw_rim` dresses every one of them each time it dresses the figure: `SpriteLook.pose` then
-  only hands over textures, and the sprite rests its parts on the new pivots and floor. The figure's box
-  (`SpriteBounds`) stays its own in any pose, so its bars do not jump. A pose is let go as the hero falls, as its
-  sprite is hidden and as it leaves the tree.
+  made, and `SpriteLook.draw_rim` dresses every one of them as it dresses the figure: `SpriteLook.pose` then
+  only hands over textures, and the sprite rests its parts on the new pivots and floor. In the light of another area
+  only the pose on show is dressed at once. The others wait, and `JourneyView` has one of them dressed a frame, over the
+  whole party (`SpriteLook.light_next`), as the five of an Enforcer in one frame are a stutter. One held before its turn
+  is dressed as it is held. The figure's box (`SpriteBounds`) stays its own in any pose, so its bars do not jump. A pose
+  is let go as the hero falls, as its sprite is hidden and as it leaves the tree.
 - **Trailing cloth** (spec 132, `HeroCloth`, `game/entities/hero_cloth.gd`). A `CharacterSprite` of a
   hero's sheet whose class has a row in `HeroCloth.CLOTHS` makes a `HeroCloth` as its last child (on
   the glow layer) and hands it the mirror, the rig, the head, the flash material and its own phase,
