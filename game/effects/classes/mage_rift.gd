@@ -102,7 +102,7 @@ const GLOW_RISE: float = 8.0
 func started(event: SimEvent, ability: AbilityDef) -> void:
 	if drawer.standing(event.target_id):
 		var part := drawer.begin(&"part", event, ability.windup)
-		part.at = drawer.middle_of(part.target)
+		part.at = drawer.place_of(part.target)
 		part.reach = ability.effects[0].radius * World.TILE
 
 
@@ -124,7 +124,7 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	if own == null:
 		return
 	var act: ClassDrawer.Act = drawer.begin(&"rift", event, INF)
-	act.at = drawer.middle_of(event.target_id)
+	act.at = drawer.place_of(event.target_id)
 	act.reach = own.radius * World.TILE
 	var rift := Rift.new()
 	rift.burst = own.delay

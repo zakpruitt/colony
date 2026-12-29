@@ -761,10 +761,11 @@ func test_r10_what_is_borrowed_comes_back() -> void:
 	_fight_with(&"charmer", true)
 	var drawer := BorrowingDrawer.new()
 	_world.class_drawers.put(drawer)
-	for i: int in 30:
-		_live()
 	var battle: Battle = _sim.expedition.battle
 	var fighter: Combatant = battle.combatant(_sim.party.heroes[HEALER].id)
+	fighter.abilities = []  # out of its skin it would take no stun
+	for i: int in 30:
+		_live()
 	var foe: Combatant = battle.monsters[0]
 
 	_borrow(drawer, 0.3)

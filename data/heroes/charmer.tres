@@ -26,4 +26,5 @@ artifact_chance = 0.0
 recruit_gold = 1400
 recruit_resource = &"embers"
 recruit_resource_count = 25
+abilities = Array[StringName]([&"shed_skin", &"big_softy", &"snake_dance", &"swallowed_whole"])
 knack = &"ember_deep"

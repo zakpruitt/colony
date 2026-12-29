@@ -296,9 +296,8 @@ func _hit(event: SimEvent) -> void:
 	var attacker: CharacterSprite = _world.character(event.source_id)
 	if attacker != null and not is_equal_approx(attacker.position.x, feet.x):
 		away = signf(feet.x - attacker.position.x)
-	var impact: Vector2 = (
-		feet + Vector2(-away * 3.0, -roundf(SpriteBounds.height_on(target, IMPACT_HEIGHT)))
-	)
+	var up: float = roundf(SpriteBounds.height_on(target, IMPACT_HEIGHT))
+	var impact: Vector2 = target.loans.seen_at(feet + Vector2(-away * 3.0, -up))
 	var count: int = (
 		_rng.randi_range(CRIT_SPARKS_MIN, CRIT_SPARKS_MAX)
 		if crit

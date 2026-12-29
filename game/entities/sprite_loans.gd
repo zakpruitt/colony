@@ -2,8 +2,9 @@ class_name SpriteLoans
 extends RefCounted
 ## What a [CharacterSprite] lends to whoever draws a move of its hero: its companion
 ## ([method HeroCompanion.take]), a pose of its figure ([method CharacterSprite.hold_pose]) and the
-## figure whole, a monster's as well: not drawn ([method hide_figure]), squeezed about its feet
-## ([method squeeze]), or drawn away from its place and turned over ([method move_figure]).
+## figure whole, a monster's as well: not drawn ([method hide_figure]), carried off by something
+## that has it inside ([method carry_off]), squeezed about its feet ([method squeeze]), or drawn
+## away from its place and turned over ([method move_figure]).
 ##
 ## All are lent for a frame. Whoever needs one asks for it in every frame in which it does, of the
 ## sprite that [method World.character] has then: one may be freed, or made again, between two
@@ -29,6 +30,7 @@ var _repose: Callable
 var _pose: bool = false
 var _companion: bool = false
 var _hides: bool = false
+var _carried: bool = false
 var _squeezes: bool = false
 var _moves: bool = false
 ## True while the figure isn't drawn, and while it is drawn away from its place: how far, in pixels,
@@ -37,6 +39,8 @@ var _hidden: bool = false
 var _moved: bool = false
 var _by: Vector2 = Vector2.ZERO
 var _turned: float = 0.0
+## Where it is while something has it inside, in the world's pixels; empty while it is in its place.
+var _inside: Rect2 = Rect2()
 ## True from the sprite's end of a frame until its life has moved on.
 var _ended: bool = false
 
@@ -65,6 +69,33 @@ func hide_figure() -> void:
 	_hides = true
 	if not _hidden:
 		_show_figure(false)
+
+
+## The figure isn't drawn in this frame ([method hide_figure]), and nobody is where it stands:
+## something has it inside, within [param box] in the world's pixels. No mark hangs over its place
+## then, nor a champion's, nor a name, and a blow on it is drawn where it is ([method seen_at]).
+func carry_off(box: Rect2) -> void:
+	if _sprite.is_dead():
+		return
+	hide_figure()
+	_carried = true
+	_inside = box
+
+
+## Whether something has the figure inside, away from its place ([method carry_off]), in this frame
+## or, until somebody has asked in it, in the last.
+func is_away() -> bool:
+	return _inside.has_area()
+
+
+## Where [param at], a point on the figure's body as it stands, is to be seen: there, or while
+## something has it inside at the same share of the way across and down that.
+func seen_at(at: Vector2) -> Vector2:
+	if not is_away():
+		return at
+	var body: Rect2 = SpriteBounds.body_rect(_sprite)
+	var share: Vector2 = (at - body.position) / body.size.max(Vector2.ONE)
+	return (_inside.position + share.clamp(Vector2.ZERO, Vector2.ONE) * _inside.size).round()
 
 
 ## The figure is drawn at [param share] of its width and of its height in this frame, its feet
@@ -132,6 +163,8 @@ func _take_back() -> void:
 		_sprite.companion.give_back()
 	if not _hides and _hidden:
 		_show_figure(true)
+	if not _carried:
+		_inside = Rect2()
 	if not _squeezes:
 		_squeeze_to(Vector2.ONE)
 	if not _moves and _moved:
@@ -139,11 +172,13 @@ func _take_back() -> void:
 	_pose = false
 	_companion = false
 	_hides = false
+	_carried = false
 	_squeezes = false
 	_moves = false
 
 
 func _make_whole() -> void:
+	_inside = Rect2()
 	if _hidden:
 		_show_figure(true)
 	if _moved:

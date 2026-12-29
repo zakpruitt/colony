@@ -728,10 +728,10 @@ func _names() -> Array[FxText]:
 
 
 ## Puts [param text] over its fighter's head in its slot, inside the band; false (it goes) once
-## the fighter is gone, as nothing is left over a fighter that has gone.
+## the fighter is gone or carried off, as nothing is left over a place where nobody stands.
 func _place_name(text: FxText) -> bool:
 	var sprite: CharacterSprite = _world.character(text.follow_id)
-	if sprite == null or not sprite.visible:
+	if sprite == null or not sprite.visible or sprite.loans.is_away():
 		return false
 	var anchor: Vector2 = _name_anchor(text)
 	text.set_anchor(anchor)
@@ -836,13 +836,13 @@ func _stop_glow(id: int, cancel: bool) -> void:
 
 ## Sheds the dust of every fighter pushed: a puff each time what is left of its seconds passes
 ## another [constant DUST_RATE]th of one, however long the frame. A frame as long as the whole dust
-## (a stall) sheds none.
+## (a stall) sheds none, nor does one that is carried off, and so is not on the floor.
 func _advance_dust(delta: float) -> void:
 	for id: int in _dust.keys():
 		var before: int = _puffs_left(_dust[id])
 		_dust[id] -= delta
 		var sprite: CharacterSprite = _world.character(id)
-		if sprite != null and delta < DUST_SECONDS:
+		if sprite != null and not sprite.loans.is_away() and delta < DUST_SECONDS:
 			for i: int in before - _puffs_left(_dust[id]):
 				_shed_puff(sprite)
 		if _dust[id] <= 0.0 or sprite == null:

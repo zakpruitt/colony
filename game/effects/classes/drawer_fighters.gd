@@ -45,11 +45,20 @@ func hover_of(id: int) -> float:
 	return roundf(SpriteBounds.hover(_world.character(id)))
 
 
-## Where a blow strikes fighter [param id]: its middle, over its feet, a floating monster's whole
-## hover higher; the floor at x 0 when it is not shown. With [member _keeps_fallen], once it has
-## died: where its middle last was while it stood (where it lies, if it was never measured
-## standing).
+## Where a blow strikes fighter [param id]: its middle, as [method place_of] has it. While something
+## has carried its figure off, where that has it ([method SpriteLoans.carry_off]): ask
+## [method place_of] for what lies on the floor under it or opens round it.
 func middle_of(id: int) -> Vector2:
+	var sprite: CharacterSprite = _world.character(id)
+	var middle: Vector2 = place_of(id)
+	return sprite.loans.seen_at(middle) if sprite != null else middle
+
+
+## The middle of fighter [param id] where the fight has it: over its feet, a floating monster's
+## whole hover higher; the floor at x 0 when it is not shown. With [member _keeps_fallen], once it
+## has died: where its middle last was while it stood (where it lies, if it was never measured
+## standing).
+func place_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = _world.character(id)
 	if _keeps_fallen and (sprite == null or sprite.is_dead()) and _middles.has(id):
 		return _middles[id]
@@ -67,14 +76,14 @@ func middle_of(id: int) -> Vector2:
 ## the landing came down.
 func middle_round(id: int, landing: SimEvent) -> Vector2:
 	if standing(id) or (_keeps_fallen and _middles.has(id)):
-		return middle_of(id)
+		return place_of(id)
 	return Vector2(landing.x * World.TILE, floor_row() - NO_PICTURE * 0.5)
 
 
-## The top of fighter [param id]'s picture, over its feet; the floor at x 0 when it is not shown.
-## A hero in a hat that rises over its canvas: the hat's top, as the top of
-## [method SpriteBounds.body_rect] (the box of the hat's pixels at rest is kept on the sprite,
-## so nothing is searched for it).
+## The top of fighter [param id]'s picture, over its feet, or of what has carried its figure off;
+## the floor at x 0 when it is not shown. A hero in a hat that rises over its canvas: the hat's top,
+## as the top of [method SpriteBounds.body_rect] (the box of the hat's pixels at rest is kept on the
+## sprite, so nothing is searched for it).
 func head_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = _world.character(id)
 	if sprite == null:
@@ -83,7 +92,7 @@ func head_of(id: int) -> Vector2:
 	var hat: Rect2i = sprite.look.crowned.box
 	if hat.size != Vector2i.ZERO:
 		top = minf(top, roundf(SpriteBounds.top_of(sprite, hat, sprite.position.y)))
-	return Vector2(sprite.position.x, top)
+	return sprite.loans.seen_at(Vector2(sprite.position.x, top))
 
 
 ## True while more contacts show than a heavy blow still bites in ([CastSparks]' rule): a look

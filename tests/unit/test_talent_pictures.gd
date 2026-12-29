@@ -23,6 +23,7 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 	var checked: int = 0
 	for id: StringName in finished_classes():
 		_caster = stand_in(_sim.party, id)
+		_stand_its_own_figure_up()
 		_canvas = _world.class_drawers.drawer(id)
 		_canvas.recording = true
 		for skill: StringName in _caster.def().abilities:
@@ -50,6 +51,13 @@ func test_every_augment_changes_the_drawers_picture() -> void:
 	assert_eq(checked, 20 * finished_classes().size())
 
 
+## The caster has the figure of its own class, and beside it what lives there, which holds still.
+func _stand_its_own_figure_up() -> void:
+	_world.cast.remove(_caster.id)
+	_world.cast._ensure_heroes()
+	_world.character(_caster.id).get_node(^"Mirror/Life").set_process(false)
+
+
 ## Targets stay put and cannot die. An injured ally and enemies both in and out of
 ## reach give heals, piercing shots and wider blasts a chance to show their shapes.
 func _arrange(ability: AbilityDef, nodes: Array[StringName]) -> Battle:
@@ -74,7 +82,9 @@ func _arrange(ability: AbilityDef, nodes: Array[StringName]) -> Battle:
 			fighter.health -= monsters.find(fighter) * 1000
 		elif fighter.id == _caster.id:
 			fighter.x = centre - 0.45
-		_world.character(fighter.id).position = Vector2(fighter.x * World.TILE, _canvas.floor_row())
+		var sprite: CharacterSprite = _world.character(fighter.id)
+		sprite.position = Vector2(fighter.x * World.TILE, _canvas.floor_row())
+		sprite.set_facing(-1 if fighter.team == Combatant.Team.MONSTERS else 1)
 	# A move may ask for a blow that has been: each hero has struck and been struck.
 	for hero: Combatant in heroes:
 		battle.deal(hero, monsters[0], 100, false, Battle.Via.STRIKE)
@@ -124,4 +134,6 @@ func _pictures(ability: AbilityDef, nodes: Array[StringName]) -> PackedInt64Arra
 			await get_tree().process_frame
 			trace.append(hash(_canvas.recorded))
 		_canvas.advance(0.065 / GamePace.RATE, false)
+		for fighter: Combatant in battle.fighters():
+			_world.character(fighter.id).loans.end_frame()  # what no look asked for is back
 	return trace

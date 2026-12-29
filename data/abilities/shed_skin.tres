@@ -1,0 +1,118 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 4
+status = 11
+seconds = 2.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 0
+multiplier = 3.0
+delay = 2.0
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 2
+does = 4
+scale = 2
+status = 1
+seconds = 5.0
+amount = 0.12
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"spare_skin"
+display_name = "Spare Skin"
+description = "There's another skin under it, and it takes a few blows."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 0
+multiplier = 0.7
+delay = 0.5
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"itchy"
+display_name = "Itchy"
+description = "Whoever stands by the skin gets hurt."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 2
+does = 1
+multiplier = 0.12
+scale = 2
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"good_as_new"
+display_name = "Good as New"
+description = "It's mended as it slips out."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+radius = 3.0
+does = 4
+status = 13
+seconds = 3.0
+amount = 0.5
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"paper_thin"
+display_name = "Paper Thin"
+description = "The skin bursts in their eyes, and half their strikes miss."
+needs = &"itchy"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 8
+seconds = 4.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"loose_fit"
+display_name = "Loose Fit"
+description = "Enemies hit softer for a while."
+needs = &"spare_skin"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"shed_skin"
+display_name = "Shed Skin"
+description = "Slips out of its skin. They hit that, and then the snake bites them."
+move = &"flourish"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 11.0
+windup = 0.3
+ready_at_start = true
+aim = 4
+condition = 4
+condition_tiles = 3.0

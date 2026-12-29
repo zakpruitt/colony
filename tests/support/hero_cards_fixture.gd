@@ -27,8 +27,8 @@ const LONGEST: int = 300
 const BEHIND_IT: Array[float] = [2.0, 3.5, 5.0]
 ## The ticks a party that has won is watched for as it walks on.
 const WALKS_ON: int = 40
-## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
-## nothing of it is.
+## The ticks a landing whose use was skipped is watched for, or until the next, and how many pixels
+## behind its hero nothing of it is.
 const LANDS_FOR: int = 3
 const BEHIND: int = 40
 ## The effects that strike somebody.
@@ -451,6 +451,8 @@ func _check_what_lands_unannounced(ability: StringName) -> void:
 			_play_into(lands)
 			await _check_seen_at(_named_at(lands), what)
 			for after: int in LANDS_FOR:
+				if after > 0 and _blows_to_come(ability, used).has(lands + after):
+					break
 				_play_to(lands + after)
 				assert_eq(_lit(await _snap(), behind), 0, "%s: none of it behind" % what)
 		_let_it_be()

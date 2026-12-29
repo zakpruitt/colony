@@ -64,7 +64,7 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   what it measures). Shared helpers live once: `DrawerEffects` (`last_landing`, `added_by`,
   `own_later`, `floor_wave`, `halo`), `DrawerMath` (`ease_out`, `play_out`, `blinked`), `DrawerCanvas`
   (`world`, `rng`, `floor_row`, `line`, `ring`, `dashes`), `DrawerFighters` (`height_of`, `middle_of`,
-  `head_of`, `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
+  `place_of`, `head_of`, `standing`), `ClassDrawer` (`find`, `keep`, `shape_of`, `reached`, `reached_at`, `_augment_of`,
   `_shapes`, `_let_go`), `TickMarks` (who was marked this tick); `harness` fails a copy, a look's or a drawer's function of the same name
   too (the Cleric's wider search is `find_on`), and holds `ClassDrawer` to 17 public methods and a
   class's drawer to 12. A look's local named for a hook (`status`, `struck`) shadows it, which is
@@ -85,8 +85,8 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **A look borrows its hero's pose, companion or whole figure in every frame that needs it, and gives none back**
   (`SpriteLoans`): from its `tick`, of the sprite `World.character` has then (it may be null, or another one than in
-  the last frame), `hold_pose(…)`, `companion.take()`, `loans.hide_figure()`, `loans.squeeze(…)` and
-  `loans.move_figure(…)`; a monster's figure as well. A stunned monster plays no move (`play_move` does nothing), so
+  the last frame), `hold_pose(…)`, `companion.take()`, `loans.hide_figure()`, `loans.carry_off(…)`, `loans.squeeze(…)`
+  and `loans.move_figure(…)`; a monster's figure as well. A stunned monster plays no move (`play_move` does nothing), so
   one that topples, slips or is lifted is moved so. Most ways a move ends never reach a look, so whatever it had to
   undo would stay done. Hide a figure in no other way: with `visible` or `modulate` its marks go too, and the world
   writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
@@ -237,6 +237,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **`middle_of` and `head_of` are where a fighter stands, not where its body is.** It lunges, swoops and is thrown
   back by its sprite's `seat.rig_shift()`, and a monster by its `monster.body.shift` besides. What is worn (a key,
   rings, cracks) goes along by both (`ClockmakerLook.own_shift_of`), or it hangs in the air behind.
+- **One that something has carried off is not where the fight has it** (`SpriteLoans.carry_off`: the Charmer's snake
+  has it inside). `middle_of` and `head_of` are then where that has it, so a blow is drawn there. Ask `place_of` for
+  what lies on the floor under a fighter, opens round it, or aims at its place. What hangs on an enemy (a key, a
+  crack, a fold of skin) is not drawn while its sprite's `loans.is_away()`, as its marks are not.
 - **Whoever keeps a part of a sprite keeps the sprite's instance id with it.** One freed and made again in a fight has
   the fighter's id as before, and to read a part of the first is a script error (`ClockmakerPoses`).
 
