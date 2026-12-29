@@ -67,18 +67,18 @@ and the rest are 403's. An augment that "strengthens" or "crits" does so to the 
 
 Aims at the weakest ally anywhere. Cooldown 7 s, wind-up 0.3 s, move `cast`.
 
-- target: shielded ×1.4 of its healing, 6 s
-- target: heal ×0.4 of its healing at 6 s
+- target: shielded ×1.4 of its healing, 4 s
+- target: heal ×0.4 of its healing at 4 s
 
 **Shows:** Wool puffs up round the ally until it is a ball with a head and feet. Each blow sinks in and knocks out a
 tuft. At the end it bursts, tufts everywhere.
 
 | Augment | Says | Does | Shows |
 |---|---|---|---|
-| **Winter Coat** `winter_coat` | The wool is far thicker. | target: shielded ×2.2 of its healing, 6 s | Twice as round, with only the eyes showing. |
-| **Woolly Jumpers** `woolly_jumpers` | Everyone else gets a thin one. | allies: shielded ×0.5 of its healing, 6 s | A small jumper on each of them. |
-| **Static** `static` | It crackles, and shocks the nearest enemy. | nearest enemy: ×0.4 healing as damage at 1 s, 4 times, 1.2 s apart | Small forked sparks jump off the wool. |
-| **Warm in There** `warm_in_there`<br>needs Winter Coat | The ally mends for a while under the wool. | target: mending ×0.12 of its healing a second, 6 s | Little breaths of warm air come out at the top. |
+| **Winter Coat** `winter_coat` | The wool is far thicker. | target: shielded ×2.2 of its healing, 4 s | Twice as round, with only the eyes showing. |
+| **Woolly Jumpers** `woolly_jumpers` | Everyone else gets a thin one. | allies: shielded ×0.5 of its healing, 4 s | A small jumper on each of them. |
+| **Static** `static` | It crackles, and shocks the nearest enemy. | nearest enemy: ×0.4 healing as damage at 1 s, 4 times, 0.9 s apart | Small forked sparks jump off the wool. |
+| **Warm in There** `warm_in_there`<br>needs Winter Coat | The ally mends for a while under the wool. | target: mending ×0.18 of its healing a second, 4 s | Little breaths of warm air come out at the top. |
 | **Springy** `springy`<br>needs Static | It throws the nearest enemy back. | nearest enemy: push 1.5 at 1 s | The wool gives, and springs back out. |
 
 ### Warm Milk (`warm_milk`)
@@ -181,7 +181,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
   many fights in 25 seconds: copy it and ask it your own questions.
 - A shield can be used up before its time, and what the card says of the end still comes then: the last thin wool stays
   on the ally, takes no blows any more, and bursts on the beat.
-- `Winter Coat`'s wool ends as the plain one does, at 6 s and with the heal: one burst, only bigger.
+- `Winter Coat`'s wool ends as the plain one does, at 4 s and with the heal: one burst, only bigger. The wool was to last
+  6 s, but in new games the fight was over before that in two uses of three; at 4 s it bursts and heals in 53% of them.
 - What a look borrows, a pose (404) or the companion (405), it asks for again in every frame it needs it, in its `tick`:
   the frame nobody asks, it is back by itself. Give it back yourself only where the move ends on a beat of its own.
   `SpriteLoans` lends a whole figure in the same way, a monster's as well: not drawn, squeezed about its feet, or drawn
