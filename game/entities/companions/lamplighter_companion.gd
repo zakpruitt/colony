@@ -3,7 +3,8 @@ extends HeroCompanion
 ## What lives by the Lamplighter's lamp: three moths that circle it, beating their wings, its flame,
 ## which breathes, and the light it throws on the floor under it, which breathes with it. The moths
 ## are off and the lamp is out while their hero lies fallen. A drawer takes the moths, and the lamp
-## burns on.
+## burns on. One that only lets them fly elsewhere ([method let_moths_out]) leaves its hero its own
+## strike.
 
 const LAMP: StringName = &"weapon"
 ## On the part's canvas, the pixel in the middle of the lamp.
@@ -53,6 +54,8 @@ var _flames: Array[PixelInk] = []
 var _hover: Vector2
 var _stroke: int = -1
 var _strength: int = 0
+## Whether a drawer has the moths out in this frame.
+var _out: bool = false
 
 
 func head() -> Vector2:
@@ -64,6 +67,24 @@ func moth_at(index: int) -> Vector2:
 	var turn: float = _stroke / STROKES * TURNS[index] + STARTS[index]
 	var out := Vector2(cos(turn), sin(turn * WEAVE)) * REACHES[index]
 	return (_hover + out + Vector2.UP).round()
+
+
+## A drawer shows the moths flying elsewhere in this frame: asked for in every frame that it does.
+## It does not count as lent ([method SpriteLoans.is_lent]), as [method take] does: the hero's own
+## strike needs only the lamp.
+func let_moths_out() -> void:
+	_out = true
+
+
+## Whether the moths circle the lamp.
+func has_moths() -> bool:
+	return _air.visible
+
+
+func advance(delta: float) -> void:
+	super(delta)
+	_let_see(_air, not (down or _out))
+	_out = false
 
 
 ## Whether moth [param index]'s wings are up.
@@ -104,7 +125,6 @@ func _move(delta: float) -> void:
 		_burn(stroke)
 		_lay_moths()
 	_shine_under(lamp.x)
-	_let_see(_air, not down)
 	_hover = lamp if down else lamp.lerp(_hover, pow(FOLLOW_LEFT, delta))
 	var at: Vector2 = _hover.round()
 	if _air.position != at:

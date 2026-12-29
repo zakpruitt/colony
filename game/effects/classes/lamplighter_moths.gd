@@ -269,7 +269,7 @@ func _half_of(id: int) -> float:
 func _empty_the_lamp(source: int) -> void:
 	var sprite: CharacterSprite = drawer.world().character(source)
 	if sprite != null and sprite.companion != null:
-		sprite.companion.take()
+		(sprite.companion as LamplighterCompanion).let_moths_out()
 
 
 # --- What is seen -------------------------------------------------------------
