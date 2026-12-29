@@ -1,14 +1,15 @@
 class_name DruidDrawer
 extends ClassDrawer
 ## The looks of the Druid's abilities: what it plants, grows and calls. Each is a [DruidLook] of its
-## own, which this hands the ability's events and acts to. Here is what they share: the canvas
+## own, which this hands the ability's events and acts to. Here is what they share: the canvases
 ## behind the figures ([DruidBehind]), and that each hears of the heals and blows of the fight while
 ## anything of the drawer's shows.
 
 ## What of the fight each look hears, whoever's it is.
 const HEARD: Array[SimEvent.Kind] = [SimEvent.Kind.HEALED, SimEvent.Kind.HIT, SimEvent.Kind.MISSED]
 
-var _behind := DruidBehind.new()
+var _behind := DruidBehind.new(true)
+var _calm := DruidBehind.new(false)
 
 
 func _init() -> void:
@@ -29,8 +30,9 @@ func class_id() -> StringName:
 
 func setup(stage: World) -> void:
 	super(stage)
-	_behind.stand_behind(self)
-	add_child(_behind)
+	for canvas: DruidBehind in [_calm, _behind]:
+		canvas.stand_behind(self)
+		add_child(canvas)
 
 
 ## The acts showing, oldest first, themselves and no copy: to be read in a frame.
@@ -62,3 +64,4 @@ func _find_their_crowns() -> void:
 func _draw() -> void:
 	super()
 	_behind.queue_redraw()
+	_calm.queue_redraw()

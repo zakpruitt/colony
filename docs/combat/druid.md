@@ -22,7 +22,7 @@ The Druid plants something and lets it grow. What it plants is seen to grow, on 
 
 ## Old Oak
 
-- [x] **Old Oak** (`old_oak`) plants the log. Lights run along the floor to the middle of the party, and an oak made of light grows out of it there: its trunk, its boughs, then a crown as wide as the party stands. Before each heal a light goes up the trunk and through the leaves. On the beat it is on every ally, and falls to its feet, and leaves come down. After the last of what it does the oak goes from the top down.
+- [x] **Old Oak** (`old_oak`) plants the log. Lights run along the floor to the middle of the party, and an oak made of light grows out of it there: its trunk, its boughs, then a crown as wide as the party stands. The crown is bright as it opens. Before each heal a light goes up the trunk and through the leaves. On the beat it is on every ally, and falls to its feet, and leaves come down. Between two heals the crown stands dark and calm, so that the names and numbers in front of it can be read. After the last of what it does the oak goes from the top down.
 - [x] **Squirrel** (`squirrel`) sits one on a bough on the enemies' side. It winds up and throws, and each of its five nuts is at the nearest enemy with its blow, and drops off it.
 - [x] **Falling Leaves** (`falling_leaves`) rocks one big leaf down onto each ally's head, there as the shield comes up.
 - [x] **Another Ring** (`another_ring`) makes the trunk one ring thicker with every heal, bright at first, and lets it stand for two more.

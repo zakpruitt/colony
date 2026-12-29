@@ -4,7 +4,7 @@ extends DruidLook
 ## ("planting"). From the use on an oak of light grows out of the floor there, behind the figures
 ## ("oak", [class Oak]): its trunk, its boughs, and a crown over all their heads ([DruidCrown]). A
 ## light goes up the trunk and through the leaves before each heal, and falls from them on every
-## ally. It goes after the last of what it does, from the top down.
+## ally; between, the leaves are calm. It goes after the last of what it does, from the top down.
 ##
 ## Squirrel: one sits on a bough and throws nuts at the enemies ([DruidSquirrel]). Falling Leaves
 ## and Ripe Acorns: one big leaf, and at the end an acorn, falls on the head of each ally
@@ -62,7 +62,7 @@ const FADES: float = 0.7
 const TRUNK_LAST: float = 0.3
 ## The trunk: how high it is, how wide each way over its roots, the most rings it takes on, for how
 ## long a new one is bright, how far its roots go each way, how far aside it is looked for ground,
-## and how high its boughs leave it and end.
+## how high its boughs leave it and end, and how far it is seen to go into the leaves.
 const TALL: int = 38
 const WIDE: float = 2.6
 const MOST_RINGS: int = 6
@@ -71,6 +71,7 @@ const ROOTS: float = 6.0
 const ASIDE: Array[float] = [0.0, -8.0, 8.0, -16.0, 16.0, -24.0, 24.0]
 const BOUGHS_FROM: float = 19.0
 const BOUGHS_TO: float = 36.0
+const INTO_LEAVES: float = 3.0
 ## How far out each bough of a side reaches, as a share of the crown, and how much wider that is for
 ## its boughs to be a picture of their own.
 const BOUGHS: Array[float] = [0.35, 0.72]
@@ -308,15 +309,8 @@ func draw_behind(act: ClassDrawer.Act, canvas: DruidBehind) -> void:
 		_draw_lights_run(act, oak, canvas)
 		return
 	var gone: float = act.age - oak.goes
-	var beat: float = _beat_at(oak, act.age)
-	if oak.shade != null:
-		var out: float = act.age - oak.shade_falls + SHADES_AHEAD
-		var left: float = act.age - minf(oak.shade_goes, oak.goes)
-		oak.shade.paint_shade(self, canvas, oak.shade_foot, out / SHADES, left, oak.foot.x)
-	if gone < TRUNK_LAST:
-		_draw_boughs(oak, canvas, act.age - SPROUTS)
-	_draw_trunk(oak, canvas, act.age, beat)
-	oak.crown.paint(self, canvas, oak.foot, act.age - SPROUTS, act.age - beat + CLIMBS / 2.0, gone)
+	_draw_trunk(oak, canvas, act.age)
+	_draw_crown(oak, canvas, act.age)
 	if oak.squirrel != null:
 		oak.squirrel.paint(self, canvas, act.age, act.age - SPROUTS, gone)
 	for i: int in oak.healed:
@@ -325,6 +319,19 @@ func draw_behind(act: ClassDrawer.Act, canvas: DruidBehind) -> void:
 		var falls: DruidLeaves = _last_fall if is_last else _fall
 		var from: Vector2 = oak.foot - Vector2(0.0, 40.0)
 		falls.paint(canvas, inks, from, act.age - oak.beats[i], act.salt + i, 0, there)
+
+
+func draw_calm(act: ClassDrawer.Act, canvas: DruidBehind) -> void:
+	if act.look != &"oak":
+		return
+	var oak := drawer.shape_of(act) as Oak
+	if oak.shade != null:
+		var out: float = act.age - oak.shade_falls + SHADES_AHEAD
+		var left: float = act.age - minf(oak.shade_goes, oak.goes)
+		oak.shade.paint_shade(self, canvas, oak.shade_foot, out / SHADES, left, oak.foot.x)
+	if act.age < oak.goes + TRUNK_LAST:
+		_draw_boughs(oak, canvas, act.age - SPROUTS)
+	_draw_crown(oak, canvas, act.age)
 
 
 func draw(act: ClassDrawer.Act) -> void:
@@ -362,21 +369,32 @@ func _draw_lights_run(act: ClassDrawer.Act, oak: Oak, canvas: DruidBehind) -> vo
 		canvas.line(to, to + Vector2(side * 4.0, 0.0), inks[3])
 
 
-func _draw_trunk(oak: Oak, canvas: DruidBehind, age: float, beat: float) -> void:
+## The leaves of it that glow or those that are calm, as [param canvas] is. A heal's light comes
+## into them from the top of the trunk, and is through them as it falls on the allies.
+func _draw_crown(oak: Oak, canvas: DruidBehind, age: float) -> void:
+	var lit_for: float = age - _beat_at(oak, age) + CLIMBS
+	oak.crown.paint(self, canvas, oak.foot, age - SPROUTS, lit_for, age - oak.goes)
+
+
+## Its trunk, up to the leaves once they are out.
+func _draw_trunk(oak: Oak, canvas: DruidBehind, age: float) -> void:
 	var up: float = DrawerMath.ease_out((age - STIRS) / RISES)
 	if up <= 0.0:
 		return
 	var rings: int = mini(oak.healed, MOST_RINGS) if oak.has_rings else 0
 	var under := Vector2(0.0, roundf((1.0 - up) * TALL))
+	var top: float = TALL
+	if age >= SPROUTS + DruidCrown.COMES:
+		top = minf(oak.crown.begins + INTO_LEAVES, TALL)
 	var gone: float = age - oak.goes - TRUNK_LAST
+	top = minf(top, TALL * (1.0 - gone / (FADES - TRUNK_LAST)))
 	var within: Rect2i = DruidStamp.ANYWHERE
-	if gone > 0.0:
-		within.position.y = roundi(oak.foot.y - TALL * (1.0 - gone / (FADES - TRUNK_LAST)))
+	within.position.y = roundi(oak.foot.y - top)
 	var is_new: bool = rings > 0 and age - oak.beats[rings - 1] < RINGS_BRIGHT
 	var worn: PackedColorArray = bright if is_new else inks
 	_trunks[rings].paint(canvas, worn, oak.foot + under, false, 1.0, within)
-	var climbs: float = (age - beat + CLIMBS * 2.0) / CLIMBS
-	if climbs >= 0.0 and climbs < 1.0:
+	var climbs: float = (age - _beat_at(oak, age) + CLIMBS * 2.0) / CLIMBS
+	if climbs >= 0.0 and climbs < top / TALL:
 		var half: int = roundi(WIDE + rings)
 		var at := Vector2i(roundi(oak.foot.x) - half, roundi(oak.foot.y - climbs * TALL))
 		canvas.px_rect(Rect2i(at, Vector2i(half * 2 + 1, 2)), inks[4])

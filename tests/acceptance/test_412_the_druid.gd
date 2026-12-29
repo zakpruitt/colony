@@ -411,8 +411,9 @@ func _check_the_whole_barkskin() -> void:
 
 
 ## Lights run along the floor as the Druid winds up, and a trunk comes out of the floor in the
-## middle of the party, then a crown over every head. With each heal light falls on each ally, and
-## on nobody between two. After the last it goes from the top down.
+## middle of the party, then a crown over every head. With each heal light goes through that and
+## falls on each ally, and on nobody between two: the crown is calm then. After the last it goes
+## from the top down.
 func _check_old_oak() -> void:
 	_stand_apart(OAK, OFF_THE_OAK)
 	_cast(OAK, SimEvent.Kind.ABILITY_STARTED)
@@ -423,13 +424,17 @@ func _check_old_oak() -> void:
 	_play_to(from + 1)
 	var foot := Vector2i((_shape_of(_sole(&"oak")) as DruidOldOak.Oak).foot)
 	var trunk := Rect2i(foot - Vector2i(4, 25), Vector2i(9, 26))
-	var over := Rect2i(foot.x - 60, _floor_row() - 80, 121, 80 - 40)
+	var over := Rect2i(foot.x - 60, _floor_row() - 80, 121, 80 - 36)
+	var druid := _drawer() as DruidDrawer
+	assert_eq(druid._calm.visibility_layer & WorldGlow.LAYER, 0, "what is calm does not glow")
 	assert_gt(_lit(await _snap(), trunk), 40, "a trunk comes up")
 	assert_eq(_lit(await _snap(), over), 0, "before its crown")
 	for heal: int in [8, 18, 28, 38]:
 		_play_to(from + heal - 4)
 		var before: Dictionary[Vector2i, Color] = await _snap()
 		assert_gt(_lit(before, over), 600, "%d: the crown is there" % heal)
+		var glows: int = _lit(druid._behind.recorded, over) + _bright(before, over)
+		assert_true(glows > 1500 if heal == 8 else glows == 0, "it opens in light, then is calm")
 		for side: int in [foot.x - 17, foot.x + 5]:
 			var bough := Rect2i(side, _floor_row() - 26, 13, 6)
 			assert_gt(_lit(before, bough), 12, "%d: on its boughs" % heal)
@@ -437,6 +442,9 @@ func _check_old_oak() -> void:
 			assert_gt(_lit(before, _over_head(id)), 60, "over %s" % _name_of(id))
 			var early: int = _lit(before, _legs_of(id), [Color.WHITE])
 			assert_eq(early, 0, "no light on %s yet" % _name_of(id))
+		_play_to(from + heal - 2)
+		await _snap()
+		assert_gt(_lit(druid._behind.recorded, over), 1500, "%d: light goes through it" % heal)
 		_play_into(from + heal)
 		var healed: Array[int] = _named_at(from + heal, SimEvent.Kind.HEALED)
 		assert_eq(healed.size(), _ally_ids().size(), "%d: all are healed" % heal)
@@ -448,6 +456,9 @@ func _check_old_oak() -> void:
 		for id: int in healed:
 			var light: int = _lit(await _snap(), _legs_of(id), [Color.WHITE])
 			assert_gt(light, 1, "down %s" % _name_of(id))
+		_play_to(from + heal + 1)
+		await _snap()
+		assert_lt(_lit(druid._behind.recorded, over), 150, "%d: and is soon out of it" % heal)
 	var top: int = _topmost(await _snap())
 	_play_to(from + 42)
 	assert_gt(_topmost(await _snap()), top + 5, "it goes from the top")

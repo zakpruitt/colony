@@ -3,7 +3,7 @@ extends AbilityLook
 ## The look of one of the Druid's abilities: what [DruidDrawer] hands the ability's events and acts
 ## to. Shared by the four: the inks they paint in, where the top of a head and a spot of a figure
 ## are drawn now, whom an effect would find, and what stands behind the figures ([method
-## draw_behind]).
+## draw_behind], [method draw_calm]).
 
 ## The part of a figure that holds its crown.
 const HEAD: NodePath = ^"Mirror/Rig/head"
@@ -19,11 +19,12 @@ const SIDES: Array[int] = [-1, 1]
 
 var drawer: DruidDrawer
 ## The colours it paints in, in the order of [constant DruidStamp.INKS], those of what flashes,
-## those of leaves that light goes through, those of leaves in the shade, and those of a thing of
-## which only the outline is seen.
+## those of leaves that light goes through, those of leaves that stand calm, those of leaves in the
+## shade, and those of a thing of which only the outline is seen.
 var inks := PackedColorArray()
 var lit := PackedColorArray()
 var bright := PackedColorArray()
+var calm := PackedColorArray()
 var shade := PackedColorArray()
 var outline := PackedColorArray()
 
@@ -38,13 +39,20 @@ func dress() -> void:
 	inks = [drawer.dark, worn.dim, worn.dim.lerp(worn.colour, UNDER_GLOW), worn.hot, Color.WHITE]
 	lit = [drawer.dark, worn.hot, Color.WHITE, Color.WHITE, Color.WHITE]
 	bright = [drawer.dark, inks[2], worn.hot, worn.hot, Color.WHITE]
+	calm = [drawer.dark, worn.dim, worn.dim, worn.dim, worn.dim]
 	shade = [drawer.dark, drawer.dark, worn.dim, worn.dim, worn.dim]
 	outline = [DrawerCanvas.NONE, DrawerCanvas.NONE, worn.dim, worn.dim, inks[2]]
-	DruidStamp.dress([inks, lit, bright, shade, outline])
+	DruidStamp.dress([inks, lit, bright, calm, shade, outline])
 
 
 ## Paints on [param _canvas], behind the figures, what [param _act] shows there at its age.
 func draw_behind(_act: ClassDrawer.Act, _canvas: DruidBehind) -> void:
+	pass
+
+
+## Paints on [param _canvas], under that, what of [param _act] does not glow: what is large and
+## stays where the names and numbers of a fight rise.
+func draw_calm(_act: ClassDrawer.Act, _canvas: DruidBehind) -> void:
 	pass
 
 
