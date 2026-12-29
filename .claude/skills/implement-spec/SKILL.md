@@ -162,6 +162,9 @@ request names the commit that holds the hash.
 5. Open the pull request with `gh pr create --base dev`. Title: `feat(<area>): <what the spec delivers>` (it
    becomes the one squashed commit for the feature). Body: a link to the spec, then a table of requirement →
    test, then anything the reviewer should know. No attribution lines or session links (see above).
+   A push that starts no checks: GitHub builds no pull request that is in conflict with `dev`, and says
+   nothing (`gh pr view <n> --json mergeable`). One line of `tests/recorded/` that another lane moved is
+   enough: put that file back to `dev`'s until you record anew.
 6. Report to the lead once: the pull request URL, the requirement → test table, the check's last line, every
    judgement call the spec did not make for you, open doubts. Do not message the lead while a check runs.
    Report as soon as you have pushed, with CI still running, and leave nothing running behind you: the
