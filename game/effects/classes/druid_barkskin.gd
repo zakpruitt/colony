@@ -82,7 +82,7 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	var act: ClassDrawer.Act = begin(&"coming", event, ability.windup + SLACK)
 	var coats := Coats.new()
 	coats.ends = INF
-	coats.worn.append(DruidBark.new(event.target_id, ability.windup))
+	_put_on(coats, DruidBark.new(event.target_id, ability.windup), 0)
 	drawer.keep(act, coats)
 
 
@@ -101,12 +101,18 @@ func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, bearer: int) -> Coats:
 	coats.has_sap = DrawerEffects.added_by(ability, SAP) != null
 	coats.has_rings = DrawerEffects.added_by(ability, HEARTWOOD) != null
 	coats.splinters = DrawerEffects.added_by(ability, SPLINTERS)
-	coats.worn.append(DruidBark.new(bearer, 0.0))
-	coats.worn[0].salt = act.salt
+	_put_on(coats, DruidBark.new(bearer, 0.0), act.salt)
 	var again: AbilityEffect = DrawerEffects.added_by(ability, EVERGREEN)
 	act.life = AFTER + (coats.ends if again == null else again.delay + again.seconds)
 	drawer.keep(act, coats)
 	return coats
+
+
+## Adds [param coat] to [param coats], where its bearer is now.
+func _put_on(coats: Coats, coat: DruidBark, salt: int) -> void:
+	coat.salt = salt
+	coat.at = body_of(coat.bearer)
+	coats.worn.append(coat)
 
 
 ## Another ally the use shields has a plate of its own.
@@ -118,8 +124,8 @@ func status(event: SimEvent) -> void:
 	for coat: DruidBark in coats.worn:
 		if coat.bearer == event.target_id:
 			return
-	coats.worn.append(DruidBark.new(event.target_id, act.age, true, true))
-	coats.worn[-1].salt = act.salt + 11 * coats.worn.size()
+	var plate := DruidBark.new(event.target_id, act.age, true, true)
+	_put_on(coats, plate, act.salt + 11 * (coats.worn.size() + 1))
 
 
 ## A blow that a shield took, on somebody who wears bark of the newest use that has some on it.
@@ -161,8 +167,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			coats.shards_from = minf(coats.shards_from, act.age - FLIES)
 			coats.splinters = null
 		EVERGREEN:
-			coats.worn.append(DruidBark.new(drawer.reached(0), act.age, true))
-			coats.worn[-1].salt = act.salt + 5
+			_put_on(coats, DruidBark.new(drawer.reached(0), act.age, true), act.salt + 5)
 			coats.falls = act.age + effect.seconds
 
 
@@ -270,9 +275,9 @@ func draw(act: ClassDrawer.Act) -> void:
 		if act.look == &"bark" and coat.bursts == INF and coat.crumbles == INF:
 			if _newest_on(coat.bearer) != act:
 				continue  # a newer use has grown its own there
-		if coat == coats.worn[0] and act.look == &"bark" and act.age < coats.ends:
-			_draw_rings(coats, coat, act.age)
-			_draw_sap(coats, coat, act.age, left)
+			if coat == coats.worn[0]:
+				_draw_rings(coats, coat, act.age)
+				_draw_sap(coats, coat, act.age, left)
 		coat.paint(self, act.age, left)
 	if act.look == &"bark":
 		paint_ring(coats.worn[0].at, (act.age - coats.worn[0].bursts) / BLASTS, BLASTS_WIDE)

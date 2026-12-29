@@ -199,6 +199,27 @@ func test_r3_a_plant_outlives_its_bearer() -> void:
 	await _check_nothing_is_left()
 
 
+## When the one under the bark falls, or the fight is won, the bark falls to pieces, and what ran
+## and glowed in it is gone with it.
+func test_r4_nothing_runs_on_without_the_bark() -> void:
+	for won: bool in [false, true]:
+		_fight([&"sap", &"heartwood"])
+		_stand_apart(BARKSKIN)
+		var bearer: int = _battle.heroes[1].id
+		_play_to(_cast(BARKSKIN).tick + 14)
+		var place: Rect2i = _round(bearer)
+		if won:
+			_fell_all()
+		else:
+			_strike(_battle.monsters[0], _battle.heroes[1], ENDLESS)
+		_play_tick()
+		assert_gt(_lit(await _over_figures(), place), 20, "it falls to pieces where it was")
+		for i: int in 3 if won else 10:  # the chips off its last blow fall for a second
+			_play_tick()
+		var left: int = _lit(await _over_figures(), place)
+		assert_eq(left, 0, "nothing hangs in the air there (won: %s)" % won)
+
+
 ## All but the one of which nothing can be told by whom it is seen at ([constant AT_OTHERS_TOO]).
 func _blows_to_come(ability: StringName, used: int) -> Array[int]:
 	var ticks: Array[int] = super(ability, used)
