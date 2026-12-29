@@ -166,15 +166,13 @@ func _check_after_the_fall(ability: StringName, index: int) -> void:
 	var what: String = "%s's %s, effect %d" % [_class, ability, index]
 	_battle.echoes.clear()  # what the use before still had to land
 	_make_wanted(ability)
+	_gather_round()  # a move may be laid out by where they stand
 	var used: SimEvent = _cast(ability)
 	if used == null:
 		return
 	_play_to(used.tick)
 	var target: Combatant = _battle.combatant(used.target_id)
-	for monster: Combatant in _battle.monsters:
-		if monster != target:
-			monster.move_speed = 0.0
-			monster.x = target.x + 0.5
+	_gather_round(target)
 	target.health = 1
 	_battle.deal(_fighter(), target, 1, false, Battle.Via.PASSIVE)
 	_shown.clear()
@@ -200,6 +198,20 @@ func _check_after_the_fall(ability: StringName, index: int) -> void:
 		astray += 1 if pixel.x < from or pixel.x > to else 0
 	assert_gt(near, 0, "%s: something shows there" % what)
 	assert_eq(astray, 0, "%s: and nothing far from the fight" % what)
+
+
+## Every other living monster stands half a tile past [param one] (null: the first of them), and
+## stays there.
+func _gather_round(one: Combatant = null) -> void:
+	for monster: Combatant in _battle.monsters:
+		if not monster.is_alive():
+			continue
+		if one == null:
+			one = monster
+		if monster != one:
+			monster.move_speed = 0.0
+			monster.x = one.x + 0.5
+			_world.character(monster.id).position.x = monster.x * World.TILE
 
 
 func _left_standing() -> int:

@@ -371,3 +371,22 @@ func has_outfits() -> bool:
 
 func extras() -> Dictionary[StringName, Array]:
 	return {&"chip": [&"rate", 5.0], &"breath": [&"rate", 5.0 / 4.1]}
+
+
+## The lines that the glow lightens to the colour itself, the cold ice and the under side of the
+## puck; the lamps' red; and the inks of the goal, and of the hats, which are everybody else's.
+func mixed_colours(tone: DeepglowTone) -> Array[Color]:
+	var found: Array[Color] = [
+		tone.dim.lerp(tone.colour, EnforcerLook.UNDER_GLOW),
+		EnforcerFrost.ice_of(tone),
+		EnforcerPuck.under_side(tone),
+		EnforcerGoal.RED,
+		EnforcerGoal.DARK_RED,
+	]
+	var worn: Array[DeepglowTone] = [tone]
+	for class_id: StringName in EnforcerHats.PICTURES:
+		worn.append(HeroLooks.own_tone(class_id))
+	for one: DeepglowTone in worn:
+		for ink: Color in EnforcerStamp.inks_of(one, Deepglow.colour(&"fill")):
+			found.append(ink)
+	return found
