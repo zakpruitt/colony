@@ -65,13 +65,17 @@ func body_of(id: int) -> Rect2:
 	return _seen(id, face.body, face.body_box)
 
 
-## Looks over the enemies of the fight that begins, and forgets those of the one before it.
+## Looks over the enemies of the fight that begins, and forgets those of the one before it. How large
+## each is all over is read from its sheet here too: one that is thrown turns about that
+## ([CharmerThrown]).
 func learn() -> void:
 	_faces.clear()
 	var battle: Battle = _drawer.world().simulation.expedition.battle
-	if battle != null:
-		for enemy: Combatant in battle.monsters:
-			_face_of(enemy.id)
+	if battle == null:
+		return
+	for enemy: Combatant in battle.monsters:
+		if _face_of(enemy.id) != null:
+			SpriteBounds.box_of(_drawer.world().character(enemy.id))
 
 
 func _face_of(id: int) -> Face:
