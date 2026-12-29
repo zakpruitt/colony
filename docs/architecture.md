@@ -177,6 +177,10 @@ The picture is drawn in two layers, each in its own pixels.
   move of a hero may borrow its companion (`HeroCompanion.take`), a pose of its figure (`CharacterSprite.hold_pose`)
   and the figure whole, a monster's too: not drawn (`hide_figure`, which hides the Mirror, the ribbon, the extras and
   a monster's bits, and none of what stands for the fighter: the marks, a champion's crown and bar, its box),
+  carried off by something that has it inside (`carry_off`, the snake that swallows it: nobody is at its place then, so
+  its marks, a champion's crown and bar and the name of its ability are gone as long as the figure is, and what a blow
+  draws on it is drawn within the box it is carried in, `seen_at`, where bolts and a pet's shots at it fly as well; its
+  numbers rise from its place all the same),
   squeezed about its feet (`squeeze`, a factor of the rig's scale), or drawn some pixels from its place and turned over
   about its feet (`move_figure`, which sets the Mirror's turn and place, so that all that hangs on it goes along). All
   of it is lent a frame at a time: it asks in every frame that needs them, and in the first in which nobody does they
@@ -2986,9 +2990,11 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   by ability id, answers `abilities()` from them, and hands every event, act and landing to its look
   (an act carries its look, `Act.shown_by`). Under it are two layers a look also reaches through its
   drawer: `DrawerCanvas` (`drawer_canvas.gd`: the pixels, a `line` and a `ring`, whole or in `dashes`,
-  the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
-  `standing`). A class that differs overrides one hook and calls `super` or sets a value in its `_init` (`_slack`, `_whole_side`
-  and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
+  the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`,
+  `standing`, `middle_of` and `head_of`, which for one that is carried off are where that has it, and
+  `place_of`, its middle where the fight has it). A class that differs overrides one hook and calls
+  `super` or sets a value in its `_init` (`_slack`, `_whole_side` and `_book_asks_middles` for its
+  book; `_keeps_bare` and `_keeps_fallen` for its measures).
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
   for a drawer with a look: it tells the book every event from a `World.listeners` connection for
   every kind, made before `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles

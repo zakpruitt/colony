@@ -70,7 +70,7 @@ func move(act: ClassDrawer.Act) -> void:
 				CharmerThrown.tumble(sprite, off, away * TAU * share, drawer.height_of(id))
 		elif act.age < HOP:
 			var up: float = sin(PI * act.age / HOP)
-			var away: float = signf(drawer.middle_of(id).x - act.at.x) * sprite.seat.facing
+			var away: float = signf(drawer.place_of(id).x - act.at.x) * sprite.seat.facing
 			sprite.loans.move_figure(Vector2(0.0, -HOPS.x * up).round(), -TIPS * up * away)
 
 

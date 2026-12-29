@@ -222,7 +222,9 @@ func _shield_step(id: int) -> int:
 
 
 func _drawable(sprite: CharacterSprite) -> bool:
-	return sprite != null and sprite.visible and not sprite.is_dead() and sprite.modulate.a > 0.01
+	if sprite == null or not sprite.visible or sprite.is_dead() or sprite.loans.is_away():
+		return false
+	return sprite.modulate.a > 0.01
 
 
 ## Gives [param sprite] the look of [param kinds]: held while stunned or stopped, washed while

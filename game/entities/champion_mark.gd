@@ -140,10 +140,11 @@ static func room_over(sprite: CharacterSprite) -> float:
 
 
 ## Moves it on by [param delta] seconds: the ring's breath, the bar's place over the head and its
-## fill from the champion's health in the fight. Hidden for good once the champion is dead.
+## fill from the champion's health in the fight. Hidden for good once the champion is dead, and
+## while something has carried it off.
 func advance(delta: float) -> void:
-	if _sprite.is_dead():
-		visible = false
+	visible = not _sprite.is_dead() and not _sprite.loans.is_away()
+	if not visible:
 		return
 	_time += delta
 	self_modulate.a = lerpf(RING_LOW, 1.0, 0.5 + 0.5 * cos(_time * TAU / RING_SECONDS))

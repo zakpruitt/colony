@@ -80,16 +80,19 @@ func those_reached() -> Reached:
 	return those
 
 
-## Where the [param index]th of [param those] is struck: on it while it stands.
+## Where the [param index]th of [param those] is struck: on it while it stands, or on what has it
+## inside.
 func struck_at(those: Reached, index: int) -> Vector2:
 	var id: int = those.ids[index]
-	return seen_middle(id) if drawer.standing(id) else those.at[index]
+	if not drawer.standing(id):
+		return those.at[index]
+	return seen_middle(id) if drawer.faces.is_there(id) else drawer.middle_of(id)
 
 
 ## The middle of the body of fighter [param id], who stands, where its figure is drawn: it lunges
 ## and is knocked back with that.
 func seen_middle(id: int) -> Vector2:
-	return drawer.middle_of(id) + drawer.world().character(id).seat.rig_shift()
+	return drawer.place_of(id) + drawer.world().character(id).seat.rig_shift()
 
 
 ## The lowest row over the floor that fighter [param id], who stands, stands on.
@@ -131,7 +134,7 @@ func furthest_reached(effect: AbilityEffect, user: int, target: int, x: float, w
 	var found: int = -1
 	var far: float = 0.0
 	for enemy: Combatant in enemies():
-		var off: float = (drawer.middle_of(enemy.id).x - x) * way if enemy.is_alive() else 0.0
+		var off: float = (drawer.place_of(enemy.id).x - x) * way if enemy.is_alive() else 0.0
 		if off > far and would_reach(effect, user, target, enemy.id):
 			found = enemy.id
 			far = off

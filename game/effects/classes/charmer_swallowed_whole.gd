@@ -113,6 +113,8 @@ const THROAT: float = 6.0
 const DOWN: float = 12.0
 const TWO_APART: float = 14.0
 const EYES: float = 2.0
+## How far what is drawn on one in the snake may be from the middle of its lump.
+const LUMP_HALF: float = 7.0
 ## Round a guardian: the seconds in which it winds on, and off again after the blow; how far it
 ## presses, and at each step for how long, and springs open as it lets go.
 const WINDS: float = 0.42
@@ -208,7 +210,7 @@ func status(event: SimEvent) -> void:
 func _swallow(act: ClassDrawer.Act, meal: Meal, id: int) -> void:
 	var one := Eaten.new()
 	one.id = id
-	one.stood = drawer.middle_of(id)
+	one.stood = drawer.place_of(id)
 	one.at = one.stood
 	var further: bool = false
 	if not meal.eaten.is_empty():
@@ -348,7 +350,8 @@ func _dine(act: ClassDrawer.Act, meal: Meal) -> void:
 			if left > -SLACK:
 				one.thrown.move(act.age)
 		elif has_status(one.id, AbilityEffect.Status.STUNNED):
-			drawer.world().character(one.id).loans.hide_figure()
+			var lump := Rect2(one.at, Vector2.ZERO).grow(LUMP_HALF)
+			drawer.world().character(one.id).loans.carry_off(lump)
 
 
 ## One too big for it shudders as the loops press it, or all the while it is shaken, and slime
@@ -383,7 +386,7 @@ func _aim(act: ClassDrawer.Act, meal: Meal) -> void:
 	else:
 		for enemy: Combatant in enemies():
 			if would_reach(meal.another, act.source, act.target, enemy.id):
-				if (drawer.middle_of(enemy.id).x - drawer.middle_of(aimed).x) * act.facing > 0.0:
+				if (drawer.place_of(enemy.id).x - drawer.place_of(aimed).x) * act.facing > 0.0:
 					aimed = enemy.id
 		meal.there = seen_middle(aimed) - Vector2(SHORT * act.facing, 0.0)
 	meal.there.y = minf(meal.there.y, foot_row(aimed) + 1.0 - OVER_FLOOR)
@@ -401,7 +404,7 @@ func _spit(act: ClassDrawer.Act, meal: Meal, one: Eaten) -> void:
 		if _is_in(meal, enemy.id):
 			continue
 		if would_reach(meal.blow, act.source, act.target, enemy.id):
-			var to: Vector2 = drawer.middle_of(enemy.id) - one.stood
+			var to: Vector2 = drawer.place_of(enemy.id) - one.stood
 			if absf(to.x) < near:
 				near = absf(to.x)
 				one.thrown.to = to

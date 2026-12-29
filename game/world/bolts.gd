@@ -139,8 +139,8 @@ func advance_strikes(delta: float, snap: bool) -> void:
 			_shown[i].borrow()
 
 
-## Moves every bolt on by [param delta] seconds toward where its target now is, and frees those
-## that had arrived. The strikes follow their heroes and their targets.
+## Moves every bolt on by [param delta] seconds toward where its target now is, or what has that
+## inside, and frees those that had arrived. The strikes follow their heroes and their targets.
 func fly(delta: float) -> void:
 	landed.clear()
 	for strike: HeroStrike in _shown:
@@ -158,7 +158,7 @@ func fly(delta: float) -> void:
 			continue
 		var target: CharacterSprite = _world.character(bolt.target_id)
 		if target != null:
-			bolt.to = target.position + Vector2(0, -World.AIM_HEIGHT)
+			bolt.to = target.loans.seen_at(target.position + Vector2(0, -World.AIM_HEIGHT))
 		bolt.advance(0.0 if _new.has(bolt) else delta)
 	_new.clear()
 

@@ -59,7 +59,7 @@ func at(age: float) -> Vector2:
 func move(age: float) -> void:
 	if is_slime():
 		return
-	stands = _drawer.middle_of(id)
+	stands = _drawer.place_of(id)
 	var sprite: CharacterSprite = _drawer.world().character(id)
 	var spin: float = signf(stands.x - from.x)
 	if age < lands or not is_early():

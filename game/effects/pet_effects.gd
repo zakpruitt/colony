@@ -68,7 +68,7 @@ class Shot:
 	var target_id: int
 	var from: Vector2
 	var to: Vector2
-	## How far over its fighter's feet it lands.
+	## How far over its fighter's feet it lands, unless something has that inside.
 	var lands_up: float
 	var age: float = 0.0
 	## Where it was the last [constant TRAIL] frames, newest first, drawn as its tail.
@@ -83,7 +83,8 @@ class Shot:
 		age += delta
 		var target: CharacterSprite = world.character(target_id)
 		if target != null:
-			to = target.position + world.cast.position - Vector2(0.0, lands_up)
+			to = target.loans.seen_at(target.position - Vector2(0.0, lands_up))
+			to += world.cast.position
 		if age < flight:
 			var share: float = age / flight
 			var at: Vector2 = from.lerp(to, share) - Vector2(0.0, sin(share * PI) * bow)
