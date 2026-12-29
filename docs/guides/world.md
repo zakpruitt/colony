@@ -144,8 +144,10 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A wind-up often comes to nothing, and what it shows is then gone in one frame.** One Dazzle in seven of the
   Lamplighter's loses its target in the wind-up, and two in three of those begin again on that very tick. `ClassDrawer`
   ends what was begun and tells the look first (`AbilityLook.dropped`): what had left the hero by then goes out where it
-  is, flies home (true keeps the act for that), or goes over to the next. A won fight cuts what is in the air in the
-  same way (`ending`). Look at both, a frame at a time.
+  is, flies home (true keeps the act for that), or goes over to the next. The figure has been given back by then: a look
+  that holds it in the wind-up takes it again there (`ReaperOutOfTheMist.dropped`), or its hero is whole for the few
+  frames between the two. A won fight cuts what is in the air in the same way (`ending`). Look at both, a frame at a
+  time.
 - **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
   lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
   (`LamplighterCompanion.let_moths_out`).

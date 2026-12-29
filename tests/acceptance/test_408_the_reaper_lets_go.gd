@@ -40,9 +40,10 @@ const ARC_LASTS: int = 8
 ## The ticks after a use in which it is watched for what its wind-up may have left.
 const AFTER_A_USE: int = 3
 ## The most the moon goes to the side in one frame, and how near it is to its place a tick before it
-## has to be there, in pixels.
+## has to be there, in pixels; and the most an edge of the mist goes when it begins again.
 const NEVER_JUMPS: float = 5.0
 const NEARLY_THERE: float = 9.0
+const EDGE_GOES: float = 25.0
 
 # --- R4 ------------------------------------------------------------------------
 
@@ -130,13 +131,16 @@ func _check_what_it_sent_out_lands() -> void:
 
 
 ## When whoever a move was for falls to another in the middle of its wind-up, the Reaper begins it
-## again on the next, with nothing told between. What it shows goes on from where it was: there is
-## one of each thing and not two, the moon goes on rising and its figure is no less apart.
+## again on the next, in the same tick or the one after, with nothing told between. What it shows
+## goes on from where it was: there is one of each thing and not two, the moon goes on rising, its
+## figure is no less apart and the mist lies where it lay.
 func test_r4_it_begins_again() -> void:
 	for ability: StringName in _four:
 		_check_it_begins_again(ability)
 	await _check_the_moon_goes_on()
-	_check_it_stays_apart()
+	for wound: int in [1, 2]:
+		_check_it_stays_apart(wound)
+	_check_the_mist_stays()
 
 
 ## From there on [param ability] shows no more of anything, tick by tick, than if whoever it was for
@@ -195,6 +199,8 @@ func _check_the_moon_goes_on() -> void:
 	var lost: Combatant = _battle.combatant(first.target_id)
 	lost.x += 20.0  # it is not in the next one's way
 	_battle._die(lost)
+	_fighter().ready_tick = _battle.tick + NEVER  # it begins nothing on that very tick
+	_play_to(_sim.tick + 1)
 	var again: SimEvent = _cast(MOON, SimEvent.Kind.ABILITY_STARTED)
 	assert_ne(again.target_id, first.target_id, "(on the next)")
 	while _sim.tick < again.tick + again.amount - 1:
@@ -213,27 +219,64 @@ func _check_the_moon_goes_on() -> void:
 	first = _cast(MOON, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(first.tick + first.amount / 2)
 	assert_gt(await _moon_seen(), 100, "(a moon on its way)")
+	var risen: ClassDrawer.Act = _drawer().find(&"moon", _user)
 	_battle._die(_battle.combatant(first.target_id))
 	_cast(STRAW, SimEvent.Kind.ABILITY_STARTED)
 	_play_to(_sim.tick + 4)
 	assert_eq(await _moon_seen(), 0, "another move, and the moon goes down")
+	assert_false(_drawer().acts().has(risen), "and is over")
 
 
-## Its figure, which has begun to come apart, is no nearer to whole as the mist begins again.
-func _check_it_stays_apart() -> void:
+## Its figure, which has begun to come apart, is in no frame nearer to whole than before when the
+## mist begins again a tick after its first enemy fell, [param wound] ticks into its wind-up. One
+## tick is a frame longer than the rest, as the game's frames don't keep step with its ticks.
+func _check_it_stays_apart(wound: int) -> void:
 	_fight()
 	_stand_apart(MIST)
 	var first: SimEvent = _cast(MIST, SimEvent.Kind.ABILITY_STARTED)
-	_play_to(first.tick + 1)
-	var apart: float = _mist_of_its_own().apart
+	_play_to(first.tick + wound)
+	_frame(0)
+	var apart: float = _how_far_apart()
 	assert_gt(apart, 0.3, "(it has begun to)")
 	_fell_to_another(_battle.combatant(first.target_id))
-	var again: SimEvent = _cast(MIST, SimEvent.Kind.ABILITY_STARTED)
-	while _sim.tick < again.tick + again.amount:
-		var gone: float = _mist_of_its_own().apart if _is_out() else 1.0
-		assert_gte(gone, apart, "it goes on from there")
-		apart = gone
+	_fighter().ready_tick = _battle.tick + NEVER
+	var from: int = _heard.size()
+	for i: int in (2 + first.amount) * _tick_frames:
+		if i == _tick_frames:
+			_let(MIST)
 		_play_frames()
+		var now: float = _how_far_apart()
+		assert_gte(now, apart, "%d ticks in, %d frames after: it goes on" % [wound, i + 1])
+		apart = now
+	var again: SimEvent = _heard_since(from, MIST, SimEvent.Kind.ABILITY_STARTED)
+	assert_eq(again.tick, first.tick + wound + 2, "(begun again a tick after the fall)")
+
+
+## The next enemy stands on the Reaper's other side: neither edge of the mist that is on its way
+## jumps for that.
+func _check_the_mist_stays() -> void:
+	_fight()
+	_stand_apart(MIST)
+	_battle.monsters[1].x = _fighter().x - 4.0
+	_play_to(_sim.tick + 20)
+	var first: SimEvent = _cast(MIST, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(first.tick + 2)
+	var ways: Array[float] = [_drawer().find(&"in", _user).facing]
+	var lay: Vector2 = _fog().span
+	_battle._die(_battle.combatant(first.target_id))
+	_let(MIST)
+	for frame: int in 2 * _tick_frames:
+		_play_frames()
+		var goes: Vector2 = (_fog().span - lay).abs()
+		assert_lt(maxf(goes.x, goes.y), EDGE_GOES, "the mist stays")
+		lay = _fog().span
+	ways.append(_drawer().find(&"in", _user).facing)
+	assert_eq(ways, [1.0, -1.0] as Array[float], "(it is for one on the other side)")
+
+
+## How far apart its figure is as the last frame had it, 1 when nothing of it is drawn.
+func _how_far_apart() -> float:
+	return _mist_of_its_own().apart if _is_out() else 1.0
 
 
 # --- R9 ------------------------------------------------------------------------

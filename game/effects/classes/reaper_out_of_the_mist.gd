@@ -27,6 +27,8 @@ class Mist:
 	## Its cuts run along the floor; they reach further, and a spark comes before each.
 	var low: bool = false
 	var keen: bool = false
+	## Which way it ran out, 0 before it has: whomever it is for by now, its edges keep to that.
+	var toward: float = 0.0
 	## The columns the enemies stood between last, those it lies between, which come after them, and
 	## how tall the tallest was.
 	var row: Vector2 = Vector2.ZERO
@@ -46,6 +48,7 @@ class Mist:
 
 	## It lies where [param before] lay.
 	func follow(before: Mist) -> void:
+		toward = before.toward
 		row = before.row
 		lies = before.lies
 		tall = before.tall
@@ -168,11 +171,9 @@ func started(event: SimEvent, ability: AbilityDef) -> void:
 	drawer.figures.take(act)
 
 
-## When only whoever it was for fell, the figure stays as far apart as it is until the next wind-up
-## can have begun.
+## When only whoever it was for fell, the figure stays apart until the next wind-up can have begun.
 func dropped(act: ClassDrawer.Act) -> bool:
-	var goes_on: bool = drawer.world().simulation.expedition.battle != null
-	if not goes_on or not drawer.standing(act.source) or _is_held(act.source):
+	if _is_held(act.source):
 		return false
 	act.life = act.age + HANGS_ON
 	drawer.figures.take(act)
@@ -280,7 +281,9 @@ func _roll(act: ClassDrawer.Act, mist: Mist, now: float, delta: float) -> void:
 		mist.tall = drawer.floor_row() - box.position.y
 	elif mist.tall <= 0.0:
 		return  # told of when the fight was won already: there never was anybody to lie over
-	var toward: float = act.facing
+	if mist.toward == 0.0:
+		mist.toward = act.facing
+	var toward: float = mist.toward
 	var home: float = act.from.x
 	var sprite: CharacterSprite = drawer.world().character(act.source)
 	if sprite != null:
