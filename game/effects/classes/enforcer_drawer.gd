@@ -4,6 +4,9 @@ extends ClassDrawer
 ## ability's look is an [EnforcerLook] of its own, which this hands the ability's events and acts
 ## to; here is what the four share: the canvas behind the figures ([EnforcerBehind]) and the ice
 ## they are played on.
+##
+## As a fight begins it reads what the looks ask of everyone's sheets, so that no fight waits for a
+## sheet to be read in the middle of it.
 
 ## How fast the ice of a move runs out over the floor, and melts back to its hero once no move asks
 ## for it, in pixels a second.
@@ -42,6 +45,27 @@ func setup(stage: World) -> void:
 	_behind.stand_behind(self)
 	add_child(_behind)
 	add_child(ice)
+
+
+func _on_sim_event(event: SimEvent) -> void:
+	super(event)
+	if event.kind == SimEvent.Kind.ENCOUNTER_STARTED:
+		_read_figures()
+
+
+## Reads the figures of all in the fight that begins, if a hero of the class is in it.
+func _read_figures() -> void:
+	var battle: Battle = _world.simulation.expedition.battle
+	if battle == null or not battle.heroes.any(_is_one):
+		return
+	for hero: Combatant in battle.heroes:
+		EnforcerHatTrick.learn(_world.character(hero.id))
+	for monster: Combatant in battle.monsters:
+		SpriteBounds.box_of(_world.character(monster.id))
+
+
+func _is_one(hero: Combatant) -> bool:
+	return hero.def_id == class_id()
 
 
 ## A move wants ice in this frame, from [param from] on the floor to column [param to].

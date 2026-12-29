@@ -128,8 +128,37 @@ const TAIL: int = 7
 const TAIL_PIECE: float = 0.05
 const SHINES: float = 0.28
 const WEAPON: StringName = &"weapon"
+const NOTHING := Vector2i(-1, -1)
+
+## The middle of what is held in each sheet that has been read, by the sheet; [constant NOTHING] in
+## one with no weapon.
+static var _held: Dictionary[PixelSheet, Vector2i] = {}
 
 var _inks := PackedColorArray()
+
+
+## Reads what the hats and the lights ask of the sheets of hero [param sprite], in each of its
+## poses, but what is known already: a fight waits for no sheet to be read in the middle of it.
+static func learn(sprite: CharacterSprite) -> void:
+	if sprite == null or sprite.look.drawn_sheet == null:
+		return
+	SpriteBounds.box_of(sprite)
+	HeroHat.crown_of(sprite.look.sheet_path)
+	_middle_of_what_is_held(sprite.look.drawn_sheet)
+	if sprite.look.pose.is_empty():
+		var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(
+			sprite.look.hero_class, sprite.look.drawn_sheet
+		)
+		for pose: StringName in poses:
+			_middle_of_what_is_held(poses[pose])
+
+
+## The pixel of [param sheet] in the middle of the weapon it has, read now if it is not known.
+static func _middle_of_what_is_held(sheet: PixelSheet) -> Vector2i:
+	if not _held.has(sheet):
+		var held: bool = sheet.has_part(WEAPON)
+		_held[sheet] = SpriteBounds.opaque(sheet.part(WEAPON)).get_center() if held else NOTHING
+	return _held[sheet]
 
 
 func dress() -> void:
@@ -539,7 +568,7 @@ static func _flies(from: Vector2, to: Vector2, share: float) -> Vector2:
 func _weapon_of(id: int) -> Vector2:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	var sheet: PixelSheet = sprite.look.drawn_sheet
-	if sheet == null or not sheet.has_part(WEAPON):
+	var middle: Vector2i = _middle_of_what_is_held(sheet) if sheet != null else NOTHING
+	if middle == NOTHING:
 		return drawer.middle_of(id)
-	var box: Rect2i = SpriteBounds.opaque(sheet.part(WEAPON))
-	return on_figure(sprite, EnforcerStick.WEAPON, box.get_center())
+	return on_figure(sprite, EnforcerStick.WEAPON, middle)
