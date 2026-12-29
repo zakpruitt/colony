@@ -1,0 +1,124 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 2
+does = 4
+status = 11
+seconds = 2.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.7
+delay = 0.5
+repeats = 3
+every = 0.5
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 4
+does = 4
+scale = 0
+status = 3
+seconds = 4.0
+amount = 0.2
+delay = 1.5
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 2
+does = 4
+status = 11
+seconds = 3.0
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.7
+delay = 2.0
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"thick_as_soup"
+display_name = "Thick as Soup"
+description = "The mist stays for longer, and it cuts a fourth time."
+adds = Array[ExtResource("2")]([SubResource("effect_4"), SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 6
+seconds = 4.0
+amount = 1.4
+delay = 0.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"at_the_ankles"
+display_name = "At the Ankles"
+description = "Whoever it cuts is slower for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"whetstone"
+display_name = "Whetstone"
+description = "The blade is sharper, and the first three cuts bite harder."
+strengthens = 0.5
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 13
+seconds = 3.0
+amount = 0.5
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"lost_in_it"
+display_name = "Lost in It"
+description = "They can't see a thing, and half their strikes miss."
+needs = &"thick_as_soup"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 4
+does = 4
+scale = 0
+status = 3
+seconds = 6.0
+amount = 0.3
+delay = 1.5
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"old_wounds"
+display_name = "Old Wounds"
+description = "They bleed harder, and for longer."
+needs = &"whetstone"
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
+
+[resource]
+script = ExtResource("1")
+id = &"out_of_the_mist"
+display_name = "Out of the Mist"
+description = "Gone in the mist, it cuts them all three times. They bleed after."
+move = &"dash"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 10.0
+windup = 0.3
+ready_at_start = true
+aim = 0
+anywhere = true

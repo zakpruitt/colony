@@ -76,6 +76,15 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   reached nobody is never handed to a look (`LandingBook`): one whose ability ends with a stun starts its ending from
   its `tick`, on the tick the landing was due, as `BardEarworm` does. `test_420` fails on a look that goes in one frame.
 
+- **What a look draws up to a blow stays until the blow's landing takes it over.** A blow is told in the frame after its
+  time is up, so a cut that comes down only while the act is younger than that is gone for the one frame before it hits.
+  Go on drawing it until the landing has an act of its own (`drawer.find(&"fall", act.source)`, `ReaperLastStraw`).
+
+- **Look at a move over five enemies shoulder to shoulder, on a guardian, at a ledge and in a party that walks left**,
+  not only over three in a row. In a crowd whatever stands between them is lost behind them, a guardian that leans as
+  far as a goblin lies down, and only the lowest 4 rows over the floor are sure to be open: what comes up over a fight
+  stays under 64 pixels.
+
 - **A look paints in its own `tone()`, never its drawer's.** `drawer.tone()` is the class's: the two are
   the same until an ability skin is worn, so nothing shows the slip. A table of colours made from a
   tone is `AbilityLook.spark_colours()`, dropped with the tone in `dress`; one a look fills once
@@ -92,11 +101,14 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   writes both each frame. A test without a `World` asks before each `advance` of the sprite, as the world has it.
   When a move needs only some of a companion (the snake's head, but not its tail), let the companion lend that part
   the same way: a method that calls `loans.ask_companion()` and sets a flag, which its `give_back` clears
-  (`CharmerCompanion.take_head`, `ReaperCompanion.climb`).
+  (`CharmerCompanion.take_head`, `ReaperCompanion.come_apart`).
 - **Which act has the hero's figure is `ClassDrawer.figures`'**, and no other borrows it. An act that wants it takes it
   as it begins, in the wind-up as at the use (`figures.take(act)`), and asks for it in every frame (`figures.of(act)`):
   the sprite, or null once a stun, a fall, another ability, another act of its own or the fight's end has taken it. What
   else the act shows goes on without it. A drawer with an `_started` of its own calls `super` for it.
+- **A move that swings again later says in every frame until then that it has the figure**, though it changes nothing of
+  it (`loans.squeeze(Vector2.ONE)`, `ReaperLook._keep`). Its hero's next strike winds up 14 ticks after the use, 7 with
+  the strongest haste, takes the figure off with it and gives way only to a look that has something of it (`is_lent`).
 
 - **A class's own strike** (`<class id>_strike.gd`, a `HeroStrike`; `docs/standards.md`), and any look that throws
   something its hero has about it:
@@ -132,11 +144,29 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 - **A wind-up often comes to nothing, and what it shows is then gone in one frame.** One Dazzle in seven of the
   Lamplighter's loses its target in the wind-up, and two in three of those begin again on that very tick. `ClassDrawer`
   ends what was begun and tells the look first (`AbilityLook.dropped`): what had left the hero by then goes out where it
-  is, flies home (true keeps the act for that), or goes over to the next. A won fight cuts what is in the air in the
-  same way (`ending`). Look at both, a frame at a time.
+  is, flies home (true keeps the act for that), or goes over to the next. The figure has been given back by then: a look
+  that holds it in the wind-up takes it again there (`ReaperOutOfTheMist.dropped`), or its hero is whole for the few
+  frames between the two. A won fight cuts what is in the air in the same way (`ending`). Look at both, a frame at a
+  time.
 - **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
   lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
   (`LamplighterCompanion.let_moths_out`).
+- **The events of the tick a fight is won in are told when there is no fight any more.** `started` and `used` may find
+  `expedition.battle` null, and `chamber()` is null in a tunnel. Ask `simulation.party` for the heroes and
+  `drawer.standing` for who is there, and draw nothing at a place that nobody was found at. `HeroCardsFixture` tells a
+  wind-up and a use that way (`_check_it_lets_go`).
+- **What is up as a fight is won neither goes in one frame nor stands there.** The landings yet to come are dropped, and
+  `ending` is called on each act: let a cut close from where it is, and give whatever waits for a landing (a line drawn
+  a moment ahead of its cut, a bird between two pecks) an end of its own, as its landing never comes. An act cut to its
+  last tenth is as sudden as one that is gone. `HeroCardsFixture._check_a_win_in_its_middle` wins the fight on each
+  landing and in the tick before it and looks at every act by itself: call it for a new hero's four.
+- **Nobody is left to ask about in the frame a fight is won, and the hero stands up, turns round and walks off in it.**
+  So what closes in the air keeps the place and the way it had (`ReaperLook.draw_smear`), and what goes over the heads
+  of the enemies the height they last had: `box_of_enemies` is empty by then, and a line drawn over that shot up to the
+  top of the world.
+- **Keep what is so apart from what is drawn of it.** The mist's edge comes after the row of enemies, a few pixels a
+  frame, so that it does not jump as the last one falls; whatever goes by where they stand (the place a cut is made
+  from) reads the row, never the edge.
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
@@ -153,6 +183,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   its edge to either side, places off the eyes to sit on or to wear something. `LamplighterSpots.to_world` brings them
   to the figure as it stands, in any pose, turned, squeezed or thrown back.
 
+- **Read a sheet before the fight, not in it.** The first `SpriteBounds.opaque` of a region looks at each of its pixels
+  (0.6 ms in the frame of a blow), and so does the first `body_rect` of a sheet; every `opaque` makes a key too. Ask for
+  each fighter's `SpriteBounds.box_of` at `ENCOUNTER_STARTED` (`ReaperDrawer._look_them_over`), which reads all its
+  parts at once, and keep a box a look goes by every frame in the act's shape. A hero's poses are sheets of their own
+  (`HeroPoses.of`), its weapon in another place on each: read what it holds in all of them (`_learn_weapon` there).
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push

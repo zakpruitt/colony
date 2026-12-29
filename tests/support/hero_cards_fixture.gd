@@ -12,7 +12,9 @@ extends DrawnAbilitiesFixture
 ## For how a move is drawn the same fight stands wide apart ([method _stand_apart]), and
 ## [method _check_it_lets_go] holds that whatever cuts a move short, its hero is whole again. Of a
 ## move whose use the game skipped, [method _check_what_lands_unannounced] holds that the rest is
-## where it belongs.
+## where it belongs; and [method _check_a_win_in_its_middle] that a blow which wins the fight is
+## seen, and that nothing of the move goes at once or stays. [method _check_its_moment] holds that
+## the showcase plays all four.
 ##
 ## What lives beside the hero moves on with every frame, as in the game: its companion, its blinks.
 
@@ -25,12 +27,29 @@ const LONGEST: int = 300
 ## Where its allies stand behind the hero while what is drawn is looked at, in tiles, in the order
 ## of their roles.
 const BEHIND_IT: Array[float] = [2.0, 3.5, 5.0]
-## The ticks a party that has won is watched for as it walks on.
+## The ticks a party that has won is watched for as it walks on, and how many of them something of a
+## move may still be on its way out.
 const WALKS_ON: int = 40
+const GOES_OUT_BY: int = 12
 ## The ticks a landing whose use was skipped is watched for, and how many pixels behind its hero
 ## nothing of it is.
 const LANDS_FOR: int = 3
 const BEHIND: int = 40
+## A seed whose party walks to the right and meets five within 200 ticks, for a check that takes
+## many fights; and how many frames a tick is shown in there, once there is something to see.
+const SOON: int = 387
+const COARSE: int = 3
+## What is seen of a move once the fight is won, in those frames and in pixels: the share of it that
+## is there yet at once, how soon after that a blow which won it is looked for, what goes in one
+## frame without being missed, in how many frames the rest has gone by half at least, or blinked,
+## and for how many nothing stands still; and the tiles round the room a burst may go out into.
+const THERE_YET: float = 0.25
+const A_MOMENT: int = 2
+const SPECK: int = 24
+const GOES_IN: int = 4
+const BLINKS_IN: int = 8
+const STANDS_STILL: int = 15
+const ROUND_THE_ROOM: int = 4
 ## The effects that strike somebody.
 const STRIKES: Array[AbilityEffect.Does] = [
 	AbilityEffect.Does.DAMAGE, AbilityEffect.Does.REPEAT, AbilityEffect.Does.UNDO
@@ -45,15 +64,24 @@ const SAID: Dictionary[SimEvent.Kind, String] = {
 }
 ## And a blow, or as much of it, that a shield took.
 const INTO_A_SHIELD: String = "%s hits %s's shield for %d"
+## How a table of [method _check_cards] says at once what is so of enemy 1, enemy 2 and enemy 3.
+const EVERY_ENEMY: String = "every enemy"
 
 ## Where the enemies stand while what is drawn is looked at, in tiles from the hero: the first
 ## alone within 2 of it, and none near enough to another for what is drawn at both to meet. A
 ## script may set its own.
 var _apart: Array[float] = [1.9, 4.0, 6.0]
+## The looks that are gone in the very frame in which a fight is won: what lies on the enemies, who
+## fall, and what stood in for the hero's figure, which is back. A script names its own.
+var _gone_with_the_fight: Array[StringName] = []
 
 
 ## The party of the script's seed walks to the right, which is where the calm fight has the enemies.
+## The last fight's world goes first: for as long as it is in the tree each real frame plays it too.
 func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
+	if is_instance_valid(_world):
+		_world.free()
+		_fx.free()
 	super(augments, hurt)
 	_frame_parts.append(_live_on)
 	var way: int = PartyPlaces.world_facing(_sim.expedition)
@@ -309,9 +337,21 @@ func _five_of_each() -> Array[StringName]:
 	return found
 
 
+## The lines of [param of], what is said of every enemy told of each. Of such lines that follow each
+## other and begin alike all come for enemy 1 first, then all for enemy 2, as in a fight.
 static func _lines(of: Array) -> Array[String]:
 	var lines: Array[String] = []
-	lines.assign(of)
+	var at: int = 0
+	while at < of.size():
+		var first: String = of[at]
+		var begins: String = first.get_slice(EVERY_ENEMY, 0) + EVERY_ENEMY
+		var until: int = at + 1
+		while until < of.size() and (of[until] as String).begins_with(begins):
+			until += 1
+		for i: int in 3 if first.contains(EVERY_ENEMY) else 1:
+			for line: String in of.slice(at, until):
+				lines.append(line.replace(EVERY_ENEMY, "enemy %d" % (i + 1)))
+		at = until
 	return lines
 
 
@@ -406,7 +446,8 @@ func _thrown() -> Array[int]:
 
 ## However the hero's [param ability] is cut short, at each of [param moments] (ticks after its use,
 ## below 0 in its wind-up), the hero has all its parts again at once; [param another] is what it
-## begins instead. The fight is won in the end, in the middle of one more.
+## begins instead. The fight is won in the end, in the middle of one more: a second later nothing of
+## that is left, nor of one that began or was used on the very tick a fight was won in.
 func _check_it_lets_go(ability: StringName, moments: Array, another: StringName) -> void:
 	var ways: Dictionary[String, Callable] = {
 		"stunned": _stunned,
@@ -429,10 +470,24 @@ func _check_it_lets_go(ability: StringName, moments: Array, another: StringName)
 	var middle: int = moments[1]
 	_play_a_move(ability, middle)
 	_fell_all()
+	var late: Array[SimEvent.Kind] = [SimEvent.Kind.ABILITY_STARTED, SimEvent.Kind.ABILITY_USED]
 	for i: int in WALKS_ON:
 		_play_tick()
 		if _battle == null:
 			_check_it_is_whole("%s: walking on, %d" % [ability, i])
+		if (i + 1) % GOES_OUT_BY == 0:
+			assert_eq(_drawer().acts().size(), 0, "%s: gone %d ticks after" % [ability, i])
+			if not late.is_empty():
+				_tell_late(ability, late.pop_front() as SimEvent.Kind)
+
+
+## The hero's last [param kind] event of [param ability] is told once more, with the fight won on
+## that very tick: by the time it is told there is no fight any more.
+func _tell_late(ability: StringName, kind: SimEvent.Kind) -> void:
+	assert_null(_battle, "%s: (no other fight has begun)" % ability)
+	var told: SimEvent = _heard_since(0, ability, kind)
+	told.tick = _sim.tick
+	_hear([told, SimEvent.new(SimEvent.Kind.ENCOUNTER_ENDED, _sim.tick, -1, -1, 0, true)])
 
 
 ## With the use of the hero's [param ability] in a stretch the game skipped, each blow of it that
@@ -470,6 +525,20 @@ func _blows_to_come(ability: StringName, used: int) -> Array[int]:
 	return ticks
 
 
+## In the hero's moment of the showcase each of its four abilities is used.
+func _check_its_moment() -> void:
+	const SCENE: String = "res://game/dev/showcase.tscn"
+	var showcase: Showcase = (load(SCENE) as PackedScene).instantiate() as Showcase
+	add_child_autofree(showcase)
+	showcase.set_process(false)
+	var moment := StringName(_class + Showcase.CLASS_MOMENT)
+	showcase.skip_to(moment)
+	assert_eq(showcase.moment(), moment, "setup: it has one")
+	while showcase.moment() == moment:
+		showcase.advance(STEP)
+	assert_true(showcase.evidence.get(moment, false) as bool, "each of its four is used")
+
+
 ## The hero's figure is drawn where it stands, upright and as big as it is, in no pose, its
 ## companion beside it. With [param slack] it may be that share smaller, as many radians over, and a
 ## pixel from its place for every twentieth of it.
@@ -487,14 +556,21 @@ func _check_it_is_whole(what: String, slack: float = 0.0) -> void:
 	assert_false(alone, "%s: with its companion" % what)
 
 
-## The first enemy stuns the hero.
-func _stunned() -> void:
-	var stun := AbilityEffect.new()
-	stun.does = AbilityEffect.Does.STATUS
-	stun.status = AbilityEffect.Status.STUNNED
-	stun.seconds = 0.2
-	BattleStatuses.apply(_battle, _battle.monsters[0], _fighter(), stun, &"")
+## [param who], or the hero, is stunned for [param seconds].
+func _stunned(who: Combatant = null, seconds: float = 0.2) -> void:
+	_under(AbilityEffect.Status.STUNNED, who if who != null else _fighter(), seconds)
 	_play_tick()
+
+
+## [param who] is under status [param kind] for [param seconds], from an ally of the hero's: one
+## that can't be touched is out of the enemies' reach.
+func _under(kind: AbilityEffect.Status, who: Combatant, seconds: float) -> void:
+	var effect := AbilityEffect.new()
+	effect.does = AbilityEffect.Does.STATUS
+	effect.status = kind
+	effect.seconds = seconds
+	var ally: Combatant = _battle.heroes[1 if _battle.heroes[0].id == _user else 0]
+	BattleStatuses.apply(_battle, ally, who, effect, &"")
 
 
 func _begins(ability: StringName) -> void:
@@ -511,3 +587,160 @@ func _let_it_be() -> void:
 	_battle.echoes.clear()
 	_drawer().clear()
 	_play_to(_sim.tick + LAST_BLOWS)
+
+
+# --- The fight is won ---------------------------------------------------------------
+
+
+## However the fight is won while the hero's [param ability], with all that can be taken, goes on, a
+## blow of it that wins it is seen, and what is seen from then on goes: nothing of it from one frame
+## to the next, nothing of it is left standing, and nothing shoots off to nowhere because nobody is
+## there any more. The fight is won by each blow of its own, and by another in the tick before each
+## landing; with nothing to come after the use, a second after that.
+func _check_a_win_in_its_middle(ability: StringName) -> void:
+	var its_own_seed: int = _fight_seed
+	_fight_seed = SOON
+	var landings: Dictionary[int, Array] = _landings_of(ability)
+	for after: int in landings:
+		var by_another: int = 0
+		if after > 0:
+			by_another = await _check_it_goes(ability, after, [])
+		if not landings[after].is_empty():
+			var by_it: int = await _check_it_goes(ability, after, landings[after])
+			assert_gt(by_it, by_another, "%s: its blow at %d is seen" % [ability, after])
+	_fight_seed = its_own_seed
+
+
+## The ticks after a use of the hero's [param ability] in which something of it lands, the use's own
+## among them if it strikes, each with the ids of those it strikes.
+func _landings_of(ability: StringName) -> Dictionary[int, Array]:
+	_fight_unseen(ability)
+	var from: int = _heard.size()
+	var used: int = _cast(ability).tick
+	_play_to(used + 1)
+	while not _battle.echoes.is_empty():
+		_play_tick()
+	var found: Dictionary[int, Array] = {}
+	for event: SimEvent in _heard.slice(from):
+		var its: bool = event.source_id == _user and event.ability_id == ability
+		var lands: bool = event.kind in [SimEvent.Kind.HIT, SimEvent.Kind.EFFECT_LANDED]
+		if its and lands and event.status < 0:
+			var those: Array = found.get_or_add(event.tick - used, [])
+			if event.kind == SimEvent.Kind.HIT and not those.has(event.target_id):
+				those.append(event.target_id)
+	if found.keys().all(func(after: int) -> bool: return after == 0):
+		found[Simulation.TICKS_PER_SECOND] = []
+	return found
+
+
+## A fight in which the hero has all that can be taken, wide apart and ready for [param ability]. It
+## is not looked at yet: each tick of it is a frame, and what was under way is over.
+func _fight_unseen(ability: StringName) -> void:
+	_tick_frames = 1
+	_settle_ticks = 1
+	_fight(_five_of_each())
+	_battle.echoes.clear()
+	_stand_apart(ability)
+
+
+## Such a fight, looked at from here on, in [constant COARSE] frames a tick: one to be won.
+func _fight_to_win(ability: StringName) -> void:
+	_fight_unseen(ability)
+	_tick_frames = COARSE
+	_frame_seconds = GAME_STEP * GAME_STEPS_PER_TICK / COARSE
+
+
+## The fight is won [param after] ticks after a use of the hero's [param ability], by the blow of it
+## that comes then and strikes those of [param by], or without anybody there by another before it
+## comes. How many pixels and sparks of it are seen a moment after.
+func _check_it_goes(ability: StringName, after: int, by: Array) -> int:
+	_fight_to_win(ability)
+	var began: SimEvent = _cast(ability, SimEvent.Kind.ABILITY_STARTED)
+	_play_to(began.tick + began.amount + after - 1)
+	var near: Rect2i = _sim.expedition.chamber().rect.grow(ROUND_THE_ROOM)
+	var shown: Dictionary[ClassDrawer.Act, Array] = {}
+	var before: int = 0
+	if after > 0:  # until the use it is the wind-up's, which is over with that whoever wins
+		before = _look_at_each_act(shown, await _each_act_alone())
+	for monster: Combatant in _battle.monsters.slice(0, 3):
+		if by.has(monster.id):
+			monster.health = 1
+		else:
+			_battle._die(monster)
+	var what: String = (
+		"%s, won at %d by %s" % [ability, after, "another" if by.is_empty() else "it"]
+	)
+	var seen: int = 0
+	for frame: int in GOES_OUT_BY * _tick_frames:
+		_play_frames()
+		var pixels: int = _look_at_each_act(shown, await _each_act_alone())
+		if frame == 0:
+			assert_gte(pixels, floori(before * THERE_YET), "%s: most is there yet" % what)
+		elif frame == A_MOMENT:
+			seen = pixels + _drawer().sparks()
+		if _drawer().acts().is_empty():
+			break
+	assert_null(_battle, "%s: (it is won)" % what)
+	assert_eq(_drawer().acts().size(), 0, "%s: all of it goes" % what)
+	for act: ClassDrawer.Act in shown:
+		_check_its_last_frames(shown[act], "%s: %s" % [what, act.look])
+		var out: int = 0
+		for picture: Dictionary in shown[act]:
+			for place: Vector2i in picture:
+				out += 0 if near.has_point(place / World.TILE) else 1
+		assert_eq(out, 0, "%s: %s shoots off nowhere" % [what, act.look])
+	return seen
+
+
+## Adds the picture each act has in [param now] to those it has had in [param shown], but for those
+## that are gone with the fight. The pixels of all of them.
+func _look_at_each_act(
+	shown: Dictionary[ClassDrawer.Act, Array], now: Dictionary[ClassDrawer.Act, Dictionary]
+) -> int:
+	var pixels: int = 0
+	for act: ClassDrawer.Act in now:
+		if not _gone_with_the_fight.has(act.look):
+			(shown.get_or_add(act, []) as Array).append(now[act])
+			pixels += now[act].size()
+	return pixels
+
+
+## [param pictures] of one act, frame by frame as the fight is won, are of something that goes.
+func _check_its_last_frames(pictures: Array, what: String) -> void:
+	var sizes: Array[int] = []
+	var still: int = 0
+	for i: int in pictures.size():
+		sizes.append((pictures[i] as Dictionary).size())
+		var as_before: bool = i > 0 and sizes[i] > SPECK and pictures[i] == pictures[i - 1]
+		still = still + 1 if as_before else 0
+		if still == STANDS_STILL:
+			fail_test("%s stands still: %s" % [what, sizes])
+	while not sizes.is_empty() and sizes[-1] == 0:
+		sizes.pop_back()
+	if sizes.is_empty():
+		return
+	var lately: int = sizes.slice(-GOES_IN).max()
+	var blinks: bool = sizes[0] > 0 and sizes.slice(-BLINKS_IN).has(0)
+	var goes: bool = sizes[-1] <= SPECK or sizes[-1] * 2 <= lately
+	assert_true(goes or blinks, "%s is not gone from one frame to the next: %s" % [what, sizes])
+
+
+## What each act of the drawer's shows in this frame, painted alone: its pixels by place, those
+## behind the figures with them.
+func _each_act_alone() -> Dictionary[ClassDrawer.Act, Dictionary]:
+	var drawer: ClassDrawer = _drawer()
+	var found: Dictionary[ClassDrawer.Act, Dictionary] = {}
+	var paint := func() -> void:
+		drawer.recording = true
+		for act: ClassDrawer.Act in drawer.acts():
+			drawer.recorded = {}
+			drawer._draw_act(act)
+			if act.shown_by.has_method(&"draw_behind"):
+				act.shown_by.call(&"draw_behind", act, drawer)
+			found[act] = drawer.recorded
+		drawer.recorded = {}
+	drawer.draw.connect(paint, CONNECT_ONE_SHOT)
+	drawer.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return found

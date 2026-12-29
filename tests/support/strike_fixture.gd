@@ -246,7 +246,7 @@ func _is_whole() -> bool:
 	)
 	stays = stays and sprite.loans.squeezed == Vector2.ONE
 	var mist := sprite.companion as ReaperCompanion
-	stays = stays and (mist == null or mist._climbed == 0.0)
+	stays = stays and (mist == null or mist.apart == 0.0)
 	var still: bool = true
 	if _own_strike().stage == HeroStrike.Stage.REST:
 		for shown: Node in _own_strike().get_children():

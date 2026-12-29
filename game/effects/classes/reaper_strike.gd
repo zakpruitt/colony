@@ -15,10 +15,10 @@ const RADII: Vector2 = Vector2(22, 25)
 const SWEEP: Vector2 = Vector2(-56, 100)
 ## How far from the middle of the one it strikes it stands as it chops.
 const STANDS_OFF: float = 31.0
-## How many rows the mist climbs to have all of its robe, and how much of it the mist has when the
-## blade and the ribbon go out too, and only its eyes are left.
-const ROWS: float = 48.0
+## How much of it the mist has when the blade and the ribbon go out too, and only its eyes are left;
+## and how far apart it is by then ([method ReaperCompanion.come_apart]).
 const ONLY_EYES: float = 0.8
+const APART: float = 0.91
 ## On its way there, as shares of the time from the wind-up to the blow: from when to when the mist
 ## takes it, and from when to when it lets it out again.
 const TAKEN: Vector2 = Vector2(0.0, 0.32)
@@ -30,7 +30,8 @@ const LET_OUT_HOME: Vector2 = Vector2(0.7, 1.0)
 ## it has not taken anywhere yet.
 const FAR: float = 16.0
 const LETS_GO: float = 3.0
-## How thick the mist is that rolls, half way.
+## How thick the mist is that rolls, half way. It sets out as thick as the bank at its hero's feet,
+## which is not seen meanwhile, and ends as thick as that.
 const THICK: float = 1.25
 ## The ticks before the blow in which the arc is swept, and after it in which it goes.
 const DOWN: float = 1.0
@@ -91,8 +92,7 @@ func _falls_on() -> float:
 
 
 func _began() -> void:
-	var worn: Color = tone().colour.lerp(ReaperCompanion.FOG, ReaperCompanion.FOG_SHARE)
-	_misty.set_shader_parameter(ReaperCompanion.COLOUR, worn)
+	_misty.set_shader_parameter(ReaperCompanion.COLOUR, ReaperCompanion.mist_of(tone()))
 	if not late.is_finite():
 		_be_home()
 	_was = from + _aside if _aside != Vector2.ZERO else Vector2.INF
@@ -153,7 +153,7 @@ func _borrow(sprite: CharacterSprite) -> void:
 	if _gone >= ONLY_EYES:
 		sprite.loans.hide_figure()
 	elif _gone > 0.0:
-		(sprite.companion as ReaperCompanion).climb(_gone * ROWS)
+		(sprite.companion as ReaperCompanion).come_apart(_gone / ONLY_EYES * APART)
 
 
 ## The mist takes it where it stands and lets it out beside the one it strikes.
@@ -211,9 +211,10 @@ func _roll() -> void:
 		rolled = inverse_lerp(TAKEN_BACK.x, 1.0, gone_by(lands, home)) if fades else 1.0
 	rolled = clampf(rolled, 0.0, 1.0)
 	var spot: Vector2 = starts.lerp(ends, smoothstep(0.0, 1.0, rolled)) + World.FEET_LIFT
-	_thick = sin(rolled * PI) * THICK if rolled < 1.0 else 0.0  # sin(PI) is a little above it
-	if _had_thick > 0.0:
-		_thick = maxf(_thick, _had_thick * _left())
+	var bank: float = lerpf(_bank_at(starts), _bank_at(ends), rolled)
+	_thick = lerpf(bank, THICK, sin(rolled * PI)) if rolled > 0.0 and rolled < 1.0 else 0.0
+	if _had_thick > 0.0 and _left() > 0.0:
+		_thick = maxf(_thick, lerpf(bank, _had_thick, _left()))
 		spot = spot.lerp(_had_bank, _left())
 	_mist.visible = _thick > 0.0
 	if _mist.visible:
@@ -222,6 +223,11 @@ func _roll() -> void:
 		_misty.set_shader_parameter(ReaperCompanion.FEET, _mist.global_position)
 		var sprite: CharacterSprite = _world.character(hero)
 		_misty.set_shader_parameter(ReaperCompanion.CLOCK, sprite.companion.clock)
+
+
+## How thick a bank its hero has at its feet at [param stands]: none where it is off the floor.
+func _bank_at(stands: Vector2) -> float:
+	return 1.0 if stands.y == from.y else 0.0
 
 
 func _draw_mist() -> void:

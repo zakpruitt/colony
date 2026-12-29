@@ -448,6 +448,8 @@ func _draw_watch(act: ClassDrawer.Act, stop: Stop) -> void:
 ## Over each ally that is healed a brush goes from side to side, down it, and dust flies ahead of
 ## it.
 func _draw_brushes(act: ClassDrawer.Act) -> void:
+	if act.life - act.age < 0.3 and DrawerMath.blinked(act.age):
+		return
 	var share: float = act.age / DUSTS
 	var side: float = cos(share * SWEEPS * TAU)
 	var way: float = 1.0 if sin(share * SWEEPS * TAU) < 0.0 else -1.0

@@ -53,11 +53,17 @@ var _shown: Array[Shown] = []
 ## The frames a tick is shown in. A test that only counts what shows takes one, set before its
 ## fight; the next test has them all again.
 var _tick_frames: int = GAME_STEPS_PER_TICK
+## The ticks a fight settles for as it begins. A test that takes many fights and ends what is under
+## way itself takes fewer, set before its first; the next test has them all again.
+var _settle_ticks: int = SETTLE_TICKS
 ## The next frame's place in its tick: at 0 it steps one.
 var _tick_frame: int = 0
 
 var _class: StringName
 var _fight_seed: int
+## The classes that stand beside the hero in a fight, each in its role's place, for the first
+## party's own. A test names them before its fight; the next test has the first party again.
+var _beside: Array[StringName] = []
 
 
 ## The script draws [param class_id]'s abilities, its fights on [param seed_value].
@@ -70,6 +76,8 @@ func _of_class(class_id: StringName, seed_value: int) -> void:
 func before_each() -> void:
 	super()
 	_tick_frames = GAME_STEPS_PER_TICK
+	_settle_ticks = SETTLE_TICKS
+	_beside = []
 
 
 ## Two real frames, in which the particles the fights retired are freed: GUT lists every one that
@@ -92,6 +100,8 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 	if hero == null:
 		hero = stand_in(_sim.party, _class)
 		_sim.party.artifacts.assign([_class])
+	for class_id: StringName in _beside:
+		stand_in(_sim.party, class_id)
 	_user = hero.id
 	hero.set_talents(_nodes(augments))
 	CharacterSprite._created = 0  # each figure's phase, where a bat's wings are, is the same
@@ -120,7 +130,7 @@ func _fight(augments: Array[StringName] = [], hurt: bool = false) -> void:
 			fighter.abilities = []
 			fighter.pending_action = null
 	_frame(0)
-	for i: int in SETTLE_TICKS:
+	for i: int in _settle_ticks:
 		_hush()  # each tick, as a use sets its ability's cooldown
 		_frame(1)
 	_hush()

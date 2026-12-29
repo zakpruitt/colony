@@ -29,8 +29,9 @@ class Again:
 	## When they land, each moment once: All of You's come with one of the ally's own.
 	var moments := PackedFloat32Array()
 	var whole: bool = false
-	## The act's age as the face began to go.
+	## The act's age as the face began to go, and as the fight was over.
 	var closes: float = INF
+	var over: float = INF
 
 
 ## Whom one landing struck, by where each stood, and from where.
@@ -243,6 +244,7 @@ func ending(act: ClassDrawer.Act) -> void:
 		return
 	var again: Again = drawer.shape_of(act) as Again
 	again.closes = minf(again.closes, act.age)
+	again.over = act.age
 	DrawerMath.play_out(act, again.closes + CLOSES)
 
 
@@ -278,16 +280,18 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	if again.whole:
 		ClockmakerDial.rim(canvas, middle, SIZE + 3, lines.dim, 1.0, gone, floor_at)
 	for beat: Beat in again.beats:
-		if beat.augment == ALL_OF_YOU:
-			_draw_small_faces(canvas, act.age - beat.at + LEADS, floor_at)
+		var opens: float = beat.at - LEADS
+		if beat.augment == ALL_OF_YOU and opens < again.over:
+			_draw_small_faces(canvas, act.age - opens, act.age - again.over, floor_at)
 
 
-## The small faces at the allies' feet, [param since] seconds after they began to open.
-func _draw_small_faces(canvas: DrawerCanvas, since: float, floor_at: float) -> void:
+## The small faces at the allies' feet, [param since] seconds after they began to open: with the
+## fight over they close, [param over] seconds after it.
+func _draw_small_faces(canvas: DrawerCanvas, since: float, over: float, floor_at: float) -> void:
 	if since < 0.0 or since > LEADS + CLOSES * 2.0:
 		return
 	var open: float = clampf(since / LEADS, 0.0, 1.0)
-	var gone: float = clampf((since - LEADS - CLOSES) / CLOSES, 0.0, 1.0)
+	var gone: float = clampf(maxf(since - LEADS - CLOSES, over) / CLOSES, 0.0, 1.0)
 	for hero: Hero in drawer.world().simulation.party.heroes:
 		if drawer.standing(hero.id):
 			var middle: Vector2 = feet_of(hero.id) - Vector2(0.0, SMALL_UP)

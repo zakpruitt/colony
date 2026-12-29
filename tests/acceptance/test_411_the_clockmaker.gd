@@ -507,6 +507,13 @@ func _check_it_walks_on(ability: StringName) -> void:
 	assert_eq(_drawer().acts().size(), 0, "%s: and nothing of it goes on" % ability)
 
 
+## R9 of specs/408-the-reaper/spec.md, which holds for every hero on this fixture: however the fight
+## is won in the middle of a move, by a blow of it or by another's, all that is seen of it goes.
+func test_r4_a_win_in_its_middle() -> void:
+	for ability: StringName in _four:
+		await _check_a_win_in_its_middle(ability)
+
+
 # --- R6 ------------------------------------------------------------------------
 
 

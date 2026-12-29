@@ -35,11 +35,15 @@ const STURDY: Dictionary = {
 	"attack_range": 1000.0,
 	"move_speed": 0.0
 }
-## The stage the parties of every node are hard pressed on.
+## The stage the parties of every node fight on: somebody is hurt there, and none of them loses.
 const HARD_STAGE: int = 26
 ## Ticks a played fight keeps a hero hurt: whoever acts on a hurt ally has its turn before another
 ## has healed it.
-const HURT_FOR: int = 30
+const HURT_FOR: int = 100
+## How many times what [method to_a_long_fight] gives them the monsters of a played fight have, so
+## that it goes on well after the last ability's first blow: Pass the Flame's one comes six seconds
+## after its use.
+const LONGER: int = 3
 const FOUR: Array[StringName] = [&"knight", &"rogue", &"bard", &"cleric"]
 
 ## Of the staged fight in hand: each blow that said something else than what dealt it, and by what
@@ -364,6 +368,9 @@ func test_r2_the_tally_names_it() -> void:
 		four.assign(classes)
 		var sim: Simulation = full_party(four, HARD_STAGE)
 		to_a_long_fight(sim)
+		for monster: Combatant in sim.expedition.battle.monsters:
+			monster.max_health *= LONGER
+			monster.health = monster.max_health
 		var heroes: Array[Combatant] = sim.expedition.battle.heroes
 		var told: Array[SimEvent] = sim.drain_events()
 		told = told.slice(_kinds_of(told).rfind(SimEvent.Kind.ENCOUNTER_STARTED))

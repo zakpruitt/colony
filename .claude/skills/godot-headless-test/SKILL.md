@@ -61,7 +61,9 @@ any four grown heroes, or one name with a number laid on it), `GuardianFixture`,
 battle nobody watches), `QuietFightFixture` (one in which nobody does anything of itself, so a blow, a status or a
 use dealt by hand is all there is), `AbilityScreenFixture`, `DrawnAbilitiesFixture`, `HeroCardsFixture` (one hero's
 four moves, each alone in a calm fight that is drawn: what its cards promise, told second by second, where the enemies
-stand to be looked at, that it lets go of its figure, and that what lands of a use the game skipped is in its place),
+stand to be looked at, that it lets go of its figure, that what lands of a use the game skipped is in its place, and
+that what is up as the fight is won goes; an enemy it fells is lying there for the rest of that fight, and what only the
+lent figure shows, a lean or a mist, is not in `_snap`: ask the sprite),
 `ScriptedMonsterFixture`,
 `MovesFixture`, `ResourcesFixture`. The comment under `extends` says what each is for.
 
@@ -154,7 +156,9 @@ Hardly any of the suite's time is waiting on a clock: the tests step the thing t
   when the test is about what happens between ticks.
 - **Things built.** A `Main` is about a quarter of a second to build (twice that for the first in a process).
   A test that needs the sim alone builds no `Main`, one that needs a HUD takes `HudFixture`, and a loop over
-  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other.
+  classes or seeds builds its `Main` once outside the loop when the cases cannot leak into each other. What a test
+  has built stays in the tree until it ends, and every awaited frame plays all of it: with 25 fights behind it a
+  picture took 55 ms and not 8. Free the last one before the next (`HeroCardsFixture._fight`).
 - **Long runs of the simulation.** Ten minutes of a fresh game are 0.4 s, and a late game several
   times that. A test that plays to a milestone over many seeds pays for every seed: keep the seeds
   the requirement names (`PATH_SEEDS`), not more, and as few as still notice the broken code. Two hours of a
@@ -199,6 +203,15 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   source. `test_219` sent its levels the other way round, and so passed over stats that no level had ever flashed (spec
   398). Have the simulation send it (`sim.expedition.bench.give(hero, xp)`, then `_hear(sim.expedition.drain_events())`),
   or copy the ends from the `_emit` that does.
+- **Take each thing a look draws out, one at a time, and see its test fail.** A script that makes one change in a copy of
+  the tree (`.shots/`), plays the one test there and puts the file back does a hundred in half an hour beside your work.
+  Of 120 things the Reaper's four moves draw 45 could go with every test passing, and asking for each of them found a cut
+  that was gone for a frame. Most holes were a "more light than before" where something else is lit as well: look where
+  only that one thing can be.
+- **Set a limit halfway between what it reads with the thing there and what it reads without.** Have a copy's
+  `addons/gut/test.gd` print the numbers each assert compares, and look at the nearest: of the Reaper's 250 kinds eight
+  were a few pixels from one side (87 where 93 was the limit), which the next small change to its look would have set off
+  for nothing.
 - Assert the outcome the requirement names. "No error occurred" and "the method was called" are not outcomes.
 - A comparison of a count with sums made in the test passes when both are 0. Spec 045's Healing check on the
   last fight passed with healing left out of it, because that fight had no healing; make the test wait for
@@ -243,6 +256,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
   with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among
   the `test_1` scripts until it sorted by text.
+- **See a new test pass once by itself** (`-gunit_test_name=<test>`, by hand under `timeout`), not only behind its
+  script's others: what they left in a static can be all it stands on. "No sheet is read in a fight" (spec 408) passed
+  in its script and failed alone, and one of the late readings it had hidden was a real one. A thing taken out to see
+  such a test fail proves nothing either, as it fails with the thing in place.
 - A check of an ability's repeats (`test_380_every_class`'s `_check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
   let the battle's last tick end the fight (`Battle.MAX_TICKS`: it ends as a loss, every hero falls at once),

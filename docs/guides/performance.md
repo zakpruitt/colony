@@ -126,6 +126,12 @@ What is hidden never draws, and `draws_of(item)` hears that item and none of its
 own draws can hold 0 to 0. A test that something costs little holds that what does not show is not moved: read the
 clocks of its whole branch before and after a frame (`CastFixture._clocks_of`, `test_416`'s `test_r4_what_it_costs`).
 
+A drawer is weighed in such a test too, on `HeroCardsFixture`, every augment taken, in turns with the classes there are.
+Headless, the nine of today take a median of 40 to 230 microseconds a frame, and 1.1 ms at the most. To make one quicker
+keep each frame's pixels (`_snap`) from before, and compare. The Reaper's took a third less for the same picture once it
+asked for a part's transform once a frame and not once a pixel, painted runs of one colour, and had its swing's arc as
+a table.
+
 What is not a frame of play (a window being made, a test) is weighed with the engine's own profiler, which
 works headless: `godot_console --headless -d --profiling --path . -s <script.gd> < /dev/null` prints, about
 once a second and for each long frame, every function's calls and its time, with and without what it calls.
