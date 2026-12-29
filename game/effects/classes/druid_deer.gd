@@ -153,7 +153,8 @@ static func _frame(gone: float, size: float) -> int:
 # --- The skeleton -------------------------------------------------------------
 
 
-## A deer as it is worked out: whole pixels, x ahead of its middle and y up from the floor.
+## A deer as it is worked out from places ahead of its middle and up from the floor: its pixels are
+## held as a picture's are, down from the floor.
 class Sketch:
 	extends RefCounted
 	const SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
@@ -184,7 +185,7 @@ class Sketch:
 				var off: Vector2 = Vector2(x, y + 0.5) - a
 				var share: float = clampf(off.dot(along) / long, 0.0, 1.0)
 				if off.distance_to(along * share) <= lerpf(wide.x, wide.y, share):
-					into[Vector2i(x, y)] = true
+					into[Vector2i(x, -y)] = true
 
 	## A chain of bones of its body.
 	func chain(joints: Array) -> void:
@@ -222,7 +223,7 @@ class Sketch:
 			var b: Vector2 = at(to) * size
 			var steps: int = maxi(ceili(maxf(absf(b.x - a.x), absf(b.y - a.y))), 1)
 			for step: int in steps + 1:
-				last = Vector2i(a.lerp(b, float(step) / steps).round())
+				last = Vector2i((a.lerp(b, float(step) / steps) * Vector2(1.0, -1.0)).round())
 				lines[last] = ink
 		lines[last] = tip
 
@@ -236,19 +237,14 @@ class Sketch:
 		for place: Vector2i in lines:
 			if lines[place] != "m" or near.has(place):
 				inked[place] = lines[place]
-		var box := Rect2i(Vector2i.ZERO, Vector2i.ONE)
 		for place: Vector2i in inked.keys():
 			for side: Vector2i in SIDES:
 				if not inked.has(place + side):
 					inked[place + side] = "#"
-			box = box.merge(Rect2i(place - Vector2i.ONE, Vector2i(3, 3)))
-		var rows := PackedStringArray()
-		for y: int in range(box.end.y - 1, -1, -1):
-			var row: String = ""
-			for x: int in range(box.position.x, box.end.x):
-				row += inked.get(Vector2i(x, y), ".")
-			rows.append(row)
-		return DruidStamp.new(rows, Vector2i(-box.position.x, rows.size() - 1))
+		for place: Vector2i in inked.keys():
+			if place.y > 0:
+				inked.erase(place)
+		return DruidStamp.of(inked)
 
 	## The ink of a pixel of its body: its edges are lit, and it is dark inside.
 	func _of_body(place: Vector2i) -> String:

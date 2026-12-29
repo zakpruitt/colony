@@ -20,6 +20,10 @@ const KINDS: int = 3
 const BUD: int = 6
 ## How much wider than high one is.
 const WIDER: float = 1.12
+## How fast its light changes from pixel to pixel, across and down, in steps of a noise, and how
+## many of those a clump is across each way of its middle.
+const PATCHES := Vector2(0.34, 0.42)
+const STEPS: int = 6
 ## Seconds a clump takes to come to its place, those in which it is a bud, and those the outermost
 ## comes after the middle.
 const COMES: float = 0.24
@@ -55,10 +59,10 @@ static func make_ready() -> void:
 		return
 	for i: int in SIZES.size():
 		for kind: int in KINDS:
-			var salt: int = SIZES[i] * 10 + i * 100 + kind
-			_whole.append(_clump(SIZES[i], salt, LIGHT[i], false))
-			_thin.append(_clump(SIZES[i], salt, LIGHT[i], true))
-	_bud = _clump(BUD, 7, 0.0, false)
+			var rows: PackedStringArray = _clump(SIZES[i], SIZES[i] * 10 + i * 100 + kind, LIGHT[i])
+			_whole.append(_held(rows))
+			_thin.append(_held(_thinned(rows)))
+	_bud = _held(_clump(BUD, 7, 0.0))
 
 
 ## A crown that reaches [param half] pixels to each side of its trunk, no clump of it over
@@ -152,45 +156,65 @@ func paint_shade(
 		_thin[_which[i]].paint(canvas, look.shade, at)
 
 
+## The picture of [param rows], held by its middle.
+static func _held(rows: PackedStringArray) -> DruidStamp:
+	return DruidStamp.new(rows, Vector2i(rows[0].length(), rows.size()) / 2)
+
+
+## [param rows] with every other pixel gone, the middle one among them.
+static func _thinned(rows: PackedStringArray) -> PackedStringArray:
+	var thin := PackedStringArray()
+	var middle: int = (rows[0].length() + rows.size()) / 2
+	for y: int in rows.size():
+		var row: String = rows[y]
+		for x: int in range(posmod(y - middle + 1, 2), row.length(), 2):
+			row[x] = "."
+		thin.append(row)
+	return thin
+
+
 ## A clump of leaves [param size] pixels high each way of its middle: dark inside, with patches of
-## light, more of them for more [param light], a ragged edge and black round it; [param thin]: with
-## every other pixel gone.
-static func _clump(size: int, salt: int, light: float, thin: bool) -> DruidStamp:
+## light, more of them for more [param light], a ragged edge and black round it.
+static func _clump(size: int, salt: int, light: float) -> PackedStringArray:
 	var half := Vector2i(ceili(size * WIDER) + 1, size + 1)
 	var rows := PackedStringArray()
 	for y: int in range(-half.y, half.y + 1):
+		var down: float = float(y) / size
+		var noise: PackedFloat32Array = _noise_along(y * PATCHES.y, salt)
 		var row: String = ""
 		for x: int in range(-half.x, half.x + 1):
-			var gap: bool = thin and posmod(x + y, 2) == 0
-			row += "." if gap else _leaf_at(Vector2(x, y), size, salt, light)
+			var off: float = Vector2(x / (size * WIDER), down).length()
+			if off > 1.0:
+				row += "#" if off <= 1.0 + 1.2 / size else "."
+				continue
+			var at: float = x * PATCHES.x + STEPS
+			var step: int = int(at)
+			var patch: float = lerpf(noise[step], noise[step + 1], smoothstep(0.0, 1.0, at - step))
+			row += _leaf_at(off, down, patch, light)
 		rows.append(row)
-	return DruidStamp.new(rows, half)
+	return rows
 
 
-static func _leaf_at(spot: Vector2, size: int, salt: int, light: float) -> String:
-	var off: float = Vector2(spot.x / (size * WIDER), spot.y / size).length()
-	var patch: float = _noise(spot * Vector2(0.34, 0.42), salt)
-	if off > 1.0 or (off > 0.88 and patch < 0.4):
-		return "#" if off <= 1.0 + 1.2 / size else "."
+## The ink [param off] (0 to 1) of the way from the middle of a clump to its edge and [param down]
+## of the way to its lowest, where the noise is [param patch].
+static func _leaf_at(off: float, down: float, patch: float, light: float) -> String:
+	if off > 0.88 and patch < 0.4:
+		return "#"
 	# Lit from above: its upper edge and the patches there are the brightest.
-	patch += light - 0.12 * spot.y / size
+	patch += light - 0.12 * down
 	if patch > 0.86:
 		return "O"
-	if patch > 0.7 or (off > 0.87 and spot.y < -0.2 * size):
+	if patch > 0.7 or (off > 0.87 and down < -0.2):
 		return "o"
 	return "m" if patch > 0.56 or off > 0.87 else "#"
 
 
-## A share from 0 to 1 that changes smoothly over the plane, by whole steps of it.
-static func _noise(at: Vector2, salt: int) -> float:
-	var cell := Vector2i(at.floor())
-	var into: Vector2 = at - Vector2(cell)
-	into = into * into * (Vector2(3.0, 3.0) - 2.0 * into)
-	var top: float = lerpf(_corner(cell, salt), _corner(cell + Vector2i(1, 0), salt), into.x)
-	var under := cell + Vector2i(0, 1)
-	var low: float = lerpf(_corner(under, salt), _corner(under + Vector2i(1, 0), salt), into.x)
-	return lerpf(top, low, into.y)
-
-
-static func _corner(cell: Vector2i, salt: int) -> float:
-	return DruidLook.chance(salt * 1009 + cell.y, cell.x)
+## A share from 0 to 1 that changes smoothly over the plane, [param down] steps from its middle:
+## what it is at each whole step across, from [constant STEPS] before the middle on.
+static func _noise_along(down: float, salt: int) -> PackedFloat32Array:
+	var row: int = salt * 1009 + floori(down)
+	var into: float = smoothstep(0.0, 1.0, down - floorf(down))
+	var noise := PackedFloat32Array()
+	for x: int in range(-STEPS, STEPS + 1):
+		noise.append(lerpf(DruidLook.chance(row, x), DruidLook.chance(row + 1, x), into))
+	return noise

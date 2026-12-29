@@ -467,9 +467,10 @@ static func _trunk_of(rings: int) -> DruidStamp:
 	var rows := PackedStringArray()
 	for up: int in range(TALL - 1, -1, -1):
 		var wide: float = WIDE + rings + (maxf(4.6 - up * 1.3, 0.0) if up < 6 else 0.0)
+		var middle: float = roundf(sin(up * 0.16) * 1.2)
 		var row: String = ""
 		for x: int in range(-reach, reach + 1):
-			var off: float = absf(x - roundf(sin(up * 0.16) * 1.2))
+			var off: float = absf(x - middle)
 			if off > wide + 1.0:
 				row += "."
 			elif off > wide:
@@ -493,10 +494,4 @@ static func _boughs_of(half: float) -> DruidStamp:
 			for step: int in steps + 1:
 				var place := Vector2i((to * step / steps).round())
 				inked[place + (Vector2i.DOWN if ink == "#" else Vector2i.ZERO)] = ink
-	var rows := PackedStringArray()
-	for y: int in range(int(BOUGHS_FROM - BOUGHS_TO), 2):
-		var row: String = ""
-		for x: int in ceili(half * BOUGHS[-1]) + 1:
-			row += inked.get(Vector2i(x, y), ".")
-		rows.append(row)
-	return DruidStamp.new(rows, Vector2i(0, int(BOUGHS_TO - BOUGHS_FROM)))
+	return DruidStamp.of(inked)

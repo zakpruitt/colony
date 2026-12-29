@@ -12,7 +12,8 @@ const FEW: int = 4
 ## Where it may be painted unless a caller says otherwise: any place there is.
 const ANYWHERE := Rect2i(-1_000_000, -1_000_000, 2_000_000, 2_000_000)
 
-## Every picture of many runs, and the sets of inks they have a texture for.
+static var _letters: PackedByteArray = INKS.to_ascii_buffer()
+## Every picture, and the sets of inks that those of many runs have a texture for.
 static var _made: Array[DruidStamp] = []
 static var _dressed: Dictionary[PackedColorArray, bool] = {}
 
@@ -27,22 +28,39 @@ var _textures: Dictionary[PackedColorArray, ImageTexture] = {}
 ## The picture of [param rows], held by its pixel [param by].
 func _init(rows: PackedStringArray, by: Vector2i) -> void:
 	for y: int in rows.size():
-		var row: String = rows[y]
+		var row: PackedByteArray = rows[y].to_ascii_buffer()
 		var x: int = 0
-		while x < row.length():
+		while x < row.size():
 			var from: int = x
-			while x < row.length() and row[x] == row[from]:
+			while x < row.size() and row[x] == row[from]:
 				x += 1
-			var ink: int = INKS.find(row[from])
-			if ink >= 0:
-				var run := Rect2i(from - by.x, y - by.y, x - from, 1)
-				_box = run if _runs.is_empty() else _box.merge(run)
-				_runs.append(Vector4i(run.position.x, run.position.y, run.size.x, ink))
-	if _runs.size() > FEW:
-		_made.append(self)
+			_add_run(Vector2i(from, y) - by, x - from, row[from])
+	_made.append(self)
 
 
-## Makes the texture of every picture for each of [param sets] of inks. Call as a drawer is set up
+## The picture of [param inked], the letter of each of its pixels, held by the one at (0, 0).
+static func of(inked: Dictionary[Vector2i, String]) -> DruidStamp:
+	var stamp := DruidStamp.new(PackedStringArray(), Vector2i.ZERO)
+	for place: Vector2i in inked:
+		var letter: String = inked[place]
+		if inked.get(place + Vector2i.LEFT) == letter:
+			continue
+		var long: int = 1
+		while inked.get(place + Vector2i(long, 0)) == letter:
+			long += 1
+		stamp._add_run(place, long, letter.unicode_at(0))
+	return stamp
+
+
+func _add_run(from: Vector2i, long: int, letter: int) -> void:
+	var ink: int = _letters.find(letter)
+	if ink >= 0:
+		var run := Rect2i(from, Vector2i(long, 1))
+		_box = run if _runs.is_empty() else _box.merge(run)
+		_runs.append(Vector4i(from.x, from.y, long, ink))
+
+
+## Makes the textures of the pictures for each of [param sets] of inks. Call as a drawer is set up
 ## or its class changes what it wears.
 static func dress(sets: Array[PackedColorArray]) -> void:
 	for inks: PackedColorArray in sets:
@@ -50,7 +68,8 @@ static func dress(sets: Array[PackedColorArray]) -> void:
 			continue
 		_dressed[inks] = true
 		for stamp: DruidStamp in _made:
-			stamp._texture_in(inks)
+			if stamp._runs.size() > FEW:
+				stamp._texture_in(inks)
 
 
 ## Paints it on [param canvas] in [param inks], its own pixel at [param at], turned round with

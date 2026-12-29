@@ -83,10 +83,7 @@ static func make_ready() -> void:
 	var by_height: Array[int] = []
 	for i: int in PLATES:
 		_ways.append(Vector2.from_angle(deg_to_rad(FIRST + NEXT * i)))
-		var stamps: Array[DruidStamp] = []
-		for layers: int in range(1, THICK + 1):
-			stamps.append(_plate_of(FIRST + NEXT * i, layers))
-		_plates.append(stamps)
+		_plates.append(_plates_at(FIRST + NEXT * i))
 		by_height.append(i)
 	by_height.sort_custom(func(a: int, b: int) -> bool: return _ways[a].y > _ways[b].y)
 	_turns.resize(PLATES)
@@ -221,27 +218,35 @@ func _paint_plate(look: DruidLook, i: int, age: float, left: bool, jolt: Vector2
 # --- Its pictures -----------------------------------------------------------------
 
 
-## The plate whose middle stands at [param degrees], [param layers] thick, about the coat's middle:
-## a dark slab with a bright edge outside and a grain that runs along it. Its outer layers are
-## shorter.
-static func _plate_of(degrees: float, layers: int) -> DruidStamp:
-	var reach := Vector2i(HOLLOW) + Vector2i.ONE * (THICK + 2)
-	var rows := PackedStringArray()
+## The plate whose middle stands at [param degrees] about the coat's middle, with one layer, two and
+## so on: a dark slab with a bright edge outside and a grain that runs along it. Its outer layers
+## are shorter.
+static func _plates_at(degrees: float) -> Array[DruidStamp]:
+	var inked: Array[Dictionary] = []
+	for layers: int in THICK:
+		inked.append({} as Dictionary[Vector2i, String])
+	var reach := Vector2i(HOLLOW) + Vector2i.ONE * THICK
 	for y: int in range(-reach.y, reach.y + 1):
-		var row: String = ""
 		for x: int in range(-reach.x, reach.x + 1):
-			row += _bark_at(Vector2(x, y), degrees, layers)
-		rows.append(row)
-	return DruidStamp.new(rows, reach)
+			var turned: Vector2 = Vector2(x, y) / HOLLOW
+			var off: float = wrapf(rad_to_deg(turned.angle()) - degrees, -180.0, 180.0)
+			if absf(off) > COVERS or turned.length_squared() < 1.0:
+				continue
+			var rim: float = (turned.normalized() * HOLLOW).length()
+			var depth: float = (turned.length() - 1.0) * rim
+			if absf(off) > COVERS - 2.0 * maxf(depth - 2.0, 0.0):
+				continue
+			for layers: int in range(floori(depth) + 1, THICK + 1):
+				inked[layers - 1][Vector2i(x, y)] = _bark_at(off, depth, layers)
+	var stamps: Array[DruidStamp] = []
+	for each: Dictionary[Vector2i, String] in inked:
+		stamps.append(DruidStamp.of(each))
+	return stamps
 
 
-static func _bark_at(spot: Vector2, degrees: float, layers: int) -> String:
-	var turned := Vector2(spot.x / HOLLOW.x, spot.y / HOLLOW.y)
-	var off: float = wrapf(rad_to_deg(turned.angle()) - degrees, -180.0, 180.0)
-	var rim: float = (Vector2.from_angle(turned.angle()) * HOLLOW).length()
-	var depth: float = (turned.length() - 1.0) * rim
-	if depth < 0.0 or depth >= layers or absf(off) > COVERS - 2.0 * maxf(depth - 2.0, 0.0):
-		return "."
+## The ink of a plate [param layers] thick, [param off] degrees from its middle and
+## [param depth] pixels from its hollow.
+static func _bark_at(off: float, depth: float, layers: int) -> String:
 	if depth >= layers - 1.0:
 		return "O" if absf(off - 6.0) < 5.0 and layers > LAST else "o"
 	var grain: int = layers - 1 - int(depth)
