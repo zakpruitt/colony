@@ -2,8 +2,8 @@ class_name DruidGround
 extends RefCounted
 ## The ground that what the Druid plants and calls stands on, in the world's pixels: how high the
 ## room is over a spot of its floor, whether that is earth, where the room ends, and where the fight
-## has the party. That is not where the figures are: as a fight begins they run in two or three tiles
-## behind, and from the places it has the party walks on to the enemies.
+## has the party. That is not where the figures are: as a fight begins they run in two or three
+## tiles behind, and from the places it has the party walks on to the enemies.
 
 var _drawer: DruidDrawer
 

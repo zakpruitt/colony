@@ -10,12 +10,12 @@ const TABLE := preload("res://tests/support/classes/druid.gd")
 ## The ticks after its use in which an oak heals, and how many of the four it is to be over then.
 const HEALS: Array[int] = [8, 18, 28, 38]
 const MOST_OF_THEM: int = 3
-## How high over the floor the leaves of an oak begin, at the lowest, and end; and how many pixels of
-## them are over one who stands under its crown: there are three times as many over its middle.
+## How high over the floor the leaves of an oak begin, at the lowest, and end; and how many pixels
+## of them are over one who stands under its crown: there are three times as many over its middle.
 const LEAVES := Vector2i(30, 80)
 const ENOUGH: int = 150
-## How flat a monster is pressed, and how else a look has one drawn that hangs from a thread: smaller,
-## and pulled at.
+## How flat a monster is pressed, and how else a look has one drawn that hangs from a thread:
+## smaller, and pulled at.
 const PRESSED := Vector2(1.4, 0.3)
 const NOT_FLAT: Array[Vector2] = [Vector2(0.8, 0.8), Vector2(0.9, 1.15), Vector2(1.18, 0.78)]
 ## How high over a spider the ceiling is that its thread hangs from.
@@ -34,9 +34,9 @@ func _make_ready(ability: StringName) -> void:
 # --- Where it stands ------------------------------------------------------------
 
 
-## As a fight begins the figures run in behind the places it has given them, and from those the party
-## walks on to the enemies. An oak planted at once stands in the room, no leaf of it over the rock,
-## and with each of its heals the crown is over most of the party.
+## As a fight begins the figures run in behind the places it has given them, and from those the
+## party walks on to the enemies. An oak planted at once stands in the room, no leaf of it over the
+## rock, and with each of its heals the crown is over most of the party.
 func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 	_fight()
 	for fight: int in 2:
@@ -126,8 +126,8 @@ func test_r8_a_thread_tears_as_its_spider_is_flat() -> void:
 		assert_lt(at.length(), torn, "nor has it one as it is thrown")
 
 
-## Monster [param id] in no world, posed once and moved on by nobody; its clock begins where the first
-## sprite's of a process does, whatever other tests made.
+## Monster [param id] in no world, posed once and moved on by nobody; its clock begins where the
+## first sprite's of a process does, whatever other tests made.
 func _monster_alone(id: StringName) -> CharacterSprite:
 	CharacterSprite._created = 0
 	var sprite: CharacterSprite = CharacterSprite.for_monster(id)
