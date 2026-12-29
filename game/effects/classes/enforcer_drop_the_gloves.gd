@@ -131,8 +131,8 @@ const UP_LIGHT: float = 0.26
 const KNOCK: float = 0.14
 const KNOCKS: Array[float] = [-0.8, -0.3, 0.3, 0.8]
 const SPEEDS: Array[float] = [18.0, 11.0]
-## What lies there still at the end blinks for so long.
-const GOES_OUT: float = 0.3
+## What lies there still at the end blinks for so long, dark last ([method DrawerMath.blinked]).
+const GOES_OUT: float = 0.5
 ## The ice reaches so far behind the Enforcer's place and past those it fights.
 const ICE_BEHIND: float = 19.0
 const ICE_PAST: float = 30.0
@@ -200,11 +200,11 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 		bout.rose = act.age
 
 
-## The fight is over: what is in the air comes down.
+## The fight is over: what is in the air comes down, and its gloves are back on.
 func ending(act: ClassDrawer.Act) -> void:
 	var bout := drawer.shape_of(act) as Bout
-	bout.is_out = false
-	act.life = act.age + (GOES_OUT if bout.helmet < INF else KNOCK)
+	_give_it_back(act, bout)
+	act.life = act.age + (GOES_OUT if bout.helmet < INF else EnforcerGloves.RETURNS)
 	if bout.rose < INF:
 		act.life = maxf(act.life, bout.rose + UP_LIGHT)
 	if bout.tooth < INF:
@@ -243,8 +243,20 @@ func _begin_late(event: SimEvent, effect: AbilityEffect) -> ClassDrawer.Act:
 			if echo.user.id == event.source_id and echo.ability.id == ID:
 				target = echo.target.id
 	_begin(act, drawer.world().class_drawers.held_by(event.source_id, ID), target)
-	(drawer.shape_of(act) as Bout).is_out = false
+	var bout := drawer.shape_of(act) as Bout
+	bout.is_out = false
+	bout.gloves.returns = -INF
 	return act
+
+
+## Its figure is its own again before its time, with gloves and stick: those that lie there fly back
+## to it, unless it has fallen.
+func _give_it_back(act: ClassDrawer.Act, bout: Bout) -> void:
+	if not bout.is_out:
+		return
+	bout.is_out = false
+	var stands: bool = drawer.standing(act.source)
+	bout.gloves.returns = minf(bout.gloves.returns, act.age) if stands else -INF
 
 
 ## Has [param foe] stand for fighter [param id] from now on.
@@ -274,7 +286,8 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var bout := drawer.shape_of(act) as Bout
 	_look_at_them(act, bout)
 	var sprite: CharacterSprite = drawer.figures.of(act)
-	bout.is_out = bout.is_out and sprite != null
+	if sprite == null:
+		_give_it_back(act, bout)
 	if bout.is_out:
 		_go(act, bout, delta)
 	var holds: bool = bout.is_out and act.age >= 0.0 and bout.left == INF
@@ -285,7 +298,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	if bout.is_out:
 		_lend(bout, sprite)
 		_ask_for_ice(act, bout)
-	elif act.life == INF and act.age > _is_done(bout):
+	elif act.life == INF and act.age > _is_done(bout) and bout.gloves.back(act.age) >= 1.0:
 		act.life = act.age + (GOES_OUT if bout.helmet < INF else 0.0)
 
 
@@ -549,9 +562,10 @@ func _is_done(bout: Bout) -> float:
 
 func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 	var bout := drawer.shape_of(act) as Bout
-	if bout.is_out and bout.gloves.lie(act.age):
-		bout.gloves.paint(canvas, act.age, act.from, act.facing, _inks, lines)
-	var goes: bool = act.life - act.age < GOES_OUT and DrawerMath.blinked(act.age)
+	if bout.gloves.lie(act.age):
+		bout.gloves.paint(canvas, act.age, act.from, act.facing, _inks, lines, false)
+	var left: float = act.life - act.age
+	var goes: bool = left < GOES_OUT and DrawerMath.blinked(GOES_OUT - left)
 	if act.age >= bout.helmet and not goes:
 		var past: float = bout.fight.one.half
 		var since: float = act.age - bout.helmet
@@ -561,8 +575,10 @@ func draw_behind(act: ClassDrawer.Act, canvas: DrawerCanvas) -> void:
 func draw(act: ClassDrawer.Act) -> void:
 	var bout := drawer.shape_of(act) as Bout
 	var now: float = act.age
-	if bout.is_out and not bout.gloves.lie(now):
-		bout.gloves.paint(drawer, now, act.from, act.facing, _inks, lines)
+	var are_off: bool = bout.is_out or bout.gloves.back(now) < 1.0
+	if are_off and not bout.gloves.lie(now):
+		var feet: Vector2 = act.from.lerp(feet_of(act), bout.gloves.back(now))
+		bout.gloves.paint(drawer, now, feet, act.facing, _inks, lines, not bout.is_out)
 	var one: EnforcerFight.Foe = bout.fight.one
 	if bout.hooded and has_status(one.id, AbilityEffect.Status.STUNNED):
 		var facing: float = drawer.world().character(one.id).seat.facing

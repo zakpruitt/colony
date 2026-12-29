@@ -64,6 +64,14 @@ const ASIDE := Vector2(3.0, 9.0)
 ## An enemy that one comes down on is squashed for so long, by so much; a guardian shudders.
 const SQUASHES: float = 0.2
 const SQUASH := Vector2(0.2, -0.26)
+## What is seen of its blow: a short line off each side of that head, for so long; how far out from
+## its middle one begins, the hat small or big, how far it goes on, and how long it is.
+const TAPS: float = 0.16
+const TAPS_FROM: float = 6.0
+const TAPS_FROM_BIG: float = 10.0
+const TAPS_ON: float = 5.0
+const TAP := Vector2(3.0, -2.0)
+const SIDES: Array[float] = [-1.0, 1.0]
 ## No more than this many lie there: the oldest goes for the next. They lie for so long after the
 ## last lot is down, and after a fight is won.
 const MOST: int = 26
@@ -75,8 +83,9 @@ const HEAD: NodePath = ^"Mirror/Rig/head"
 var hats: Array[Hat] = []
 var lying: Array[Hat] = []
 var goes: float = 0.0
-## When each fighter was last hit by one, by its id.
+## When each fighter was last hit by one, by its id, and where the top of it was.
 var hit: Dictionary[int, float] = {}
+var hit_at: Dictionary[int, Vector2] = {}
 ## How far from its place each enemy is thrown in this frame: a hat is on its head there.
 var flung: Dictionary[int, Vector2] = {}
 
@@ -85,6 +94,8 @@ var _look: EnforcerLook
 var _spare: float = INF
 var _lots: Array[Lot] = []
 var _next: int = 0
+## Whether the last lot that is down was of big ones.
+var _was_big: bool = false
 var _count: int = 0
 var _salt: int = 0
 
@@ -117,12 +128,14 @@ func skip(now: float) -> void:
 		_next += 1
 
 
-## No more of them are thrown from [param now] on, and those on a head come off.
+## No more of them are thrown from [param now] on, those just thrown come down as fast as any falls,
+## and those on a head come off.
 func stop(now: float) -> void:
 	_next = _lots.size()
 	_spare = INF
 	goes = now + WON
 	for hat: Hat in hats:
+		hat.lands = minf(hat.lands, now + FALLS)
 		goes = maxf(goes, hat.lands + WON)
 		hat.until = minf(hat.until, now)
 
@@ -141,13 +154,15 @@ func stay(ids: PackedInt32Array, now: float, seconds: float) -> void:
 			hat.until = now + seconds
 
 
-## A lot has come down on [param ids] at [param now].
-func come_down(ids: PackedInt32Array, now: float) -> void:
+## A lot, of [param big] ones or not, has come down on [param ids] at [param now].
+func come_down(ids: PackedInt32Array, now: float, big: bool) -> void:
 	skip(now)
 	if _next < _lots.size() and _lots[_next].lands <= now + 0.05:
 		_send(_lots[_next], now)  # its fall was not seen
 		_next += 1
+	_was_big = big
 	for id: int in ids:
+		hit_at[id] = top_of(id, now)
 		hit[id] = now
 
 
@@ -329,8 +344,9 @@ func paint_lying(canvas: DrawerCanvas, sunk: float, inks: PackedColorArray) -> v
 		stamp.paint(canvas, inks, stamp.on_foot(foot), hat.left)
 
 
-## Paints those in the air and on heads at [param now].
+## Paints those in the air and on heads at [param now], and what is seen of a blow of theirs.
 func paint(canvas: DrawerCanvas, now: float, inks: PackedColorArray) -> void:
+	_paint_taps(canvas, now)
 	for hat: Hat in hats:
 		if now < hat.falls:
 			continue
@@ -343,6 +359,21 @@ func paint(canvas: DrawerCanvas, now: float, inks: PackedColorArray) -> void:
 			turns = hat.lies
 		var stamp: EnforcerStamp = EnforcerHats.hat(hat.whose, hat.big, turns)
 		stamp.paint(canvas, inks, stamp.on_foot(_foot_of(hat, now)), hat.left)
+
+
+## Paints a line off each side of every head that the last lot came down on, for as long as that is
+## new: where the head was, if its fighter fell by it.
+func _paint_taps(canvas: DrawerCanvas, now: float) -> void:
+	for id: int in hit:
+		var share: float = (now - hit[id]) / TAPS
+		if share >= 1.0:
+			continue
+		var top: Vector2 = top_of(id, now) if _look.drawer.standing(id) else hit_at[id]
+		var out: float = (TAPS_FROM_BIG if _was_big else TAPS_FROM) + TAPS_ON * share
+		var lit: Color = _look.tone().hot if share < 0.5 else _look.lines.colour
+		for side: float in SIDES:
+			var from: Vector2 = top + Vector2(side * out, 0.0)
+			canvas.line(from, from + Vector2(side * TAP.x, TAP.y), lit)
 
 
 ## Where [param hat] is at [param now].

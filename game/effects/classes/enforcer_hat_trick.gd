@@ -172,7 +172,7 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 			if goal >= 0:
 				_strike(act, trick, goal)
 			else:
-				trick.rain.come_down(those_reached().ids, act.age)
+				trick.rain.come_down(those_reached().ids, act.age, augment == MORE_HATS)
 
 
 ## The fight is over: the puck comes to the end of the way it is on, the hats in the air come down,
