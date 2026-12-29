@@ -45,6 +45,9 @@ brings it until all eight are done (414).
   companion's beat is due, every third frame at camp, and as the Camp glides (416) the mist lies beside the Reaper for a
   frame or two, up to 67 pixels off. Tell it in every frame in which the figure is somewhere else (`_follow_pose` runs
   in each).
+- **R9. The blow that wins the fight closes as any other,** for every hero whose cards `HeroCardsFixture` plays: what it
+  draws plays out, and nothing that was only announced hangs in the air after the win. Two of the Reaper's own did (a cut
+  gone in one frame, a line that stood for most of a second), and the Clockmaker has small ones.
 
 ## Its numbers
 
@@ -154,6 +157,7 @@ In `tests/acceptance/test_408_the_reaper.gd`.
 | R3 | `test_r3_each_move_is_seen_on_its_beat`, and `test_talent_pictures` | each landing drawn on its tick at the one it reached; every augment changes the drawing |
 | R4 | `test_r4_it_lets_go` | each way to be cut short, at three moments of each ability; a step and a strike in the middle of each |
 | R8 | `test_r8_the_mist_stays_with_it` | the figure moved 20 and 67 pixels between two beats: the mist told in that same frame |
+| R9 | on `HeroCardsFixture`, in the scripts of 406, 408 and 411 | the fight won on each landing and in the tick before it: nothing gone in one frame, nothing left standing |
 | R6, R7 | the tests over every hero (175, 184, 264, 269, 291 and the rest) | they take it in by itself |
 
 R5 is shown by the tables of `parties`, in the pull request: before the first change and after the last.
@@ -220,6 +224,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   finished class in a tone nobody has, and what they mix from their tone stands in its class table)
 - `game/dev/showcase_class_moments.gd` (what its moment has to bring about for each of its four to be seen: a hurt ally,
   damage kept)
+- R9 only: `tests/support/hero_cards_fixture.gd`, `game/effects/classes/clockmaker_*.gd` and
+  `game/effects/classes/shellback_*.gd` (what the check finds there), the scripts of 406 and 411
 - `docs/combat/reaper.md`
 
 ## Open questions
