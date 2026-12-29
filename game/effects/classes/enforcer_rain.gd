@@ -77,8 +77,8 @@ var lying: Array[Hat] = []
 var goes: float = 0.0
 ## When each fighter was last hit by one, by its id.
 var hit: Dictionary[int, float] = {}
-## How high over its place each enemy is drawn in this frame, for a hat to be on its head.
-var lifted: Dictionary[int, float] = {}
+## How far from its place each enemy is thrown in this frame: a hat is on its head there.
+var flung: Dictionary[int, Vector2] = {}
 
 var _look: EnforcerLook
 ## When one comes down on everyone of its side, while those are still to be thrown.
@@ -307,9 +307,9 @@ func top_of(id: int, now: float) -> Vector2:
 	var body: Rect2 = SpriteBounds.body_rect(sprite)
 	var is_heavy: bool = _look.drawer.world().guardians.has(id)
 	var squashed: float = 1.0 if is_heavy else 1.0 + SQUASH.y * struck(id, now)
-	var high: float = lifted[id] if lifted.has(id) else 0.0
+	var off: Vector2 = flung[id] if flung.has(id) else Vector2.ZERO
 	var top: float = sprite.position.y - (sprite.position.y - body.position.y) * squashed
-	return Vector2(sprite.position.x, roundf(top - high))
+	return Vector2(sprite.position.x, roundf(top)) + off.round()
 
 
 ## How much of the hat that it was hit by last fighter [param id] still feels at [param now]: 1 as

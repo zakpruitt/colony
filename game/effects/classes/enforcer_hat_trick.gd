@@ -299,8 +299,9 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	for goes_in: float in trick.ins:
 		if passed(act, goes_in, delta):
 			_score(act, trick)
-	trick.rain.advance(now)
 	_throw_them(act, trick)
+	trick.rain.advance(now)
+	_squash_them(trick, now)
 	if act.life == INF:
 		_look_to_its_end(act, trick)
 	if now < trick.goal.goes:
@@ -365,20 +366,22 @@ func _score(act: ClassDrawer.Act, trick: Trick) -> void:
 	SmallWord.say(drawer.world(), "GOAL", over, act.source)
 
 
-## Has those that a goal went through thrown up, and those that a hat came down on squashed.
+## Has those that a goal went through thrown up.
 func _throw_them(act: ClassDrawer.Act, trick: Trick) -> void:
 	var now: float = act.age
-	trick.rain.lifted.clear()
+	trick.rain.flung.clear()
 	for id: int in trick.thrown:
 		var one: EnforcerThrown = trick.thrown[id]
 		var gone: float = one.share(now)
 		if gone <= 0.0 or gone >= 1.0 or not drawer.standing(id):
 			continue
-		var high: float = one.height(now)
-		EnforcerThrown.throw_up(
-			drawer, id, high, one.along * there_and_back(gone), one.turns * gone
-		)
-		trick.rain.lifted[id] = high * EnforcerThrown.lightness(drawer.world().character(id))
+		var aside: float = one.along * there_and_back(gone)
+		EnforcerThrown.throw_up(drawer, id, one.height(now), aside, one.turns * gone)
+		trick.rain.flung[id] = EnforcerThrown.way_of(drawer, id, one.height(now), aside)
+
+
+## Has those that a hat has just come down on squashed.
+func _squash_them(trick: Trick, now: float) -> void:
 	for id: int in trick.rain.hit:
 		var hit: float = trick.rain.struck(id, now)
 		if hit <= 0.0 or not drawer.standing(id):

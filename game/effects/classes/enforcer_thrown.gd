@@ -40,10 +40,18 @@ static func lightness(sprite: CharacterSprite) -> float:
 	return minf(SMALL / SpriteBounds.half_width(sprite), 1.0)
 
 
-## Has the figure of fighter [param id] of [param drawer]'s world thrown [param high] pixels up in
-## this frame, [param aside] to the right, and turned over backwards about its middle by
-## [param turned] radians: a big one less far, and a guardian, too heavy to be thrown, shudders. It
-## is thrown from [param off] its place.
+## How far from its place the figure of fighter [param id] of [param drawer]'s world is when it is
+## thrown [param high] pixels up and [param aside] to the right: a big one less far, and a guardian,
+## too heavy to be thrown, shudders.
+static func way_of(drawer: EnforcerDrawer, id: int, high: float, aside: float = 0.0) -> Vector2:
+	var light: float = lightness(drawer.world().character(id))
+	if drawer.world().guardians.has(id):
+		return Vector2(0.0, -minf(high * light, SHUDDERS))
+	return Vector2(aside, -high) * light
+
+
+## Has that figure thrown so in this frame ([method way_of]), from [param off] its place, and turned
+## over backwards about its middle by [param turned] radians, which a guardian isn't.
 static func throw_up(
 	drawer: EnforcerDrawer,
 	id: int,
@@ -55,11 +63,9 @@ static func throw_up(
 	var sprite: CharacterSprite = drawer.world().character(id)
 	if sprite == null or sprite.is_dead():
 		return
-	var light: float = lightness(sprite)
+	var by: Vector2 = way_of(drawer, id, high, aside)
 	if drawer.world().guardians.has(id):
-		sprite.loans.move_figure(off + Vector2(0.0, -minf(high * light, SHUDDERS)))
-		return
-	var by := Vector2(aside, -high) * light
+		turned = 0.0
 	if turned != 0.0:
 		# The loan turns it about its feet and lifts it off the floor: that much back again.
 		var box: Rect2i = SpriteBounds.box_of(sprite)
