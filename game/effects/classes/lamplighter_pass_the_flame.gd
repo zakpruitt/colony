@@ -159,9 +159,9 @@ func tick(act: ClassDrawer.Act, _delta: float) -> void:
 			lent.leave_the_fallen(drawer)
 
 
-func in_vain(act: ClassDrawer.Act) -> void:
-	super(act)
+func dropped(act: ClassDrawer.Act) -> bool:
 	go_out((drawer.shape_of(act) as Passed).aloft)
+	return super(act)
 
 
 ## The fight is over: what burns dies down, and what is on its way to an enemy goes out in the air.
@@ -177,6 +177,7 @@ func ending(act: ClassDrawer.Act) -> void:
 	for lent: Lent in passed.all:
 		lent.end(gone)
 	go_out(passed.aloft)
+	passed.aloft.clear()
 	passed.again = INF
 	passed.lands.clear()
 	act.life = minf(act.life, gone)

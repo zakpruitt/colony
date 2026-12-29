@@ -2983,7 +2983,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   world is set up; the abilities of a class without one get the general effects' rings.
   To draw a class's abilities, write a look for each ability, a class that extends `AbilityLook`
   (`ability_look.gd`: the hooks `started`, `used`, `landed`, `struck`, `status`, `laid`,
-  `status_ended`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
+  `status_ended`, `dropped`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
   the class's drawer in its `_init` (`add_look(id, look)`). The drawer is then that list, its class's
   name (`class_id`) and what only that class draws; `ClassDrawer` does the rest: it keeps the looks
   by ability id, answers `abilities()` from them, and hands every event, act and landing to its look
@@ -2992,6 +2992,10 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
   `standing`). A class that differs overrides one hook and calls `super` or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
+  What a look begins in a wind-up is its use's as that comes (`used_by`). It ends if the use never comes (`lost`): its
+  hero is stunned or falls, the fight ends, or its target falls. For the last the fight has no event, and the hero may
+  begin the same ability again in the same tick, so the drawer goes by the death (`_lose_aim`). The look is told of
+  each act that ends so (`dropped`), and may keep it for an end of its own or hand on what it has up to the next one.
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
   for a drawer with a look: it tells the book every event from a `World.listeners` connection for
   every kind, made before `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles

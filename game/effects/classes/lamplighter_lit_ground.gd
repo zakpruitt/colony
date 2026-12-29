@@ -199,11 +199,11 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 
 
 ## The light that falls goes out in the air.
-func in_vain(act: ClassDrawer.Act) -> void:
+func dropped(act: ClassDrawer.Act) -> bool:
 	var fallen: float = _fallen(act)
 	if fallen > 0.0:
 		go_out([_falling(lamp_of(act), feet_of(act.target, act.at), fallen)])
-	super(act)
+	return super(act)
 
 
 ## The fight is over: a pool closes from the width it has, and what shines goes out.

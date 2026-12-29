@@ -84,11 +84,6 @@ func heard(_event: SimEvent) -> void:
 	pass
 
 
-## The wind-up that [param act] was begun in has come to nothing: it is over.
-func in_vain(act: ClassDrawer.Act) -> void:
-	act.life = 0.0
-
-
 # --- Where things are ---------------------------------------------------------
 
 

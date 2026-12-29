@@ -94,7 +94,22 @@ func _hole(rows: Array[String]) -> PixelInk:
 
 
 func started(event: SimEvent, ability: AbilityDef) -> void:
-	_send(event, ability, float(event.amount) / Simulation.TICKS_PER_SECOND)
+	var before: ClassDrawer.Act = drawer.find(ID, event.source_id)
+	var due: float = float(event.amount) / Simulation.TICKS_PER_SECOND
+	var act: ClassDrawer.Act = _send(event, ability, due)
+	if before != null and not (drawer.shape_of(before) as Out).used:
+		_take_over(act, before)
+
+
+## Those that still fly home from [param before], a wind-up that came to nothing, are of
+## [param act] from now on, and that one is over.
+func _take_over(act: ClassDrawer.Act, before: ClassDrawer.Act) -> void:
+	var out: Out = drawer.shape_of(act)
+	var left: Out = drawer.shape_of(before)
+	for cloud: LamplighterCloud in left.clouds:
+		cloud.start += act.age - out.from - (before.age - left.from)
+		out.clouds.append(cloud)
+	before.life = before.age
 
 
 func used(event: SimEvent, ability: AbilityDef) -> void:
@@ -148,7 +163,7 @@ func status(event: SimEvent) -> void:
 	if act == null or event.status != AbilityEffect.Status.MARKED:
 		return
 	for cloud: LamplighterCloud in (drawer.shape_of(act) as Out).clouds:
-		if not cloud.sure and event.target_id != act.target:
+		if cloud.on >= 0 and not cloud.sure and event.target_id != act.target:
 			cloud.on = event.target_id
 			cloud.sure = true
 			cloud.follow(drawer, 0.0)
@@ -243,11 +258,12 @@ func _move_on(act: ClassDrawer.Act, out: Out, index: int, now: float, lamp: Vect
 		out.onward = sent
 
 
-## The one they set out for has fallen before they were there, or the lamp was put down: those that
-## are out fly home.
-func in_vain(act: ClassDrawer.Act) -> void:
-	act.life = act.age + LONGEST
+## Those that are out of the lamp already fly home.
+func dropped(act: ClassDrawer.Act) -> bool:
 	ending(act)
+	act.life = act.age + LONGEST
+	var out: Out = drawer.shape_of(act)
+	return out.big != null or out.clouds.any(func(c: LamplighterCloud) -> bool: return c.count > 0)
 
 
 ## The fight is over: all of them fly home from wherever they are.

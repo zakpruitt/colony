@@ -819,9 +819,8 @@ func _check_nothing_is_left(ability: StringName, middle: int) -> void:
 	assert_eq(_drawer().acts().size(), 0, "%s: nothing is left" % ability)
 
 
-## A wind-up that comes to nothing ends there: what is in the air goes out, and only the moths go
-## on, home, but for the big one, which has not left yet. With its target fallen it begins anew on
-## that very tick.
+## A wind-up that comes to nothing ends there: what is in the air goes out, and the moths that are
+## out fly home. With its target fallen it begins anew on that very tick, and they are of that one.
 func test_r4_a_wind_up_in_vain() -> void:
 	_tick_frames = 1
 	var ways: Dictionary[String, Callable] = {
@@ -836,13 +835,17 @@ func test_r4_a_wind_up_in_vain() -> void:
 			assert_eq(_drawer().acts().size(), 1, what + "(it winds up)")
 			var begun: ClassDrawer.Act = _drawer().acts()[0]
 			ways[way].call()
-			var flies: bool = ability in [LIT, FLAME]
-			assert_eq(_drawer().sparks() > 0, flies, what + "what is in the air goes out")
-			assert_eq(_drawer().acts().has(begun), ability == MOTHS, what + "it is over")
+			assert_eq(_drawer().sparks() > 0, ability in [LIT, FLAME], what + "what flies goes out")
+			var anew: bool = way == "its target falls"
+			var home: bool = ability == MOTHS and not anew
+			assert_eq(_drawer().acts().has(begun), home, what + "it is over")
+			assert_eq(_drawer().acts().size(), 1 if anew or home else 0, what + "one, begun anew")
 			if ability == MOTHS:
-				assert_null((_drawer().shape_of(begun) as LamplighterMoths.Out).big, what + "in")
-			_play_to(_sim.tick + TABLE.HOME_IN)
-			assert_false(_drawer().acts().has(begun), what + "the moths are home")
+				var out: LamplighterMoths.Out = _drawer().shape_of(_drawer().acts()[0])
+				assert_eq(out.clouds.size(), 4 if anew else 2, what + "two lots fly home")
+				assert_eq(out.big != null, anew, what + "but not the big one")
+				_play_to(_sim.tick + TABLE.BACK_IN)
+				assert_eq(out.clouds.size(), 2 if anew else 0, what + "they are home")
 			_let_it_be()
 
 
@@ -859,10 +862,7 @@ func _lose_its_target() -> void:
 	_battle.combatant(begun.target).health = 1
 	_let(begun.ability_id)
 	_strike(_battle.heroes[0], _battle.combatant(begun.target), 1)
-	var from: int = _heard.size()
 	_play_tick()
-	var next: SimEvent = _heard_since(from, begun.ability_id, SimEvent.Kind.ABILITY_STARTED)
-	assert_not_null(next, "it begins anew")
 
 
 ## All figures are taken out of the world as [param ability] goes on, before any time passes: what

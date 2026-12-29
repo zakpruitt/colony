@@ -236,6 +236,8 @@ const ALOFT_AT: Dictionary[StringName, int] = {&"lit_ground": 13, &"pass_the_fla
 ## Ticks after a won fight till what shone is out, and till the moths are home.
 const OUT_IN: int = 3
 const HOME_IN: int = 9
+## Ticks till the few that had left the lamp are back in it, once they turn round.
+const BACK_IN: int = 5
 ## Ticks after a use by which the last of any move has landed.
 const LAST_LANDING: int = 66
 ## What of each move goes on the longest.
