@@ -250,22 +250,26 @@ func _end_of_room(act: ClassDrawer.Act) -> float:
 	var columns: Vector2i = room.floor_columns()
 	var last: float = float(columns.y if way > 0.0 else columns.x) * World.TILE * way
 	var past: float = 0.0
-	for monster: Combatant in _those_standing():
+	for monster: Combatant in _monsters():
+		if not _is_in_it(monster):
+			continue
 		var before: int = 0
-		for other: Combatant in _those_standing():
-			before += int(other.x * way > monster.x * way)
+		for other: Combatant in _monsters():
+			before += int(_is_in_it(other) and other.x * way > monster.x * way)
 		past = maxf(past, _half_of(monster.id) - before * Battle.MIN_SPACING * World.TILE)
 	return roundf(last + past) * way
 
 
-func _those_standing() -> Array[Combatant]:
+## The enemies of the fight, the fallen among them; none between fights.
+func _monsters() -> Array[Combatant]:
 	var battle: Battle = drawer.world().simulation.expedition.battle
-	var found: Array[Combatant] = []
-	if battle != null:
-		for monster: Combatant in battle.monsters:
-			if monster.is_alive() and drawer.standing(monster.id):
-				found.append(monster)
-	return found
+	if battle == null:
+		return []
+	return battle.monsters
+
+
+func _is_in_it(monster: Combatant) -> bool:
+	return monster.is_alive() and drawer.standing(monster.id)
 
 
 ## Half the width that enemy [param id] takes up in the line.
@@ -277,7 +281,9 @@ func _half_of(id: int) -> float:
 ## Those who stand after the first blow are in line, the ones before the Enforcer.
 func _line_up(act: ClassDrawer.Act, check: Check) -> void:
 	check.set_out = true
-	for monster: Combatant in _those_standing():
+	for monster: Combatant in _monsters():
+		if not _is_in_it(monster):
+			continue
 		var sprite: CharacterSprite = drawer.world().character(monster.id)
 		if (sprite.position.x - act.from.x) * act.facing < 0.0:
 			continue
@@ -456,9 +462,10 @@ func _far_side(act: ClassDrawer.Act, check: Check, otherwise: float) -> float:
 ## The near side of the nearest of them, or where it aimed with none.
 func _first_side(act: ClassDrawer.Act) -> float:
 	var nearest: float = INF
-	for monster: Combatant in _those_standing():
-		var at: float = drawer.world().character(monster.id).position.x * act.facing
-		nearest = minf(nearest, at - _half_of(monster.id))
+	for monster: Combatant in _monsters():
+		if _is_in_it(monster):
+			var at: float = drawer.world().character(monster.id).position.x * act.facing
+			nearest = minf(nearest, at - _half_of(monster.id))
 	return nearest if nearest < INF else act.at.x * act.facing - SHOULDER
 
 
