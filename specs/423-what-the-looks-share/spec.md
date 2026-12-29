@@ -33,12 +33,18 @@ there. The game does not change.
 - **R8. What only looks alike stays.** Two helpers that differ in what they show (a curve that overshoots further, a
   chance that falls otherwise) are made one only where R1 holds; where it does not, each gets a name that says what it
   does.
+- **R9. The Lamplighter closes a won fight as the others do.** The one thing seen that changes: the rims of light that
+  Dazzle puts before the four allies fade when the fight is won, where they go in a single frame. With the canvas of R2
+  the shared check of a win in the middle of a move (`HeroCardsFixture`, 408) can be called for it, and is, for all of
+  its four; what bursts into sparks at once on purpose (Pass the Flame, won as its blow lands) is named there as an
+  exception.
 
 ## Acceptance
 
 R1 says how it is shown: the suite unedited but for names that moved, `tests/recorded/` untouched, and the clips held
 against each other by `framemd5` (`docs/guides/looking.md`), two rounds of each ability. R2 to R6 are shown by the diff:
-each name declared once. R7 by an example in `tools/tests/test_rules.py`.
+each name declared once. R7 by an example in `tools/tests/test_rules.py`. R9 by the shared check, called in
+`tests/acceptance/test_410_the_lamplighter.gd`.
 
 ## Notes for the lane
 
@@ -58,7 +64,7 @@ each name declared once. R7 by an example in `tools/tests/test_rules.py`.
 
 ## Out of scope
 
-Anything a player sees. The looks' own shapes. The strikes (419), which have their base.
+Anything a player sees, but for R9. The looks' own shapes. The strikes (419), which have their base.
 
 ## Paths
 
