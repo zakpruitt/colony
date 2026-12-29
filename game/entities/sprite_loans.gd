@@ -155,6 +155,8 @@ func _squeeze_to(share: Vector2) -> void:
 	if share != squeezed:
 		squeezed = share
 		_repose.call()
+		if _sprite.monster != null:
+			_sprite.monster.queue_redraw()  # what its script draws goes with the figure
 
 
 ## Draws the figure [param by] pixels from its place, turned [param turned] radians. All that hangs

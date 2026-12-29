@@ -56,15 +56,18 @@ func test_r3_an_oak_planted_as_a_fight_begins_is_over_the_party() -> void:
 # --- R8 ------------------------------------------------------------------------
 
 
-## A monster that a look has pressed flat is flat whole: what its own script draws on it goes with
-## its figure, a skeleton's rags as an imp's flame. Once nobody asks for that any more each is as it
-## was.
+## A monster that a look has pressed flat is flat whole, from that frame on: what its own script
+## draws on it goes with its figure, a skeleton's rags as an imp's flame. Once nobody asks for that
+## any more each is as it was.
 func test_r8_flat_whole() -> void:
 	for id: StringName in Content.monster_ids():
 		var sprite: CharacterSprite = _monster_alone(id)
 		var stands: float = _highest(await _drawn_on(sprite))
+		var stood: Transform2D = sprite.monster.drawn_through
 		var tall: float = -SpriteBounds.box_of(sprite).position.y
 		sprite.loans.squeeze(PRESSED)
+		await wait_process_frames(2)
+		assert_ne(sprite.monster.drawn_through, stood, "%s: it is drawn again at once" % id)
 		var lies: float = _highest(await _drawn_on(sprite))
 		var top: float = sprite.monster.hover() + tall * PRESSED.y
 		assert_lte(lies, top + 1.0, "%s: nothing it draws is higher than its figure" % id)
