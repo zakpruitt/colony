@@ -17,8 +17,8 @@ const DEEPER: Array[int] = [0, 5, 15]
 ## When the pictures of a cast are taken: game seconds after its stun has landed.
 const LOOKS_AT: Array[float] = [0.05, 0.25, 0.5, 0.95]
 ## The augments that show more than their stun, whether it takes or not: High Noon's rays are white,
-## and the staff of an Earworm stands until Dizzy's tick.
-const SHOWS_ANYWAY: Array[StringName] = [&"high_noon", &"dizzy"]
+## the staff of an Earworm stands until Dizzy's tick, and Tail End's tail sweeps along the floor.
+const SHOWS_ANYWAY: Array[StringName] = [&"high_noon", &"dizzy", &"tail_end"]
 
 ## Makes the fights nobody watches; it is asked for nothing else, so it is never run as a test.
 var _kit: QuietFightFixture
@@ -420,8 +420,9 @@ func test_r1_a_looks_ending_does_not_wait_for_a_stun_to_take() -> void:
 				_face_five(class_id, id, held, true)
 				_use_now(id)
 				assert_gt(_drawer.acts().size(), 0, "setup: %s shows" % id)
-				# The longest is the Shellback's Slick: its film lies for 4 s, then dries.
-				var cut: Array[StringName] = _cut_short(5.0)
+				# The longest is the Charmer's Big Softy: its loops lie round the party for 5 s, or
+				# 6 with one more, then draw together.
+				var cut: Array[StringName] = _cut_short(7.0)
 				var how: String = "%s with %s: gone in one frame, with no ending" % [id, held]
 				assert_eq(cut, [] as Array[StringName], how)
 
