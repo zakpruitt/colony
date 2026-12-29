@@ -99,7 +99,8 @@ the big one, with a flash.
 Aims at the nearest enemy anywhere. Cooldown 11 s, wind-up 0.3 s, move `dash`.
 
 - enemies: ×0.8 damage
-- enemies: push 24 (further than any room is wide: as far as the wall)
+- enemies: push 24, 4 times, 0.2 s apart (further than any room is wide: as far as the wall, and held there until the
+  glass stops them at 0.6 s)
 - enemies: ×1.5 damage at 0.6 s
 - enemies: stunned, 1 s at 0.6 s
 
@@ -199,6 +200,8 @@ card, its tree and its pictures. Set them beside the page's own (below).
   where they stand when they have slid down. Pushed 2.5 tiles each, as this spec had it, the line stayed as wide as it was and
   the nearest was left three tiles from the glass. Ordinary fights go as fast either way; at a guardian it costs about a
   level, which the fit makes good.
+  Pushed only once, at the use, they walked back until the stun at 0.6 s: a tenth of them stood 1 to 2 tiles out from
+  the glass as it struck. Pushed four times they are where the picture has them.
 - The ice, the glass and the goal are part of a move: they come up with it and are gone with it, at a ledge too (they
   stand on the floor under the last enemy, or in the air at its height when there is none).
 - The Enforcer's colour is near white. Its flashes stay smaller than a class with a strong colour would have, so that
