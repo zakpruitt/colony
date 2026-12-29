@@ -436,7 +436,7 @@ func _cheers(bout: Bout, now: float) -> float:
 
 ## Has its figure where it is, for this frame.
 func _lend(bout: Bout, sprite: CharacterSprite) -> void:
-	sprite.companion.take()
+	EnforcerStick.take_puck(sprite)
 	sprite.hold_pose(BARE)
 	var by := Vector2(roundf(bout.x) - roundf(sprite.position.x), -bout.up)
 	sprite.loans.move_figure(by)
@@ -444,7 +444,7 @@ func _lend(bout: Bout, sprite: CharacterSprite) -> void:
 	if bout.looks != sprite.seat.facing:
 		share.x = -share.x
 	sprite.loans.squeeze(share)
-	(sprite.companion as EnforcerCompanion).lean(bout.leans)
+	EnforcerStick.lean(sprite, bout.leans)
 
 
 func _ask_for_ice(act: ClassDrawer.Act, bout: Bout) -> void:

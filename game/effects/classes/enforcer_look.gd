@@ -132,14 +132,13 @@ func skate(
 	holds: Vector2,
 	turned: bool = false
 ) -> void:
-	sprite.companion.take()
+	EnforcerStick.take_puck(sprite)
 	sprite.loans.move_figure(Vector2(roundf(x) - roundf(sprite.position.x), 0.0))
 	if turned:
 		sprite.loans.squeeze(Vector2(-1.0, 1.0))
 	if not is_striking(act):
-		var skater := sprite.companion as EnforcerCompanion
-		skater.lean(by)
-		skater.swing_stick(holds.x, holds.y)
+		EnforcerStick.lean(sprite, by)
+		EnforcerStick.turn(sprite, holds.x, holds.y)
 
 
 ## Where [param place] of the sheet is drawn by [param sprite], on its part [param part], as it is

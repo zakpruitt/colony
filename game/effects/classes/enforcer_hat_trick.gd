@@ -338,13 +338,12 @@ func _play(act: ClassDrawer.Act, trick: Trick, sprite: CharacterSprite, delta: f
 	var high: float = 0.0
 	var is_free: bool = not is_busy(act)
 	if trick.is_on(now):
-		sprite.companion.take()
+		EnforcerStick.take_puck(sprite)
 	if is_free and _has_its_stick_up(act, trick):
 		var joy: float = trick.stick.shots[-1].hits + JOY
 		high = roundf(HOPS * absf(sin((now - joy) * WAVES * 0.75)))
 		sprite.hold_pose(&"up")
-		var skater := sprite.companion as EnforcerCompanion
-		skater.swing_stick(0.0, WAVE * sin((now - joy) * WAVES))
+		EnforcerStick.turn(sprite, 0.0, WAVE * sin((now - joy) * WAVES))
 	elif is_free:
 		trick.stick.swing(sprite, trick.held.move, now)
 	if trick.slid != 0.0 or high != 0.0:

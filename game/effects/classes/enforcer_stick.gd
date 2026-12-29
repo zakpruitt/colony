@@ -137,7 +137,31 @@ func swing(sprite: CharacterSprite, move: StringName, now: float) -> void:
 	elif since >= GOES_THROUGH and since < STAYS_UP:
 		pose = &"up"
 	sprite.hold_pose(pose)
-	(sprite.companion as EnforcerCompanion).swing_stick(0.0, _turned(shot, now))
+	turn(sprite, 0.0, _turned(shot, now))
+
+
+# --- What a figure has in its hands -------------------------------------------------
+
+
+## The puck of [param sprite], an Enforcer's, is a look's own in this frame. A figure that was given
+## no life of its own has none, and no hold on its stick beside its moves'.
+static func take_puck(sprite: CharacterSprite) -> void:
+	if sprite.companion != null:
+		sprite.companion.take()
+
+
+## Its arm and its stick are at these angles in this frame ([method EnforcerCompanion.swing_stick]).
+static func turn(sprite: CharacterSprite, arm: float, stick: float) -> void:
+	var skater := sprite.companion as EnforcerCompanion
+	if skater != null:
+		skater.swing_stick(arm, stick)
+
+
+## It leans so far in this frame ([method EnforcerCompanion.lean]).
+static func lean(sprite: CharacterSprite, by: float) -> void:
+	var skater := sprite.companion as EnforcerCompanion
+	if skater != null:
+		skater.lean(by)
 
 
 ## How far round the stick is for [param shot] at [param now], from how it is drawn in the pose it

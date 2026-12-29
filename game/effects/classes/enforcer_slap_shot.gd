@@ -329,7 +329,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 			_bang(act, rally, bang.y)
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite != null and rally.is_on(act.age):
-		sprite.companion.take()
+		EnforcerStick.take_puck(sprite)
 		if not is_busy(act):
 			rally.stick.swing(sprite, rally.held.move, act.age)
 	EnforcerThrown.throw_them(drawer, rally.thrown, act.age)
