@@ -155,8 +155,8 @@ func _called(act: ClassDrawer.Act) -> Shown:
 		var columns := Vector2(room.floor_columns()) * World.TILE
 		run.ring = clampf(run.ring, columns.x + FROM_WALL, columns.y + World.TILE - FROM_WALL)
 	run.ring = roundf(run.ring)
-	var high: float = room_over(0.0, Vector2(run.ring, drawer.floor_row() - 1.0)) - FROM_ROCK
-	shown.ring = RING * minf(high / (RING.y * 2.0), 1.0)
+	var high: float = ground.room_over(0.0, Vector2(run.ring, drawer.floor_row() - 1.0))
+	shown.ring = RING * minf((high - FROM_ROCK) / (RING.y * 2.0), 1.0)
 	return shown
 
 
@@ -447,7 +447,7 @@ func _draw_track(run: DruidRun, canvas: DrawerCanvas, age: float) -> void:
 	var seen: Rect2i = _out_of(run)
 	var last: float = run.place(minf(age, run.is_gone()))
 	var tile: int = -1_000_000
-	var ground: bool = false
+	var is_earth: bool = false
 	for i: int in 3:
 		var far: float = run.place(clampf(age - TRACK[i], 0.0, run.is_gone()))
 		var from: int = floori(minf(far, last) / TRACK_STEP)
@@ -455,8 +455,8 @@ func _draw_track(run: DruidRun, canvas: DrawerCanvas, age: float) -> void:
 			var x: int = step * TRACK_STEP
 			if floori(float(x) / World.TILE) != tile:
 				tile = floori(float(x) / World.TILE)
-				ground = has_ground(Vector2(x, y))
-			if ground and seen.has_point(Vector2i(x, y)):
+				is_earth = ground.has_earth(Vector2(x, y))
+			if is_earth and seen.has_point(Vector2i(x, y)):
 				canvas.px_rect(Rect2i(x, y, TRACK_STEP - i, 1), inks[3 - i])
 		last = far
 
@@ -469,13 +469,14 @@ func _draw_stag(shown: Shown, canvas: DrawerCanvas, age: float) -> void:
 	var way: float = run.facing(age)
 	var gone: float = absf(x - run.ring)
 	var floor_at: float = drawer.floor_row() - 1.0
-	var low: bool = run.is_low(age) or room_over(way * 14.0, Vector2(x, floor_at)) < DruidDeer.TALL
+	var above: float = ground.room_over(way * 14.0, Vector2(x, floor_at))
+	var low: bool = run.is_low(age) or above < DruidDeer.TALL
 	var out: Rect2i = _out_of(run)
 	if age >= shown.goes or age >= run.is_gone():
 		DruidDeer.stag(gone, low).paint(canvas, outline, Vector2(x, floor_at), way < 0.0, 1.0, out)
 		return
 	if run.rears(age):
-		var high: bool = room_over(0.0, Vector2(x, floor_at)) > DruidDeer.REARS_TALL
+		var high: bool = ground.room_over(0.0, Vector2(x, floor_at)) > DruidDeer.REARS_TALL
 		var stands: DruidStamp = DruidDeer.rearing() if high else DruidDeer.stag(gone, true)
 		stands.paint(canvas, inks, Vector2(x, floor_at), way < 0.0, 1.0, out)
 		return

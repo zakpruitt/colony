@@ -18,6 +18,7 @@ const SMALL: float = 11.0
 const SIDES: Array[int] = [-1, 1]
 
 var drawer: DruidDrawer
+var ground: DruidGround
 ## The colours it paints in, in the order of [constant DruidStamp.INKS], those of what flashes,
 ## those of leaves that light goes through, those of leaves that stand calm, those of leaves in the
 ## shade, and those of a thing of which only the outline is seen.
@@ -31,6 +32,7 @@ var outline := PackedColorArray()
 
 func _init(by: DruidDrawer) -> void:
 	drawer = by
+	ground = DruidGround.new(by)
 
 
 func dress() -> void:
@@ -113,24 +115,6 @@ func body_of(id: int) -> Vector2:
 		at += sprite.monster.body.shift
 	var figure := sprite.get_node(^"Mirror") as Node2D
 	return (sprite.transform * (figure.transform * at) - half).round()
-
-
-## How many pixels the room is high over a spot of its floor, [param aside] pixels beside
-## [param foot].
-func room_over(aside: float, foot: Vector2) -> float:
-	var stage: World = drawer.world()
-	var at := Vector2(foot.x + aside, foot.y)
-	var view: LabyrinthView = stage.labyrinth_view
-	return foot.y - view.ceiling_over(view.to_local(stage.to_global(at)))
-
-
-## True if the floor under [param place], a spot on it, is earth, and not a shaft that a ladder
-## goes down.
-func has_ground(place: Vector2) -> bool:
-	var stage: World = drawer.world()
-	var view: LabyrinthView = stage.labyrinth_view
-	var under: Vector2 = view.to_local(stage.to_global(place + Vector2(0.0, World.TILE / 2.0)))
-	return not view.is_open(Vector2i((under / World.TILE).floor()))
 
 
 ## The x of the first and of the last who stand of the allies or of the enemies; [param otherwise]

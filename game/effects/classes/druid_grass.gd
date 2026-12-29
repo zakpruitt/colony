@@ -56,7 +56,7 @@ func _init(look: DruidLook, from: float, to: float, salt: int) -> void:
 
 
 func _add(look: DruidLook, x: float, since: float) -> void:
-	if look.has_ground(Vector2(x, look.drawer.floor_row() - 1.0)):
+	if look.ground.has_earth(Vector2(x, look.drawer.floor_row() - 1.0)):
 		_at.append(roundf(x))
 		_since.append(since)
 		_free.append(0.0)

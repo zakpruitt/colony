@@ -159,12 +159,12 @@ func _where(act: ClassDrawer.Act) -> Oak:
 
 func _has_roots_in(foot: Vector2) -> bool:
 	var root := Vector2(ROOTS, 0.0)
-	return has_ground(foot - root) and has_ground(foot + root)
+	return ground.has_earth(foot - root) and ground.has_earth(foot + root)
 
 
 ## What [param ability] does in time, for [param oak], which [param act] shows.
 func _lay_out(act: ClassDrawer.Act, ability: AbilityDef, oak: Oak) -> void:
-	oak.crown = DruidCrown.new(oak.half, act.salt, room_over.bind(oak.foot))
+	oak.crown = DruidCrown.new(oak.half, act.salt, ground.room_over.bind(oak.foot))
 	oak.heals = DrawerEffects.own_later(ability, AbilityEffect.Does.HEAL)
 	_add_beats(oak, oak.heals)
 	var more: AbilityEffect = DrawerEffects.added_by(ability, ANOTHER_RING)
@@ -297,7 +297,8 @@ func _spread_shade(oak: Oak, ids: PackedInt32Array, salt: int) -> void:
 		left = minf(left, x - SHADES_PAST)
 		right = maxf(right, x + SHADES_PAST)
 	oak.shade_foot = Vector2(roundf((left + right) / 2.0), oak.foot.y)
-	oak.shade = DruidCrown.new((right - left) / 2.0, salt + 3, room_over.bind(oak.shade_foot))
+	var ceiling: Callable = ground.room_over.bind(oak.shade_foot)
+	oak.shade = DruidCrown.new((right - left) / 2.0, salt + 3, ceiling)
 
 
 # --- How it looks -------------------------------------------------------------
