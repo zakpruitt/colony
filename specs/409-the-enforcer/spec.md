@@ -251,6 +251,8 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
   `game/world/journey_view.gd` (R8)
 - `sim/combat/battle.gd`, `sim/combat/battle_abilities.gd`, and the parts of `docs/architecture.md` and
   `docs/guides/simulation.md` that say what a shove does (R9). It may move the recorded games of others: name which.
+- `tests/acceptance/test_050_abilities_in_combat.gd` (where its Frost Nova leaves the two it shoves to a wall that a
+  third stands at: beside that one, R9)
 
 ## Open questions
 

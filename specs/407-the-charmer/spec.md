@@ -44,8 +44,9 @@ brings it until all eight are done (414).
   average: the pull request says how many.
 - **R8. Nothing hangs over the place of somebody swallowed.** While a figure is inside the snake there is nobody where
   the fight has it: its stars and other marks, a champion's too, are gone or go with the lump, and what a blow draws on
-  whom it hits (its flash, its sparks) is drawn at the lump. Its number may rise from either. All of it is back in the
-  frame the figure is. A figure that is hidden or thrown by another hero's move keeps its marks as today.
+  whom it hits (its flash, its sparks) is drawn at the lump, where a bolt or a pet's shot at it flies as well. Its number
+  may rise from either. All of it is back in the frame the figure is. A figure that is hidden or thrown by another
+  hero's move keeps its marks as today.
 
 ## Its numbers
 
@@ -229,7 +230,10 @@ Its figure, idle life and ordinary strike (404, 405, 419), outfits (415), being 
 - `game/entities/sprite_loans.gd`, `game/entities/champion_mark.gd`, `game/effects/status_marks.gd`,
   `game/effects/ability_effects.gd`, `game/effects/combat_effects.gd`, `game/effects/classes/drawer_fighters.gd` (its
   `middle_of` answers the lump, so that what another hero draws on that one goes there too),
-  `game/effects/fight_numbers.gd`, and the parts of `docs/architecture.md` that say what stays over a hidden figure (R8)
+  `game/effects/fight_numbers.gd`, `game/world/bolts.gd`, `game/effects/pet_effects.gd`, and the parts of
+  `docs/architecture.md` that say what stays over a hidden figure (R8)
+- the looks of other heroes that take `middle_of` for a place on the floor (the Mage's rift, the Reaper's Last Straw and
+  Harvest Moon): there they ask for the place instead (R8)
 
 ## Open questions
 
