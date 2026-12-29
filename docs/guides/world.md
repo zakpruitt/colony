@@ -120,18 +120,38 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
 
 - **A look's `tick` finds the fighters where the last frame drew them, its `draw` where this one does**: `World.sync`
   moves the drawers on first. Place in `draw` what sits on a fighter that walks or is thrown. In a test nothing is
-  placed there until something is drawn (`DrawnAbilitiesFixture._snap`).
+  placed there until something is drawn (`DrawnAbilitiesFixture._snap`). And an act is as old as a whole frame in the
+  one that begins it: a tick old, where a test plays a tick in one frame (`_tick_frames`).
+- **What draws on a fighter asks in its `draw` whether that one stands** (`drawer.standing(id)`), though its `tick`
+  has let go of the fallen: a figure can be taken out of the world between the two, as the showcase does.
 - **A use the game skipped (a hitch, a window come back to) leaves its later landings without an act**: `find` gives
   `landed` none. Begin there what the use would have, as old as it would be by then (`ShellbackSlick._lay_out`), or
   show the blow alone; never an empty shape, whose zeros are places too (a wave ran from the enemies back through the
   party to the map's edge). `HeroCardsFixture` plays it, with the fight going either way
   (`_check_what_lands_unannounced`).
+- **A wind-up often comes to nothing, and what it shows is then gone in one frame.** One Dazzle in seven of the
+  Lamplighter's loses its target in the wind-up, and two in three of those begin again on that very tick. `ClassDrawer`
+  ends what was begun and tells the look first (`AbilityLook.dropped`): what had left the hero by then goes out where it
+  is, flies home (true keeps the act for that), or goes over to the next. A won fight cuts what is in the air in the
+  same way (`ending`). Look at both, a frame at a time.
+- **What is only away for a while is not lent.** A hero strikes with the plain swing for as long as anything of it is
+  lent, so what flies elsewhere for seconds, and is no part of the strike, is let out some other way
+  (`LamplighterCompanion.let_moths_out`).
 - **An act faces where it goes, and one that goes nowhere as its hero does** (`ClassDrawer.begin`): one aimed at its own
   hero, or begun for a landing within a few pixels of it, as the landing's place and the figure's are seldom the same.
 - **What a look lays on a hero's figure has to be nearly white to keep its colour.** The figure's shader paints the
   class's moving material over every lit pixel whose darkest channel is under 0.86 of its brightest (`NEAR_WHITE`,
   `flash.gdshader`), so a light in the class's `hot` comes out as the horn or the ice under it: mix the `hot` six
   tenths of the way to white, as the light in the Shellback's spiral is.
+- **Light that is cast ends at the room's walls.** A chamber may be only 12 tiles wide, and a ray, a pool or a lit
+  floor laid at its own length runs on into the rock: `ClericDrawer.room_of(stage)` and `ray_end(where, from, way)` say
+  where the room as drawn ends.
+- **What is black on a monster needs a lit edge.** The figures are black themselves: a hole in one, or its shadow
+  behind it, is not seen without a rim in the tone's `dim`.
+- **Places on a figure are read from its sheet, once, and are there for any look.** `LamplighterWeapons.of(sheet)`: the
+  lit pixels of what a hero holds, where a flame sits on it, its hand. `LamplighterBody.of(sheet)`: a monster's eyes,
+  its edge to either side, places off the eyes to sit on or to wear something. `LamplighterSpots.to_world` brings them
+  to the figure as it stands, in any pose, turned, squeezed or thrown back.
 
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
@@ -190,6 +210,11 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   under a held one, so the whole pile goes down. With only the first held, the second was told to drop and to rise
   at once and stood still. `test_400` counts the crossings of `class_parties()`; a new hero's moves put new piles
   together, so play that script.
+- **Whether a fight can be read is counted over many fights, and more than once.** `test_400` counts six fights of
+  each party. How the numbers happen to drift moves that share by 4 points either way, and that of 13 fights by 3.
+  To compare two rules, play 13 fights of every party the hero may stand in, four times each with another seed for
+  the view's own chance (`_fx._rng.seed`, once the world is up), and take the mean. And tally what crosses what
+  before changing anything: half of it was names on their way out, not the large numbers that looked to blame.
 - **A text that goes before its time has its `life` cut, never its `age` moved on.** `FxText` works out where it
   is drawn from its age, so a name whose age is moved to its last blinks hops 3 pixels up as it goes, and
   whoever asked where it will be (`rects_ahead`) was told wrong. What starts a text again gives it its whole life

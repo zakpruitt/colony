@@ -734,12 +734,15 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   never over 0.62), so a large flat area of a colour comes out much brighter on screen. Judge brightness in a shot.
 - **Tinting.** `spark` is `white` so code can tint it any colour (white times a colour is that colour).
   Coins and motes keep their own colours. Coins spill and rest behind the figures and fly in front of them.
-- **Numbers.** Damage and heal numbers are the pixel font at 2x (crits at 3x), with a `fill` shadow one font
+- **Numbers.** Damage and heal numbers are the pixel font at 2x, with a `fill` shadow one font
   pixel down and right: `white` on a monster, the hero's class colour on a hero, `gold` with `!` for a
-  crit (on either), `bone` `+N` for a heal. The number of a burning or bleeding status is the
-  class colour of the hero who put the status there, and as above when no hero did
-  (`AbilityEffects.number_color`). Start above the status marks. With six numbers already visible,
-  ordinary numbers start at 2x and last 0.52 s. Crits and joined totals keep their pop.
+  crit (on either), `bone` `+N` for a heal. Of the crits' numbers that show only the biggest is large, at
+  3x: one that comes and is bigger takes the size over, and the one that had it goes on at 2x, as after a
+  pop; one that came smaller stays at 2x when it has gone. Where many hits are crits, the names and the
+  other numbers so keep their room. The number of a burning or bleeding status is the class colour of the
+  hero who put the status there, and as above when no hero did (`AbilityEffects.number_color`). Start
+  above the status marks. With six numbers already visible, a new one at 2x starts without its pop and
+  lasts 0.52 s. The large one and joined totals keep theirs.
 - **Banners** use the same font: `WIPED` is `bone`; `LEVEL UP`, the words of a stage made safe
   (`MOSSY HOLLOW 3 STABLE`) and `GUARDIAN SLAIN` are `gold`. The bits that rise with a level are `gold`
   and `white`. A revival's light is a column of the revived hero's class colour round a `white` core,
@@ -804,11 +807,11 @@ the frames) and `spark` (`white`), all Deepglow sheets.
   outlined all round in `fill` (one font pixel) as well as its shadow so it reads against any wall, in the
   fighter's colour (a hero's class colour, a monster's most vivid sheet colour). At most two stack over one
   fighter. Leave at least 8 px between their baselines. At wind-up a name can take a higher row
-  to clear a neighbour and keeps that offset as it rises. A name has been read after 0.6 s
+  to clear a neighbour and keeps that offset as it rises. A name has been read after 0.5 s
   (`AbilityEffects.NAME_READ`): from then on it goes as soon as it lies over a damage or heal number, from where
-  it is, with the last blinks of any word. A younger one stays, and one over no number has its 1.2 s. Names,
-  words and damage numbers are kept inside the band between the frame's top and bottom bands
-  (`HudFrame.TOP_BAND`, `BOTTOM_BAND`).
+  it is, in one blink of 0.1 s (`NAME_GOES`) where any other word has two. A younger one stays, and one over no
+  number has its 1.2 s. Names, words and damage numbers are kept inside the band between the frame's top and
+  bottom bands (`HudFrame.TOP_BAND`, `BOTTOM_BAND`).
 - **Wind-up.** An action's wind-up lights the sprite, pulsing between a quarter and three-fifths at
   6 Hz, for exactly the wind-up's length. An ordinary strike's wind-up is never lit. A hero glows in its
   class's `_hot`, a monster in the `_hot` of the area's light, and only their lit pixels move toward it:

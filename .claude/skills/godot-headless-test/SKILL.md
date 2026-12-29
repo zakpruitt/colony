@@ -191,6 +191,9 @@ sixtieth of a second on every machine and follows at once; run by hand without `
   so all of `test_395` passed with 0.3 written into the sum in its place: play one more case, a copied def with
   another value, and hold it to that def's own number. A state is caught out the same way: with the safe stage always
   the one above the guardian's, the wrong rule for where a beaten party falls back to gave the right stage.
+- **Failing first does not show that a test sees each part.** Take one thing at a time out of the code, in a copy of the
+  tree, and see it fail again: of 68 things the Lamplighter's looks draw, 13 went unseen (the light behind the figures,
+  a shadow's arms), by a test that had failed before there was anything to see.
 - **An event a test makes up needs the shape the simulation gives it.** `SimEvent` does not say which end names the
   hero, and it differs: a level names it as the target (its source is -1), a talent point and a skill learned as the
   source. `test_219` sent its levels the other way round, and so passed over stats that no level had ever flashed (spec

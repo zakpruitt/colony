@@ -21,6 +21,9 @@ extends DrawerFighters
 ##
 ## An act that draws with its hero's own figure has it until something takes it ([member figures]).
 ##
+## An act begun in a wind-up ends with it if its use never comes: its hero is stunned or falls, its
+## target falls or the fight ends. Its look is told ([method AbilityLook.dropped]).
+##
 ## A child of the [World] beside [member World.effects_layer], at its absolute z and on the glow's
 ## layer. The world advances it after each sync's events; with nothing live it does not redraw.
 ## A drawer with no look added keeps no book and hears no event: one that answers
@@ -214,6 +217,8 @@ func _fight_ending() -> void:
 ## ended and one that began outside a landing are its look's.
 func _on_sim_event(event: SimEvent) -> void:
 	match event.kind:
+		SimEvent.Kind.DIED:
+			_lose_aim(event.source_id)
 		SimEvent.Kind.EFFECT_LAID:
 			if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
 				_looks[event.ability_id].laid(event)
@@ -226,6 +231,15 @@ func _on_sim_event(event: SimEvent) -> void:
 	if _looks.has(event.ability_id) and _world.character(event.source_id) != null:
 		if _world.may_animate(event):
 			_looks[event.ability_id].status(event)
+
+
+## Fighter [param fallen] has died, and with it the fight has dropped every wind-up aimed at it. It
+## tells that by no event of its own, and the hero may begin the next in the same tick.
+func _lose_aim(fallen: int) -> void:
+	for id: int in _winding.keys():
+		var winding: Array = _winding[id]
+		if winding.any(func(act: Act) -> bool: return act.target == fallen):
+			lost(id)
 
 
 ## Has every look work out its tone again as the class changes what it wears.
@@ -417,8 +431,8 @@ func clear() -> void:
 	_heights.clear()
 
 
-## Fighter [param id] has died or been stunned: it has its figure back, and what it began in a
-## wind-up whose use has not come ends.
+## Fighter [param id] has died or been stunned, or lost whoever its wind-up was aimed at: it has its
+## figure back, and what it began in a wind-up whose use has not come ends.
 func lost(id: int) -> void:
 	figures.let_go(id)
 	var winding: Array = _winding.get(id, [])
@@ -426,7 +440,9 @@ func lost(id: int) -> void:
 	if winding.is_empty():
 		return
 	for act: Act in winding:
-		_acts.erase(act)
+		# In a frame of a stutter one may be over before its use has come.
+		if _acts.has(act) and not act.shown_by.dropped(act):
+			_acts.erase(act)
 	_redraw()
 
 
@@ -439,14 +455,12 @@ func fight_over() -> void:
 		_book.settle(_draw_landing)
 		_book.fight_over()
 	_fight_ending()
+	for id: int in _winding.keys():
+		lost(id)
 	var ending: Array[Act] = []
 	for act: Act in _acts:
 		if act.end_tick >= 0:
 			ending.append(act)
-	for winding: Array in _winding.values():
-		for act: Act in winding:
-			ending.append(act)
-	_winding.clear()
 	if not ending.is_empty():
 		for act: Act in ending:
 			_acts.erase(act)

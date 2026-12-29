@@ -7,10 +7,12 @@ extends CrowdedFightFixture
 ## another: which of them gives way is R11 of specs/411-the-clockmaker/spec.md.
 
 const SEED: int = 7
-## The seconds a name shows, those after which it gives way, and those of its last blinks.
+## The seconds a name shows, those after which it gives way, those of its last two blinks, and those
+## of the one blink in which it goes as it gives way.
 const WHOLE: float = 1.2
-const READ: float = 0.6
+const READ: float = 0.5
 const LAST: float = 0.2
+const GOES: float = 0.1
 ## Later than any name shows: a number laid then is laid on none.
 const NEVER: float = 9.0
 ## How a name shows, a letter a frame: drawn, or in the dark half of a blink.
@@ -41,9 +43,9 @@ func test_r1_a_read_name_gives_way() -> void:
 	_show(Simulation.new(SEED), true)
 	assert_true(_play_until(SimEvent.Kind.HIT), "a fight begins")
 	_check_shows("with nothing under it", _name_met(NEVER), WHOLE - LAST)
-	_check_shows("a number over one of 0.5 s", _name_met(0.5), READ)
-	_check_shows("a number over one of 0.7 s", _name_met(0.7), 0.7)
-	_check_shows("a heal over one of 0.7 s", _name_met(0.7, NEVER, &"heal"), 0.7)
+	_check_shows("a number over one of 0.4 s", _name_met(0.4), READ, GOES)
+	_check_shows("a number over one of 0.7 s", _name_met(0.7), 0.7, GOES)
+	_check_shows("a heal over one of 0.7 s", _name_met(0.7, NEVER, &"heal"), 0.7, GOES)
 	_check_shows("a number gone before it was read", _name_met(0.2, 0.3), WHOLE - LAST)
 	_check_shows("a number as it goes by itself", _name_met(1.1), WHOLE - LAST)
 	assert_lte(_off_its_rise, 1.0, "it rises as it always did, to its last frame")
@@ -88,7 +90,7 @@ func test_r1_only_a_number_moves_it() -> void:
 	var seen: String = _follow(text, 0.8)
 	assert_false(seen.contains(DARK), "neither sends it on its way: " + seen)
 	number.start(under)
-	_check_shows("a number under the word", seen + _follow(text), 0.8)
+	_check_shows("a number under the word", seen + _follow(text), 0.8, GOES)
 
 
 ## A number moves on before it is first drawn, and before it is drawn with a blow it has taken: a
@@ -139,12 +141,12 @@ func _follow(text: FxText, seconds: float = NEVER) -> String:
 
 
 ## [param seen], a name's frames from its first to its last, is whole for [param whole] seconds and
-## then blinks twice in its last ones, as every name goes.
-func _check_shows(what: String, seen: String, whole: float) -> void:
+## then blinks for [param last]: twice in LAST, as a name goes by itself, once in GOES.
+func _check_shows(what: String, seen: String, whole: float, last: float = LAST) -> void:
 	var told: String = "%s: %s" % [what, seen]
 	assert_almost_eq(seen.find(DARK) * STEP, whole, 2.5 * STEP, "whole until then, " + told)
-	assert_almost_eq(seen.length() * STEP, whole + LAST, 2.5 * STEP, "gone after, " + told)
-	assert_eq(seen.split(DRAWN, false).size(), 2, "its last blinks, " + told)
+	assert_almost_eq(seen.length() * STEP, whole + last, 2.5 * STEP, "gone after, " + told)
+	assert_eq(seen.split(DRAWN, false).size(), roundi(last / GOES), "its blinks, " + told)
 
 
 ## Notes in [member _wrong] each name of the fight of [param seed_value] that goes early and has

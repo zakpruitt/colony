@@ -96,6 +96,15 @@ func status_ended(_event: SimEvent) -> void:
 	pass
 
 
+## The use of the ability that [param act] was begun for in the wind-up never comes: its hero is
+## stunned or has fallen, its target has fallen, or the fight is over ([method ending] is told
+## first). The act ends with this, unless the look gives it an end of its own and returns true.
+## When its target falls the next wind-up may begin in the same tick: what the act has up already
+## can be handed on to that ([method started]).
+func dropped(_act: ClassDrawer.Act) -> bool:
+	return false
+
+
 ## [param act] has aged by [param delta] game seconds: the sparks it sheds.
 func tick(_act: ClassDrawer.Act, _delta: float) -> void:
 	pass

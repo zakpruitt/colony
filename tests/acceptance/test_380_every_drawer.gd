@@ -18,6 +18,11 @@ const WATCH_TICKS: int = 85
 ## The Knight's, whose landings its drawer does not keep in its book: Cinder Cleave's are shown as
 ## they are told, and Ember Guard's by the status alone.
 const NOT_BOOKED: Array[StringName] = [&"cinder_cleave", &"ember_guard"]
+## Those whose look gives a wind-up that is lost an end of its own: the moths fly home.
+const END_IN_THEIR_WAY: Array[StringName] = [&"moths"]
+
+## How many abilities showed their wind-up and began it again ([method _check_a_lost_wind_up]).
+var _seen_twice: int = 0
 
 
 func before_each() -> void:
@@ -249,3 +254,90 @@ func test_r2_the_landing_that_ends_the_fight_is_drawn() -> void:
 			assert_null(_battle, "%s's %s ends the fight" % [class_id, ability])
 			assert_eq(_shown.size(), 1, "%s's %s: and is drawn" % [class_id, ability])
 			break
+
+
+## The hero winds [param ability] up, and a tick later whoever it is aimed at falls. The fight tells
+## nobody that the wind-up is lost. With [param again] the hero begins the same again in that very
+## tick, if somebody is left for it, and that one alone is seen; without, nothing is.
+func _check_a_lost_wind_up(ability: StringName, again: bool) -> void:
+	var what: String = "%s's %s, %s" % [_class, ability, "begun again" if again else "lost"]
+	_drawer().clear()
+	_battle.echoes.clear()
+	_fighter().pending_action = null  # the wind-up it was left in
+	_fighter().state = Combatant.State.IDLE
+	_make_wanted(ability)
+	var first: SimEvent = _cast(ability, SimEvent.Kind.ABILITY_STARTED)
+	if first == null or first.target_id == _user:
+		return
+	var alone: Array[StringName] = _under_way(ability)
+	var aimed: Combatant = _battle.combatant(first.target_id)
+	aimed.health = 1
+	_battle.deal(_fighter(), aimed, 1, false, Battle.Via.PASSIVE)
+	if again:
+		if first.target_id >= Expedition.FIRST_MONSTER_ID:
+			_make_wanted(ability)
+		_let(ability)
+	var from: int = _heard.size()
+	_play_tick()
+	var next: SimEvent = _heard_since(from, ability, SimEvent.Kind.ABILITY_STARTED)
+	var expected: Array[StringName] = []
+	if next != null or ability in END_IN_THEIR_WAY:
+		expected = alone
+	assert_eq(_under_way(ability), expected, "%s: what shows is what shows of one" % what)
+	var holder: ClassDrawer.Act = _drawer().figures.holder(_user)
+	assert_true(holder == null or _drawer().acts().has(holder), "%s: nor has it the figure" % what)
+	_seen_twice += 1 if next != null and not alone.is_empty() else 0
+
+
+## What the acts of [param ability] are that the drawer shows.
+func _under_way(ability: StringName) -> Array[StringName]:
+	var found: Array[StringName] = []
+	for act: ClassDrawer.Act in _drawer().acts():
+		if act.ability_id == ability:
+			found.append(act.look)
+	return found
+
+
+## R9 of specs/410-the-lamplighter/spec.md.
+func test_r9_a_wind_up_is_seen_once() -> void:
+	_seen_twice = 0
+	for class_id: StringName in finished_classes():
+		for again: bool in [true, false]:
+			_of_class(class_id, SEED)
+			_fight(_every_node(class_id))
+			for ability: StringName in _four:
+				_check_a_lost_wind_up(ability, again)
+	assert_gt(_seen_twice, 20, "abilities that show a wind-up and begin again")
+
+
+## The hero winds [param ability] up. Somebody else's fall ends nothing of that; and once its acts
+## are over, as in one long frame, none is told that the wind-up is lost.
+func _check_a_wind_up_goes_on(ability: StringName) -> void:
+	var what: String = "%s's %s: " % [_class, ability]
+	_drawer().clear()
+	_make_wanted(ability)
+	var begun: SimEvent = _cast(ability, SimEvent.Kind.ABILITY_STARTED)
+	if begun == null:
+		return
+	var alone: Array[StringName] = _under_way(ability)
+	for monster: Combatant in _battle.monsters:
+		if monster.is_alive() and monster.id != begun.target_id:
+			_drawer()._on_sim_event(SimEvent.new(SimEvent.Kind.DIED, _sim.tick, monster.id, -1))
+			break
+	assert_eq(_under_way(ability), alone, what + "it goes on as somebody else falls")
+	_hold_for(Content.ability(ability).windup + 0.5)
+	alone = _under_way(ability)
+	_drawer().lost(_user)
+	if alone.is_empty():
+		assert_eq(_under_way(ability), alone, what + "what is over stays over")
+
+
+## R9 of specs/410-the-lamplighter/spec.md.
+func test_r9_a_wind_up_ends_with_its_own_target_alone() -> void:
+	for class_id: StringName in finished_classes():
+		_of_class(class_id, SEED)
+		_fight(_every_node(class_id))
+		for ability: StringName in _four:
+			_check_a_wind_up_goes_on(ability)
+			_fighter().pending_action = null
+			_fighter().state = Combatant.State.IDLE

@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 5.0
+amount = 1.3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 8
+does = 4
+status = 9
+seconds = 5.0
+amount = 1.3
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"second_cloud"
+display_name = "Second Cloud"
+description = "More moths settle on another enemy."
+adds = Array[ExtResource("2")]([SubResource("effect_2")])
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 13
+seconds = 5.0
+amount = 0.4
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"wing_dust"
+display_name = "Wing Dust"
+description = "Dust from their wings makes it miss some of its strikes."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 1.5
+delay = 1.0
+repeats = 3
+every = 1.2
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"the_big_moth"
+display_name = "The Big Moth"
+description = "One of them is huge, and strikes as well."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 8
+seconds = 5.0
+amount = 0.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"moth_eaten"
+display_name = "Moth-Eaten"
+description = "They eat holes in it, and it hits softer."
+needs = &"wing_dust"
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 8
+does = 4
+status = 9
+seconds = 5.0
+amount = 1.3
+delay = 5.0
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"to_the_next_light"
+display_name = "To the Next Light"
+description = "Then they fly on to another enemy."
+needs = &"second_cloud"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[resource]
+script = ExtResource("1")
+id = &"moths"
+display_name = "Moths"
+description = "They settle on the strongest enemy, and every hit on it is harder."
+move = &"cast"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.4
+ready_at_start = true
+aim = 5
+anywhere = true

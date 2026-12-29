@@ -898,8 +898,9 @@ func test_r9_in_the_showcase_and_the_cast_demo() -> void:
 						seen[move] = true
 		for move: StringName in seen:
 			assert_true(own.has(move), "%s: %s is one of its moves" % [class_id, move])
+		# A class may have one gesture for all four of its abilities.
 		assert_gte(
 			seen.size(),
-			2,
+			mini(own.size(), 2),
 			"%s's moment shows more than one of its moves: %s" % [class_id, seen.keys()]
 		)

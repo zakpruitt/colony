@@ -2915,7 +2915,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   and which goes through `World.bolts.flying` alone, nothing at all with none in flight. Its
   numbers are `FightNumbers`'
   (`CombatEffects.numbers`, spec 205): a blow or heal on a target that already has a number of its
-  kind, colour and size under 0.15 s old adds its amount to that one, which pops a font multiple
+  kind and colour under 0.15 s old adds its amount to that one, which pops a font multiple
   larger for 0.08 s about its middle, unless the grown number's path would then clash with another
   number's (`NumberPlace.clashes`); otherwise a new number starts where its path clears every
   number showing, which is `NumberPlace`'s (it works a path's boxes out once and slides them to each
@@ -2924,8 +2924,11 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   the newest number of its kind and colour over its target, clash or not (`FxText.crowded`); only one whose target has none is shown
   in no number, and `FightNumbers` counts those (`lost`) against every blow and heal it was asked to
   number (`asked`), which `perf` reports as `"numbers"`. A number keeps the true
-  amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. When six numbers are showing, new ordinary
-  numbers skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
+  amount (`FxText.amount`) and writes it by `UiFormat.short_count`, as it appears and as it grows. Of the critical hits'
+  numbers that show (`FxText.critical`) only the one that says the most is large (`CRIT_SCALE`, drawn over the others): one
+  that comes, or takes an amount, and says more than every other has the size from then on, and the one that had it goes
+  on at the ordinary size; no other takes it up as the large one goes. When six numbers are showing, new ones of the ordinary
+  size skip the opening pop and leave after 0.52 s. This is set before path placement. The beats of the loop (a level up, resting
   z's, the WIPED and stable banners, a revival's light, a guardian's coming, its flare as its fury rises
   and its fall) are
   `LoopBeats`', which it makes and advances and which hears its own events. Heroes who level on one
@@ -2980,7 +2983,7 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   world is set up; the abilities of a class without one get the general effects' rings.
   To draw a class's abilities, write a look for each ability, a class that extends `AbilityLook`
   (`ability_look.gd`: the hooks `started`, `used`, `landed`, `struck`, `status`, `laid`,
-  `status_ended`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
+  `status_ended`, `dropped`, `tick`, `ending` and `draw`, each doing nothing until overridden), and add each to
   the class's drawer in its `_init` (`add_look(id, look)`). The drawer is then that list, its class's
   name (`class_id`) and what only that class draws; `ClassDrawer` does the rest: it keeps the looks
   by ability id, answers `abilities()` from them, and hands every event, act and landing to its look
@@ -2989,6 +2992,10 @@ other); it is a view hint that no rule reads and the state hash leaves out.
   the sparks, `world`, `rng`, `floor_row`, `tone`) and `DrawerFighters` (`drawer_fighters.gd`: `height_of`, `middle_of`, `head_of`,
   `standing`). A class that differs overrides one hook and calls `super` or sets a value in its `_init` (`_slack`, `_whole_side`
   and `_book_asks_middles` for its book; `_keeps_bare` and `_keeps_fallen` for its measures).
+  What a look begins in a wind-up is its use's as that comes (`used_by`). It ends if the use never comes (`lost`): its
+  hero is stunned or falls, the fight ends, or its target falls. For the last the fight has no event, and the hero may
+  begin the same ability again in the same tick, so the drawer goes by the death (`_lose_aim`). The look is told of
+  each act that ends so (`dropped`), and may keep it for an end of its own or hand on what it has up to the next one.
   `ClassDrawer` takes its later landings from a `LandingBook` (`landing_book.gd`), made in `setup`
   for a drawer with a look: it tells the book every event from a `World.listeners` connection for
   every kind, made before `ClassDrawers` listens (`hear`), opens each landing it is handed (`open`), and as the sync settles
