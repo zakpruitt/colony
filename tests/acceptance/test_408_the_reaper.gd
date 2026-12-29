@@ -79,6 +79,7 @@ func test_r3_each_move_is_seen_on_its_beat() -> void:
 	assert_almost_eq(straw[1].x, straw[0].x * 2, 1, "Straw by Straw: the second cut, twice as tall")
 	assert_gt(straw[1].y, straw[0].y + 9, "and more light on the blade")
 	await _check_the_fallen_are_spared()
+	_check_one_that_strikes()
 	_fight([&"good_year", &"second_crop"])
 	await _check_the_corn(true)
 
@@ -236,18 +237,43 @@ func _count_turned(turned: Array[int]) -> void:
 		turned[i] += 1 if sprite.loans.squeezed.x < 0.0 else 0
 
 
+## Of those who are lost in the mist the second strikes: it does not turn round as it does.
+func _check_one_that_strikes() -> void:
+	_fight([&"lost_in_it"])
+	_play_a_move(MIST, 6)
+	_world.character(_battle.monsters[1].id).play_attack(NEVER, false)
+	var turned: Array[int] = [0, 0, 0]
+	for i: int in 12:
+		_play_tick()
+		_count_turned(turned)
+	assert_eq(turned[1], 0, "it strikes the way it faces")
+	assert_gt(mini(turned[0], turned[2]), 0, "(the others turn round)")
+
+
 ## The mist is gone, and what is still on the enemies stays for as long as it is: cold round their
-## feet while they are slow, and the cuts while they bleed, dimmer than when they were made.
+## feet while they are slow, and the cuts while they bleed, dimmer than when they were made. The
+## third is rid of each a while before the others.
 func _check_what_the_mist_leaves(from: int) -> void:
 	var glints: int = 0
-	for step: Vector3i in [Vector3i(40, 1, 1), Vector3i(47, 0, 1), Vector3i(77, 0, 0)]:
+	var third: Dictionary[int, CombatStatus] = _battle.monsters[2].statuses
+	for step: Vector3i in [
+		Vector3i(39, 3, 3),
+		Vector3i(40, 2, 3),
+		Vector3i(47, 0, 3),
+		Vector3i(48, 0, 2),
+		Vector3i(77, 0, 0)
+	]:
+		if step.y == 2:
+			third.erase(AbilityEffect.Status.SLOWED)
+		elif step.z == 2:
+			third.erase(AbilityEffect.Status.BLEEDING)
 		_play_to(from + step.x)
 		var drawn: Dictionary[Vector2i, Color] = await _snap()
 		for i: int in 3:
 			var low: Rect2i = _at_the_feet(_battle.monsters[i].id)
 			var body := Rect2i(low.position - Vector2i(0, 28), Vector2i(29, 23))
-			assert_eq(_lit(drawn, low) > 0, step.y == 1, "%d: cold at enemy %d" % [step.x, i + 1])
-			assert_eq(_lit(drawn, body) > 0, step.z == 1, "%d: its cuts" % step.x)
+			assert_eq(_lit(drawn, low) > 0, i < step.y, "%d: cold at enemy %d" % [step.x, i + 1])
+			assert_eq(_lit(drawn, body) > 0, i < step.z, "%d: its cuts" % step.x)
 			assert_eq(_lit(drawn, body, [_tone().colour]), 0, "%d: dim ones" % step.x)
 			glints += _lit(drawn, body, [_tone().hot])
 	assert_gt(glints, 0, "with a glint that runs along them")
