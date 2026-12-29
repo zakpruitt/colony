@@ -84,6 +84,7 @@ func _check_shed_skin(all: bool) -> void:
 		await _check_as_it_slips_out(from)
 	await _check_the_skin_is_struck(from)
 	if all:
+		assert_gt(_bright(await _behind_figures(), _tail_box()), 12, "light is on its tail as well")
 		await _check_who_stands_by_it(from)
 	_play_into(from + 16)
 	assert_eq(_word_said(), "?", "somebody wonders")
@@ -139,7 +140,7 @@ func _check_the_skin_is_struck(from: int) -> void:
 ## With its augments: the stripes of the snake light up one after another, from its head down to the
 ## end of its tail, and loose folds hang on the arms of every enemy.
 func _check_as_it_slips_out(from: int) -> void:
-	var tail := Rect2i(Vector2i(_feet_of(_user)) + Vector2i(-50, -60), Vector2i(38, 60))
+	var tail: Rect2i = _tail_box()
 	var stripes: Array[int] = []
 	var down: Array[int] = []
 	for after: int in [4, 5]:
@@ -151,8 +152,14 @@ func _check_as_it_slips_out(from: int) -> void:
 			down[-1] = maxi(down[-1], at.y)
 	assert_gt(stripes[1], stripes[0], "one stripe after another shines")
 	assert_gt(down[1], down[0] + 3, "each lower than the one before")
+	assert_eq(_bright(await _behind_figures(), tail), 0, "and none yet of those behind it")
 	for id: int in _foe_ids().slice(0, 3):
 		assert_gt(_lit(await _snap(), _about(id, 10), [_tone().dim]), 6, "folds hang on %d" % id)
+
+
+## Where the snake hangs down behind the Charmer.
+func _tail_box() -> Rect2i:
+	return Rect2i(Vector2i(_feet_of(_user)) + Vector2i(-50, -60), Vector2i(38, 60))
 
 
 ## Flakes of the skin fly at whoever stands by it and sting, and nobody else.
@@ -199,7 +206,7 @@ func _check_what_is_left_of_it(from: int) -> void:
 ## that a shield takes has its scales ripple. As the shields end it draws together, and it is on the
 ## hood again.
 func _check_big_softy(all: bool) -> void:
-	_stand_apart(SOFTY)
+	_stand_apart(SOFTY, [2.8 if all else 1.9, 4.6, 6.0])  # so far, the cold has floor to cross
 	_cast(SOFTY, SimEvent.Kind.ABILITY_STARTED)
 	_play_into(_sim.tick + 1)
 	assert_true(_snake().taken, "the snake has left the hood")
@@ -288,7 +295,7 @@ func _check_the_cold(slowed: Array[int], pale: bool) -> void:
 	loops.size.x = int(_feet_of(_battle.heroes[1].id).x) - loops.position.x - 10
 	assert_eq(_lit(drawn, loops, [Color.WHITE]) > 0, pale, "and ice glints on it: %s" % pale)
 	var near: Rect2i = _before_it(_battle.monsters[0].id)
-	var low := Rect2i(near.position.x + 8, _floor_row() - 6, near.size.x - 8, 6)
+	var low := Rect2i(near.position.x + 8, _floor_row() - 6, near.size.x - 16, 6)
 	assert_eq(_lit(drawn, low, _any()) > 0, not slowed.is_empty(), "cold air goes out to them")
 	for i: int in 3:
 		var id: int = _battle.monsters[i].id
@@ -588,9 +595,7 @@ func _check_it_holds(id: int, all: bool) -> void:
 	most = most.max(_shudders_until(id, from + 7))
 	var body := Rect2i(CharmerFaces.new(_drawer()).body_of(id))
 	var over: Dictionary[Vector2i, Color] = await _over_figures()
-	var behind: Dictionary[Vector2i, Color] = await _snap()
-	for at: Vector2i in over:
-		behind.erase(at)
+	var behind: Dictionary[Vector2i, Color] = await _behind_figures()
 	assert_gt(_lit(over, body), body.get_area() / 3, "half of its loops lie before it")
 	assert_gt(_lit(behind, body), body.get_area() / 5, "and half behind")
 	for part: Dictionary[Vector2i, Color] in [over, behind]:
@@ -617,15 +622,16 @@ func _check_it_bites_into(id: int) -> void:
 	assert_eq(_word_said(), "", "nobody is swallowed")
 	var most: Vector2 = _shudders_until(id, from + 4)
 	assert_lt(await _loops_wide(id), 10, "no loop lies round it")
+	most = most.max(_shudders_until(id, from + STEPS[1] + 1))
+	_no_sparks()  # those of that step
 	var heads: Dictionary[int, bool] = {}
-	var bits: int = 0
-	for tick: int in range(from + 6, from + 20):
+	for tick: int in range(_sim.tick, from + STEPS[2]):
 		most = most.max(_shudders_until(id, tick))
 		for at: Vector2i in _only(await _snap(), _covered_by(id).grow(10), [Color.WHITE]):
 			heads[at.x] = true
-		bits = maxi(bits, _drawer()._spark_at.size())
 	assert_gt(heads.size(), 3, "the snake shakes its head")
-	assert_gt(bits, 0, "slime flies")
+	_play_to(from + STEPS[2] - 1)
+	assert_false(_drawer()._spark_at.is_empty(), "slime flies")
 	assert_true(_snake().taken, "until the blow")
 	_play_into(from + 25)
 	assert_lt(await _slap_on(id), 12, "nobody slaps it")
@@ -661,9 +667,9 @@ func _shudders_until(id: int, tick: int) -> Vector2:
 ## Guardian [param id], which was as far from its place as [param most] says up to the blow of the
 ## use at tick [param from], and is not thrown by that, has only shuddered, and the snake is home.
 func _check_it_keeps_its_feet(id: int, most: Vector2, from: int) -> void:
-	most = most.max(_shudders_until(id, from + 32))
-	assert_between(most.x, 0.5, SHUDDERS, "it shudders")
-	assert_lt(most.y, LEANS, "and stays on its feet")
+	for off: Vector2 in [most, _shudders_until(id, from + 32)]:
+		assert_between(off.x, 0.5, SHUDDERS, "it shudders")
+		assert_lt(off.y, LEANS, "and stays on its feet")
 	assert_false(_snake().taken, "the snake is on the hood again")
 	_play_to(from + 70)
 

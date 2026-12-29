@@ -93,6 +93,14 @@ func _over_figures() -> Dictionary[Vector2i, Color]:
 	return drawn
 
 
+## What is seen behind the figures alone, where nothing before them covers it.
+func _behind_figures() -> Dictionary[Vector2i, Color]:
+	var drawn: Dictionary[Vector2i, Color] = await _snap()
+	for at: Vector2i in await _over_figures():
+		drawn.erase(at)
+	return drawn
+
+
 ## The box of what stands where the Charmer does in the fight, from [param low] to [param high]
 ## pixels over the floor.
 func _over_it(low: int, high: int) -> Rect2i:
