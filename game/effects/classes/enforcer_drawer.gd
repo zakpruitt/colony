@@ -1,13 +1,83 @@
 class_name EnforcerDrawer
 extends ClassDrawer
-## The looks of the Enforcer's abilities.
+## The looks of the Enforcer's abilities: a rink that comes up with a move and goes with it. Each
+## ability's look is an [EnforcerLook] of its own, which this hands the ability's events and acts
+## to; here is what the four share: the canvas behind the figures ([EnforcerBehind]) and the ice
+## they are played on.
+
+## How fast the ice of a move runs out over the floor, and melts back to its hero once no move asks
+## for it, in pixels a second.
+const ICE_RUNS: float = 600.0
+const ICE_MELTS: float = 420.0
+
+## The ice of a move. It lies as far as the looks ask for it ([method ask_ice]).
+var ice := EnforcerIce.new()
+
+var _behind := EnforcerBehind.new()
+## Where the ice begins, the way it goes, and how long it is and is asked to be, in pixels.
+var _ice_from: Vector2 = Vector2.ZERO
+var _ice_way: float = 1.0
+var _ice_long: float = 0.0
+var _ice_asked: float = 0.0
+## Ticks its glints have been sliding for.
+var _ice_clock: float = 0.0
 
 
 func _init() -> void:
 	_book_asks_middles = true
-	for id: StringName in [&"slap_shot", &"into_the_boards", &"drop_the_gloves", &"hat_trick"]:
-		add_look(id, EnforcerLook.new(self))
+	add_look(EnforcerSlapShot.ID, EnforcerSlapShot.new(self))
+	for ability_id: StringName in [&"into_the_boards", &"drop_the_gloves", &"hat_trick"]:
+		add_look(ability_id, EnforcerLook.new(self))
+	know_arc(EnforcerStick.BAND, EnforcerStick.SWEEP)
 
 
 func class_id() -> StringName:
 	return &"enforcer"
+
+
+func setup(stage: World) -> void:
+	super(stage)
+	_behind.stand_behind(self)
+	add_child(_behind)
+	add_child(ice)
+
+
+## A move wants ice in this frame, from [param from] on the floor to column [param to].
+func ask_ice(from: float, to: float) -> void:
+	var way: float = -1.0 if to < from else 1.0
+	if _ice_long <= 0.0 or way != _ice_way:
+		_ice_long = 0.0
+		ice.dye(tone())
+	_ice_from = Vector2(from, floor_row())
+	_ice_way = way
+	_ice_asked = absf(to - from)
+
+
+## Works out the points of a crescent that a look is to paint ([method DrawerCanvas.px_crescent]) to
+## both sides: called as the look is made, for no fight to wait for them.
+func know_arc(radii: Vector2, sweep: Vector2) -> void:
+	for side: float in [1.0, -1.0]:
+		_crescent(radii.x, radii.y, sweep.x * side, sweep.y * side)
+
+
+func advance(delta: float, catching_up: bool) -> void:
+	_ice_asked = 0.0
+	super(delta, catching_up)
+	var pace: float = ICE_RUNS if _ice_asked > _ice_long else ICE_MELTS
+	_ice_long = move_toward(_ice_long, _ice_asked, pace * delta * GamePace.RATE)
+	if _ice_long >= 1.0:
+		_ice_clock += delta * GamePace.TICKS_A_SECOND
+		ice.lay(_ice_from, _ice_way, roundi(_ice_long), _ice_clock)
+	else:
+		ice.visible = false
+
+
+func clear() -> void:
+	super()
+	_ice_long = 0.0
+	ice.visible = false
+
+
+func _draw() -> void:
+	super()
+	_behind.queue_redraw()
