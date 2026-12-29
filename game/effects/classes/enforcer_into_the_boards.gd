@@ -107,7 +107,6 @@ const CHIPS_LOW: int = 12
 const CHIPS_HIGH: int = 8
 const WORD := Vector2(-48.0, -38.0)
 const ICE_FROM: float = 8.0
-const BEFORE_THEM: float = 4.0
 ## The snow of a fast stop: how many flakes, how long they fly and how fast they fall.
 const FLAKES: int = 26
 const FLIES: float = 0.42
@@ -163,7 +162,6 @@ func landed(event: SimEvent, effect: AbilityEffect, augment: StringName) -> void
 				var one: EnforcerLine.One = check.line.one_of(drawer.reached(i))
 				if one != null:
 					one.comes_off = act.age + effect.seconds - EnforcerLine.SLIDES
-					one.is_free = act.age + effect.seconds
 		BROKEN_PANE:
 			check.under = those_reached()
 			check.fell = act.age
@@ -184,7 +182,6 @@ func status_ended(event: SimEvent) -> void:
 		var one: EnforcerLine.One = (drawer.shape_of(act) as Check).line.one_of(event.target_id)
 		if one != null and not has_status(event.target_id, AbilityEffect.Status.STUNNED):
 			one.comes_off = minf(one.comes_off, act.age)
-			one.is_free = minf(one.is_free, act.age)
 
 
 ## The fight is over: what has been struck is seen through, and the glass goes.
@@ -243,9 +240,8 @@ func _begin(act: ClassDrawer.Act, ability: AbilityDef) -> void:
 	check.glass.rose = act.age
 
 
-## The column of the glass: where the push ends, at the end of the room, so far before their
-## fighters there that their stars go round beside those who are flat against it, not over them. A
-## guardian stands on its fighter's place, and the glass behind it.
+## The column of the glass, at the end of the room: before it each of them has room to stand where
+## the shove leaves its fighter, side by side from the wall on.
 func _end_of_room(act: ClassDrawer.Act) -> float:
 	var way: float = act.facing
 	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
@@ -253,34 +249,44 @@ func _end_of_room(act: ClassDrawer.Act) -> float:
 		return end_of_rink(act)
 	var columns: Vector2i = room.floor_columns()
 	var last: float = float(columns.y if way > 0.0 else columns.x) * World.TILE * way
-	var past: float = -BEFORE_THEM
+	var past: float = 0.0
+	for monster: Combatant in _those_standing():
+		var before: int = 0
+		for other: Combatant in _those_standing():
+			before += int(other.x * way > monster.x * way)
+		past = maxf(past, _half_of(monster.id) - before * Battle.MIN_SPACING * World.TILE)
+	return roundf(last + past) * way
+
+
+func _those_standing() -> Array[Combatant]:
 	var battle: Battle = drawer.world().simulation.expedition.battle
+	var found: Array[Combatant] = []
 	if battle != null:
 		for monster: Combatant in battle.monsters:
-			if drawer.standing(monster.id) and drawer.world().guardians.has(monster.id):
-				past = maxf(past, SpriteBounds.half_width(drawer.world().character(monster.id)))
-	return roundf(last + past) * way
+			if monster.is_alive() and drawer.standing(monster.id):
+				found.append(monster)
+	return found
+
+
+## Half the width that enemy [param id] takes up in the line.
+func _half_of(id: int) -> float:
+	var half: float = SpriteBounds.half_width(drawer.world().character(id))
+	return half if drawer.world().guardians.has(id) else minf(half, EnforcerLine.WIDEST)
 
 
 ## Those who stand after the first blow are in line, the ones before the Enforcer.
 func _line_up(act: ClassDrawer.Act, check: Check) -> void:
 	check.set_out = true
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	if battle == null:
-		return
-	for monster: Combatant in battle.monsters:
+	for monster: Combatant in _those_standing():
 		var sprite: CharacterSprite = drawer.world().character(monster.id)
-		if not drawer.standing(monster.id) or not monster.is_alive():
-			continue
 		if (sprite.position.x - act.from.x) * act.facing < 0.0:
 			continue
 		var tall: float = SpriteBounds.body_rect(sprite).size.y
 		var heavy: bool = drawer.world().guardians.has(monster.id)
-		check.line.take(monster.id, sprite.position.x, SpriteBounds.half_width(sprite), tall, heavy)
+		check.line.take(monster.id, sprite.position.x, _half_of(monster.id), tall, heavy)
 	check.line.seat_at(check.glass.x)
 	for one: EnforcerLine.One in check.line.ones:
 		one.comes_off = check.line.stops + FLAT_FOR
-		one.is_free = one.comes_off + EnforcerLine.SLIDES
 	if act.age > check.line.stops:
 		check.line.ones.clear()  # they have been at the glass
 
@@ -306,7 +312,6 @@ func _finish(act: ClassDrawer.Act, check: Check) -> void:
 	var one: EnforcerLine.One = check.line.one_of(check.takes)
 	if one != null:
 		one.comes_off = minf(one.comes_off, act.age)
-		one.is_free = minf(one.is_free, act.age)
 	check.thrown = EnforcerThrown.new(act.age, TAKEN_FOR, TAKEN_UP)
 
 
@@ -320,12 +325,13 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	var way: float = act.facing
 	if act.age < check.glass.goes:
 		drawer.ask_ice(feet_of(act).x + ICE_FROM * way, check.glass.x)
+	_see_where_they_stand(act, check, delta)
 	_glide(act, check)
 	var sprite: CharacterSprite = drawer.figures.of(act)
 	if sprite != null and check.is_out:
 		skate(act, sprite, check.ahead * way, check.leans, check.holds, check.turned)
 		_shed(act, check, delta)
-	_place_them(act, check, delta)
+	_place_them(act, check)
 	_see_off(act, check)
 
 
@@ -442,7 +448,7 @@ func _far_side(act: ClassDrawer.Act, check: Check, otherwise: float) -> float:
 		return otherwise - SHOULDER
 	var one: EnforcerLine.One = check.line.one_of(check.takes)
 	var now: float = minf(act.age, check.again)
-	if one != null and check.line.has(one, now):
+	if one != null and EnforcerLine.has(one, now):
 		return check.line.place(one, now) + one.half
 	return sprite.position.x * act.facing + SpriteBounds.half_width(sprite)
 
@@ -450,38 +456,37 @@ func _far_side(act: ClassDrawer.Act, check: Check, otherwise: float) -> float:
 ## The near side of the nearest of them, or where it aimed with none.
 func _first_side(act: ClassDrawer.Act) -> float:
 	var nearest: float = INF
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	if battle != null:
-		for monster: Combatant in battle.monsters:
-			if drawer.standing(monster.id):
-				var sprite: CharacterSprite = drawer.world().character(monster.id)
-				var half: float = SpriteBounds.half_width(sprite)
-				if not drawer.world().guardians.has(monster.id):
-					half = minf(half, EnforcerLine.WIDEST)
-				nearest = minf(nearest, sprite.position.x * act.facing - half)
+	for monster: Combatant in _those_standing():
+		var at: float = drawer.world().character(monster.id).position.x * act.facing
+		nearest = minf(nearest, at - _half_of(monster.id))
 	return nearest if nearest < INF else act.at.x * act.facing - SHOULDER
 
 
+## Notes where the world is about to have each of their fighters.
+func _see_where_they_stand(act: ClassDrawer.Act, check: Check, delta: float) -> void:
+	var battle: Battle = drawer.world().simulation.expedition.battle
+	for one: EnforcerLine.One in check.line.ones:
+		var fighter: Combatant = battle.combatant(one.id) if battle != null else null
+		var sprite: CharacterSprite = drawer.world().character(one.id)
+		if fighter != null and sprite != null:
+			var to := Vector2(fighter.x * World.TILE, sprite.position.y)
+			one.stands = LadderRoute.step(sprite.position, to, delta, false).x * act.facing
+
+
 ## Has each of them drawn where the shoulder and the glass have it.
-func _place_them(act: ClassDrawer.Act, check: Check, delta: float) -> void:
+func _place_them(act: ClassDrawer.Act, check: Check) -> void:
 	var now: float = act.age
 	var way: float = act.facing
-	var battle: Battle = drawer.world().simulation.expedition.battle
-	if now < 0.0 or battle == null:
+	if now < 0.0 or drawer.world().simulation.expedition.battle == null:
 		return
 	for one: EnforcerLine.One in check.line.ones:
-		var fighter: Combatant = battle.combatant(one.id)
-		if fighter == null or not drawer.standing(one.id):
+		var thrown: EnforcerThrown = check.thrown if one.id == check.takes else null
+		if not drawer.standing(one.id) or not (EnforcerLine.has(one, now) or thrown != null):
 			continue
 		var sprite: CharacterSprite = drawer.world().character(one.id)
-		var thrown: EnforcerThrown = check.thrown if one.id == check.takes else null
-		if not check.line.has(one, now) and thrown == null:
-			continue
-		var to := Vector2(fighter.x * World.TILE, sprite.position.y)
-		var stands: float = LadderRoute.step(sprite.position, to, delta, false).x
 		var flat: float = check.line.flat(one, now)
-		var by := Vector2(check.line.place(one, now) * way - stands, -check.line.height(one, now))
-		by.x *= check.line.is_held(one, now)
+		var off: float = (check.line.place(one, now) - one.stands) * way
+		var by := Vector2(off, -check.line.height(one, now))
 		if flat > 0.0:
 			by.y += drawer.hover_of(one.id) * flat
 			sprite.loans.squeeze(EnforcerLine.share_of(one, flat))
@@ -509,13 +514,13 @@ func _see_off(act: ClassDrawer.Act, check: Check) -> void:
 	var last: float = check.line.stops
 	for one: EnforcerLine.One in check.line.ones:
 		if drawer.standing(one.id):
-			last = maxf(last, minf(one.comes_off, one.is_free) + EnforcerLine.SLIDES)
+			last = maxf(last, one.comes_off + EnforcerLine.SLIDES)
 	if check.again < INF:
 		last = maxf(last, check.again)
 	if check.glass is EnforcerPane:
 		last = maxf(last, (check.glass as EnforcerPane).lots[-1])
 	check.glass.goes = last + STANDS_ON - EnforcerLine.SLIDES
-	var ends: float = maxf(check.glass.goes + EnforcerGlass.SINKS, check.line.ends())
+	var ends: float = maxf(check.glass.goes + EnforcerGlass.SINKS, last)
 	if check.taps < INF:
 		ends = maxf(ends, check.taps + TAPS * TAP_EVERY)
 	if act.age > ends and not check.is_out:
@@ -655,12 +660,11 @@ func _box_of(act: ClassDrawer.Act, check: Check, id: int) -> Rect2:
 	var sprite: CharacterSprite = drawer.world().character(id)
 	var box: Rect2 = SpriteBounds.body_rect(sprite)
 	var one: EnforcerLine.One = check.line.one_of(id)
-	if one == null or not check.line.has(one, act.age):
+	if one == null or not EnforcerLine.has(one, act.age):
 		return box
 	var flat: float = check.line.flat(one, act.age)
 	var size: Vector2 = box.size * EnforcerLine.share_of(one, flat)
 	var middle: float = check.line.place(one, act.age) * act.facing
-	middle = lerpf(sprite.position.x, middle, check.line.is_held(one, act.age))
 	var foot: float = drawer.floor_row() - check.line.height(one, act.age)
 	return Rect2(Vector2(middle - size.x * 0.5, foot - size.y), size)
 

@@ -1,9 +1,10 @@
 class_name EnforcerLine
 extends RefCounted
-## Those that the Enforcer takes into the boards. Their fighters are at the wall as the shoulder
-## comes; here is where each is drawn until it has got there as well: ahead of the shoulder over the
-## ice, and against the glass, narrow and tall, one on top of the other, until it slides down and
-## stands before it. One too heavy for that goes as far as the glass, and shudders.
+## Those that the Enforcer takes into the boards. Their fighters are at the wall, side by side, as
+## the shoulder comes; here is where each is drawn until it has got there as well: ahead of the
+## shoulder over the ice, and against the glass, narrow and tall, one on top of the other, until it
+## slides down to where its fighter stands. One too heavy for that goes as far as the glass, and
+## shudders.
 ##
 ## Times are ages of the act that has it. Places are pixels the way the push goes, from the world's
 ## column 0: a column times [member way].
@@ -13,8 +14,7 @@ extends RefCounted
 class One:
 	extends RefCounted
 	var id: int = -1
-	## Where it stood as the shoulder came, where the glass stops it, and where it stands once it is
-	## down again.
+	## Where it stood as the shoulder came, where the glass stops it, and where its fighter is now.
 	var from: float = 0.0
 	var seat: float = 0.0
 	var stands: float = 0.0
@@ -22,9 +22,8 @@ class One:
 	var half: float = 0.0
 	var tall: float = 0.0
 	var heavy: bool = false
-	## When it comes off the glass, and when it is nobody's but its own.
+	## When it comes off the glass, to be down at its fighter's place [constant SLIDES] later.
 	var comes_off: float = INF
-	var is_free: float = INF
 
 
 ## How one small enough is drawn against the glass: its share of its width and of its height, how
@@ -33,12 +32,9 @@ const FLAT := Vector2(0.42, 1.5)
 const UP: float = 12.0
 const REACHES: float = 36.0
 const WIDEST: float = 9.0
-## Seconds it takes to be flat, to slide down, and to get back to where its fighter is.
+## Seconds it takes to be flat, and to slide down.
 const FLATTENS: float = 0.04
 const SLIDES: float = 0.4
-const GETS_BACK: float = 0.3
-## How far apart they stand before the glass, as far as the fight will have them.
-const APART: float = Battle.MIN_SPACING * World.TILE
 ## It takes them this far at least: those already at the glass come off it as far first.
 const LEAST: float = 34.0
 ## How sharply it picks up speed: with those it can throw, and with one it can't.
@@ -64,6 +60,7 @@ func take(id: int, x: float, half: float, tall: float, heavy: bool) -> void:
 	var one := One.new()
 	one.id = id
 	one.from = x * way
+	one.stands = one.from
 	one.half = half if heavy else minf(half, WIDEST)
 	one.tall = tall
 	one.heavy = heavy
@@ -82,9 +79,6 @@ func seat_at(glass: float) -> void:
 		var half: float = _half_at_glass(one)
 		one.seat = face - half
 		face -= 2.0 * half
-	face = glass * way
-	for i: int in range(ones.size() - 1, -1, -1):
-		ones[i].stands = face - ones[i].half - (ones.size() - 1 - i) * APART
 
 
 ## The one of fighter [param id], or null.
@@ -123,15 +117,18 @@ func place(one: One, now: float) -> float:
 	if one.heavy:
 		var left: float = maxf(1.0 - (now - stops) / SHUDDERS_FOR, 0.0)
 		shudders = SHUDDER * left * absf(sin((now - stops) * 40.0))
-	return lerpf(one.stands, one.seat, flat(one, now)) - shudders
+	return lerpf(one.stands, one.seat, _held(one, now)) - shudders
 
 
 ## How flat [param one] is against the glass at [param now], 0 to 1.
 func flat(one: One, now: float) -> float:
 	if now < stops or one.heavy:
 		return 0.0
-	if now < one.comes_off:
-		return minf((now - stops) / FLATTENS, 1.0)
+	return minf((now - stops) / FLATTENS, 1.0) * _held(one, now)
+
+
+## How much of its way down from the glass [param one] has yet to go at [param now], from 1.
+static func _held(one: One, now: float) -> float:
 	return 1.0 - smoothstep(0.0, 1.0, (now - one.comes_off) / SLIDES)
 
 
@@ -157,21 +154,8 @@ func lean(one: One, now: float) -> float:
 
 
 ## Whether [param one] is drawn away from its fighter's place at [param now].
-func has(one: One, now: float) -> bool:
-	return now < one.is_free + GETS_BACK
-
-
-## How much of the way back to its fighter's place [param one] has yet to go at [param now], from 1.
-func is_held(one: One, now: float) -> float:
-	return 1.0 - smoothstep(0.0, 1.0, (now - one.is_free) / GETS_BACK)
-
-
-## When all of them are their own again.
-func ends() -> float:
-	var last: float = 0.0
-	for one: One in ones:
-		last = maxf(last, one.is_free + GETS_BACK)
-	return last
+static func has(one: One, now: float) -> bool:
+	return now < one.comes_off + SLIDES
 
 
 ## 1 in the middle of the push for one that the shoulder has come to, 0 at its ends and for others.
