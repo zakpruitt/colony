@@ -493,6 +493,7 @@ func _lay_snake(act: ClassDrawer.Act, meal: Meal, sprite: CharacterSprite) -> vo
 	_move_head(act, meal, sprite)
 	var gone: float = 0.0
 	if meal.holds:
+		snake.shines = _shining(act, meal, meal.grip.long)
 		gone = _wind(act, meal)
 	maw.follow(neck.on_hood(sprite), links)
 	snake.thick = Vector2.ONE * lerpf(CharmerMaw.THICK.x, CharmerMaw.THICK.y, maw.grown)
@@ -573,10 +574,10 @@ func _wind(act: ClassDrawer.Act, meal: Meal) -> float:
 	if grip.wound <= 0.0:
 		return 0.0
 	snake.thick = Vector2.ONE * CharmerGrip.THICK
-	var gone: float = grip.lay(snake)
+	grip.lay(snake)
 	meal.maw.head = grip.begins()
 	snake.lay_big_head(_top, grip.head, grip.looks, 0.0)
-	return gone
+	return grip.long
 
 
 ## How hard the lump is squeezed, or the loops press, [param since] seconds after the bite, from 0

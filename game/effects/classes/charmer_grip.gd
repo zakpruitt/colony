@@ -23,6 +23,8 @@ const STRETCHES: int = 10
 ## open ones.
 var wound: float = 0.0
 var presses: float = 0.0
+## How long its loops are together, as they were laid last.
+var long: float = 0.0
 ## Which way the one it holds is from the hood, 1 for the right.
 var way: float = 1.0
 ## The middle of that one's body, how wide it is each way and high, and the row it stands on.
@@ -59,9 +61,8 @@ func begins() -> Vector2:
 	return _on_loop(0.0)
 
 
-## Lays its loops in [param snake] from its head on, which is at [member head] then; how long they
-## are.
-func lay(snake: CharmerSnake) -> float:
+## Lays its loops in [param snake] from its head on, which is at [member head] then.
+func lay(snake: CharmerSnake) -> void:
 	var tip: float = TURNS * TAU * wound
 	var end: Vector2 = _on_loop(tip)
 	is_behind = sin(tip) < -0.01
@@ -87,7 +88,7 @@ func lay(snake: CharmerSnake) -> float:
 			_radii[i] = THICK
 		gone = snake.lay_part(_line, _radii, count, gone, snake.over if before else snake.behind)
 		from = to
-	return gone
+	long = gone
 
 
 ## The place of its body a turn of [param turn] round, from where the neck comes to it.
