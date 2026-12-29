@@ -178,8 +178,9 @@ Read this before changing `game/world/`, `game/effects/`, a listener or a class'
   to the figure as it stands, in any pose, turned, squeezed or thrown back.
 
 - **Read a sheet before the fight, not in it.** The first `SpriteBounds.opaque` of a region looks at each of its pixels
-  (0.6 ms in the frame of a blow), and every one makes a key: read what the look goes by on others at
-  `ENCOUNTER_STARTED` (`ReaperDrawer._look_them_over`), and keep the box in the act's shape.
+  (0.6 ms in the frame of a blow), and so does the first `body_rect` of a sheet; every `opaque` makes a key too. Ask for
+  each fighter's `SpriteBounds.box_of` at `ENCOUNTER_STARTED` (`ReaperDrawer._look_them_over`), which reads all its
+  parts at once, and keep a box a look goes by every frame in the act's shape.
 - **An effect that shows what an ability does asks `ClassDrawers.held_by`, never `Content.ability`**: the
   bare ability lacks everything its augments add, so what only an augment brings (every push in the
   game) silently never shows, and a test that uses a stand-in with the effect built in passes. A push

@@ -252,6 +252,10 @@ The sim is plain objects (`docs/architecture.md`), so most tests need no scene, 
   `a < b` on two `StringName`s compares where the names are interned, so the order (and the hash) moves
   with whichever tests ran first in the process. Spec 199's stage-list walk passed alone and failed among
   the `test_1` scripts until it sorted by text.
+- **See a new test pass once by itself** (`-gunit_test_name=<test>`, by hand under `timeout`), not only behind its
+  script's others: what they left in a static can be all it stands on. "No sheet is read in a fight" (spec 408) passed
+  in its script and failed alone, and one of the late readings it had hidden was a real one. A thing taken out to see
+  such a test fail proves nothing either, as it fails with the thing in place.
 - A check of an ability's repeats (`test_380_every_class`'s `_check_repeats`) only holds while each target outlives
   them, and a party holding every node kills fast. Make the monsters 1000 times tougher with 1 damage and
   let the battle's last tick end the fight (`Battle.MAX_TICKS`: it ends as a loss, every hero falls at once),
