@@ -264,7 +264,8 @@ and the starter of its role. So a hero is fitted before a cache may hold it, aga
   and a level there is some 2% more damage and health: the dice hide that. Change the data as a script in a copy of
   the tree starts, many numbers at once, and play those you like on 144 seeds beside the 48 of the row. Cooldowns
   first, then health: they leave every card as it reads, and an ordinary fight, over in 3 to 4 seconds, does not
-  notice.
+  notice. Play cooldowns as a grid, every one with every other: they fall in with one another, and a second more on one
+  of the Druid's three alone won more fights in 30 of 96 cases.
 - **A wait shorter than one round of its four changes nothing.** A hero strikes between two abilities, so with all
   four ready it uses one every 1.5 (Rogue), 2.4 (Bard), 3.2 (Knight) or 4 seconds (Mage), and each comes round after
   four times that. The Lamplighter's first waits, 10 to 12 seconds, lay under its 13: it never waited for one.
