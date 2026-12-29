@@ -452,7 +452,7 @@ func to_a_long_fight(sim: Simulation) -> void:
 
 
 ## [param hero] of [param battle] has half its health at most, for whoever acts on a hurt ally, and
-## a monster's blow is behind it, for whoever undoes one: one that got past its shield, if it has any.
+## a monster's blow is behind it, for whoever undoes one: one that got past any shield it has.
 static func keep_hurt(battle: Battle, hero: Combatant) -> void:
 	if hero.memory.hurts.is_empty():
 		var shield: float = 0.0
