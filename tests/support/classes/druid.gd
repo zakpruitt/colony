@@ -227,7 +227,6 @@ const SEEN: Dictionary[StringName, Array] = {
 	],
 }
 
-
 ## What its heals are measured by in the calm fight, the health of each hero in the order of their
 ## roles, and that of all while the stag is wanted: no ally is below the share under which its
 ## healer mends first.
