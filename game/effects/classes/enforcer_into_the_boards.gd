@@ -240,24 +240,10 @@ func _begin(act: ClassDrawer.Act, ability: AbilityDef) -> void:
 	check.glass.rose = act.age
 
 
-## The column of the glass, at the end of the room: before it each of them has room to stand where
-## the shove leaves its fighter, side by side from the wall on.
+## The column of the glass: at the end of the room, its back to the wall.
 func _end_of_room(act: ClassDrawer.Act) -> float:
-	var way: float = act.facing
-	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
-	if room == null:
-		return end_of_rink(act)
-	var columns: Vector2i = room.floor_columns()
-	var last: float = float(columns.y if way > 0.0 else columns.x) * World.TILE * way
-	var past: float = 0.0
-	for monster: Combatant in _monsters():
-		if not _is_in_it(monster):
-			continue
-		var before: int = 0
-		for other: Combatant in _monsters():
-			before += int(_is_in_it(other) and other.x * way > monster.x * way)
-		past = maxf(past, _half_of(monster.id) - before * Battle.MIN_SPACING * World.TILE)
-	return roundf(last + past) * way
+	var wall: float = _wall_ahead(act.facing)
+	return (wall - EnforcerGlass.WIDE) * act.facing if wall < INF else end_of_rink(act)
 
 
 ## The enemies of the fight, the fallen among them; none between fights.
@@ -289,7 +275,10 @@ func _line_up(act: ClassDrawer.Act, check: Check) -> void:
 			continue
 		var tall: float = SpriteBounds.body_rect(sprite).size.y
 		var heavy: bool = drawer.world().guardians.has(monster.id)
-		check.line.take(monster.id, sprite.position.x, _half_of(monster.id), tall, heavy)
+		var one: EnforcerLine.One = check.line.take(
+			monster.id, sprite.position.x, _half_of(monster.id), tall, heavy
+		)
+		one.stands = monster.x * World.TILE * act.facing
 	check.line.seat_at(check.glass.x)
 	for one: EnforcerLine.One in check.line.ones:
 		one.comes_off = check.line.stops + FLAT_FOR

@@ -56,7 +56,7 @@ var stops: float = 0.0
 
 ## Another of them, nearer or further than the others: it stands at column [param x], [param half]
 ## as wide each way as [param tall] it is high; what it holds out to a side takes up no room.
-func take(id: int, x: float, half: float, tall: float, heavy: bool) -> void:
+func take(id: int, x: float, half: float, tall: float, heavy: bool) -> One:
 	var one := One.new()
 	one.id = id
 	one.from = x * way
@@ -68,17 +68,18 @@ func take(id: int, x: float, half: float, tall: float, heavy: bool) -> void:
 	while nearer < ones.size() and ones[nearer].from < one.from:
 		nearer += 1
 	ones.insert(nearer, one)
+	return one
 
 
 ## They all have a place at the glass now, whose near face is in column [param glass]: the furthest
-## at the face, and each of the others before it.
+## at the face, and each of the others before it. A heavy one is not held off its own.
 func seat_at(glass: float) -> void:
 	var face: float = glass * way
 	for i: int in range(ones.size() - 1, -1, -1):
 		var one: One = ones[i]
 		var half: float = _half_at_glass(one)
-		one.seat = face - half
-		face -= 2.0 * half
+		one.seat = one.stands if one.heavy else face - half
+		face = minf(face, one.seat - half)
 
 
 ## The one of fighter [param id], or null.

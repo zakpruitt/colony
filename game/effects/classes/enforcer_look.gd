@@ -170,7 +170,8 @@ func ends_of_them(act: ClassDrawer.Act) -> Vector2:
 
 
 ## The column of the far end of the rink that [param act] is played on: some way past the furthest
-## of the enemies, with [param room_for] pixels left to the wall, unless an enemy stands there.
+## of the enemies, where the fight has it or where its figure is yet, with [param room_for] pixels
+## left to the wall. Whoever stands there itself stands before what is at the end.
 func end_of_rink(act: ClassDrawer.Act, room_for: float = OFF_THE_WALL) -> float:
 	var way: float = act.facing
 	var furthest: float = -INF
@@ -179,17 +180,22 @@ func end_of_rink(act: ClassDrawer.Act, room_for: float = OFF_THE_WALL) -> float:
 		for monster: Combatant in battle.monsters:
 			if drawer.standing(monster.id):
 				var sprite: CharacterSprite = drawer.world().character(monster.id)
-				var reach: float = sprite.position.x * way + SpriteBounds.half_width(sprite)
-				furthest = maxf(furthest, reach)
+				var at: float = maxf(sprite.position.x * way, monster.x * World.TILE * way)
+				furthest = maxf(furthest, at + SpriteBounds.half_width(sprite))
 	if furthest == -INF:
 		furthest = act.at.x * way
 	var end: float = maxf(furthest + PAST, act.from.x * way + NEAREST)
+	return roundf(minf(end, _wall_ahead(way) - room_for)) * way
+
+
+## How far [param way] the wall of the room is, in pixels from the world's column 0; no end of it
+## out of a room.
+func _wall_ahead(way: float) -> float:
 	var room: LabyrinthChamber = drawer.world().simulation.expedition.chamber()
-	if room != null:
-		var columns: Vector2i = room.floor_columns()
-		var wall: float = columns.y + 1.0 if way > 0.0 else -float(columns.x)
-		end = maxf(minf(end, wall * World.TILE - room_for), furthest + 2.0)
-	return roundf(end) * way
+	if room == null:
+		return INF
+	var columns: Vector2i = room.floor_columns()
+	return (columns.y + 1.0 if way > 0.0 else -float(columns.x)) * World.TILE
 
 
 ## Where the Enforcer of [param act] stands, or stood as it began.
