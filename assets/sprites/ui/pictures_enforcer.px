@@ -1,0 +1,85 @@
+# Pictures: one 16x16 part per thing a player can gain, named for its id; here the enforcer's four
+# abilities. A dark shape lit in the enforcer's colour alone, light from the top-left, no outline:
+# a puck on its way up off the blade of a stick, somebody flat against a pane of glass, a bare
+# fist, a top hat over three pucks.
+category = ui
+size = 16x16
+palette = deepglow
+colour # = fill
+colour + = mid
+colour m = enforcer_dim
+colour o = enforcer
+colour O = enforcer_hot
+colour W = white
+
+[slap_shot]
+oO..............
+moO......oOOOo..
+.moO....O#####O.
+..moO...oOOOOOm.
+...moO..o#####m.
+....moO..mmmmm..
+.....moO........
+......moO.o..o..
+.......moOo.o...
+........moO.....
+........moOOOo..
+.........m####m.
+..........mmmm..
+oOOoooooooOOoooo
+mmmmmmmmmmmmmmmm
+................
+
+[into_the_boards]
+...........Oom..
+...o.......O#m..
+....o...oooO#m..
+.o.....o###O#m..
+..o...o##W#OOm..
+......o####O#Om.
+oooo..o####OO#m.
+......o##W#O#Om.
+..o...o####OOm..
+.o.....o###O#m..
+....o...mmmO#m..
+...o.......O#m..
+...........O#m..
+oOOooooooooO#moo
+mmmmmmmmmmmmmmmm
+................
+
+[drop_the_gloves]
+................
+.....oOOoOOo....
+....o##o##o#O...
+oOOO##o##o##oO..
+O####o##o##o##m.
+O####oOOOOO###mO
+o###O######O##m.
+o###o######o##mO
+o####oooooo##m..
+mmmm########m.O.
+....mmmmmmmm....
+................
+..o....o....o...
+oOOoooooooOOoooo
+mmmmmmmmmmmmmmmm
+................
+
+[hat_trick]
+................
+....oOOOOOo.....
+....O#####+m....
+....o#####+m....
+....o#####+m....
+....oOOOOOom....
+....o#####+m....
+.oOOo#####+ooo..
+O############+m.
+.mmmmmmmmmmmmm..
+................
+..oOo..oOo..oOo.
+..o#m..o#m..o#m.
+...m....m....m..
+................
+................

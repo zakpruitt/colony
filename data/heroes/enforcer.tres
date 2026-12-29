@@ -26,4 +26,5 @@ artifact_chance = 0.0
 recruit_gold = 600
 recruit_resource = &"clay"
 recruit_resource_count = 30
+abilities = Array[StringName]([&"slap_shot", &"into_the_boards", &"drop_the_gloves", &"hat_trick"])
 knack = &"claypits"

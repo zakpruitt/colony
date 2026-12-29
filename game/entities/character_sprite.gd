@@ -529,7 +529,7 @@ func _set_area(shown: StringName) -> void:
 		return
 	area = shown
 	if look.rim.a > 0.0:
-		look.draw_rim(_parts, area, _life)
+		look.draw_rim(_parts, area, _life, false)
 	if monster != null:
 		monster.set_area(shown)
 

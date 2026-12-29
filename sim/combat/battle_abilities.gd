@@ -240,11 +240,22 @@ static func land(
 	kept: int = 0
 ) -> void:
 	var reviving: bool = effect.does == AbilityEffect.Does.REVIVE
-	for receiver: Combatant in _receivers(battle, c, effect, target, place):
+	var receivers: Array[Combatant] = _receivers(battle, c, effect, target, place)
+	if effect.does == AbilityEffect.Does.PUSH:
+		# At a wall each takes the first free place: so they keep their order.
+		receivers.sort_custom(_is_farther.bind(c.x))
+	for receiver: Combatant in receivers:
 		# Worked out before any of them, so one that a passive set off by an earlier receiver
 		# has killed is passed over: nothing but a revive lands on the dead.
 		if receiver.is_alive() != reviving:
 			_apply(battle, c, ability, effect, receiver, chain, kept)
+
+
+## Whether [param one] stands farther from [param place] than [param other] does; of two as far off
+## it is the one with the lower id.
+static func _is_farther(one: Combatant, other: Combatant, place: float) -> bool:
+	var apart: float = absf(one.x - place) - absf(other.x - place)
+	return apart > 0.0 if apart != 0.0 else one.id < other.id
 
 
 ## The passives of [param c] that multiply the ordinary strike it is landing on [param target]

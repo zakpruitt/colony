@@ -190,7 +190,8 @@ Read this before changing `sim/` or `data/`, or naming anything new.
   at which the weakest tenth of its uses is still as hard as the hero's other moves.
 - **An ability's effects land in the data's order, but a push after every other** due on the same tick
   (`BattleAbilities.use`): thrown first, everyone is out of the others' reach. An augment that adds a push can
-  stand anywhere in the tree. An effect that can do nothing (a widening with no radius, a burn under a second,
+  stand anywhere in the tree. Of several pushed the farthest goes first, and at a wall each takes the first free place
+  from it (`Battle.push`): put them all on the wall itself and five look like one, for as long as a stun holds them. An effect that can do nothing (a widening with no radius, a burn under a second,
   healing power on a class with none) is refused by the class's `validate()` (`DefChecks.idle_problems`), not the
   ability's, as only the class knows its healing power.
 - **A `.tres` names an enum's value by its number** (`status = 7`, `role = 1`), and so does an event

@@ -4,9 +4,11 @@ extends HeroCompanion
 ## to each side, thinning at its ends, with a glint sliding along it, and a puck runs to and fro
 ## under its stick, which sways with it unless a blow, a move or a pose has the stick. The ice
 ## spreads as it comes to stand, and is gone while it walks, sits, or lies fallen. A drawer takes
-## the puck, and the ice stays.
+## the puck, and the ice stays; and it may swing the stick ([method swing_stick]) and have its hero
+## lean ([method lean]).
 
 const STICK: StringName = &"weapon"
+const ARM: StringName = &"arm"
 ## How far the ice reaches behind the feet and before them, in pixels, and over how many it thins
 ## out at each end, in the world's dither.
 const BEHIND: int = 15
@@ -47,11 +49,46 @@ var _laid: Vector3i = Vector3i.MIN
 var _turn: float = 0.0
 var _turned: float = 0.0
 var _posed: int = -1
+## How a drawer has asked for the arm (x) and the stick (y) in this frame, and whether they are
+## drawn so; as its hero's pose has the two.
+var _asked: Vector2 = Vector2.INF
+var _swung: bool = false
+var _arm_posed: Transform2D
+var _stick_posed: Transform2D
+## How far a drawer has asked for its hero to lean in this frame, NAN for not at all, and whether it
+## does; as its hero's pose has the figure.
+var _lean_asked: float = NAN
+var _leans: bool = false
+var _rig_posed: Transform2D
 
 
 ## The puck's middle.
 func head() -> Vector2:
 	return _puck_canvas.position
+
+
+## In this frame the arm is turned by [param arm] radians from how it is drawn and the stick by
+## [param stick], clockwise as its hero faces right, each about its own pivot, whatever its hero's
+## moves have them at: a slap shot goes further round than those may. A drawer asks for it in every
+## frame that it does, as for its puck.
+func swing_stick(arm: float, stick: float) -> void:
+	_asked = Vector2(arm, stick)
+
+
+## In this frame its hero leans [param by] radians the way its figure looks (or back, below 0), with
+## one foot on the floor, and is where it is drawn, wherever its hero's moves have it: gliding over
+## ice, which lies as it does. Asked for as the stick is.
+func lean(by: float) -> void:
+	_lean_asked = by
+
+
+func pose(fallen: bool, walking: float) -> void:
+	super(fallen, walking)
+	_leans = false  # its hero is posed anew
+	if _asked.is_finite():
+		_swing_it()
+	if is_finite(_lean_asked):
+		_lean_it()
 
 
 ## Chips fly from the puck while it runs.
@@ -105,11 +142,52 @@ func _draw() -> void:
 ## Turns the stick over the pose its hero has now: a pose made anew has none of the last turn left
 ## in it, one that is held has.
 func _follow_pose() -> void:
+	if is_finite(_lean_asked) or _leans:
+		_lean_it()
+		_lean_asked = NAN
+	if _asked.is_finite() or _swung:
+		_swing_it()
+		_asked = Vector2.INF
+		return
 	var kept: float = _turned if _posed == _sprite.posed else 0.0
 	_posed = _sprite.posed
 	_turned = 0.0 if _is_stick_busy() else _turn
 	if _turned != kept:
 		_parts[STICK].rotation += _turned - kept
+
+
+## Draws the arm and the stick as they are asked for, or, once they are not, as the pose has them.
+func _swing_it() -> void:
+	var arm: Sprite2D = _parts[ARM]
+	var stick: Sprite2D = _parts[STICK]
+	if not _swung and _posed == _sprite.posed:
+		stick.rotation -= _turned  # its sway is none of the pose's
+	if not _swung or _posed != _sprite.posed:
+		_arm_posed = arm.transform
+		_stick_posed = stick.transform
+	_posed = _sprite.posed
+	_turned = 0.0
+	_swung = _asked.is_finite()
+	if _swung:
+		var from_arm: Vector2 = (_arm_posed.affine_inverse() * _stick_posed).origin
+		arm.transform = Transform2D(_asked.x, _arm_posed.origin)
+		stick.transform = Transform2D(_asked.y, _arm_posed.origin + from_arm)
+	else:
+		arm.transform = _arm_posed
+		stick.transform = _stick_posed
+
+
+## Draws the figure leaning as it is asked for, or, once it is not, as the pose has it.
+func _lean_it() -> void:
+	if not _leans:
+		_rig_posed = _rig.transform
+	_leans = is_finite(_lean_asked)
+	if not _leans:
+		_rig.transform = _rig_posed
+		return
+	var lift: float = CharacterMoves.FOOT_REACH * absf(sin(_lean_asked))
+	_rig.rotation = _lean_asked * signf(_sprite.loans.squeezed.x)
+	_rig.position = _sprite.loans.foothold() + Vector2(0.0, -lift)
 
 
 ## Whether its hero does more with the stick than hold it to the puck.

@@ -266,12 +266,21 @@ func heal(
 	_say_what(record(SimEvent.Kind.HEALED, source.id, target.id, healed), by, status, later)
 
 
-## Moves [param target] [param tiles] away from [param source], inside the room.
+## Moves [param target] [param tiles] away from [param source], inside the room. One that comes to
+## the wall takes the first free place from it forward, as one that backs away against it does
+## ([method _station]), but none nearer to [param source] than it stands. Those of its side who
+## stand no further off than it keep no place there: of several shoved at once the farthest goes
+## first ([method BattleAbilities.land]), and they are still to come.
 func push(source: Combatant, target: Combatant, tiles: float) -> void:
-	var away: float = signf(target.x - source.x)
-	if away == 0.0:
-		away = _hero_forward if source.team == Combatant.Team.HEROES else -_hero_forward
-	target.x = clampf(target.x + away * tiles, _left, _right)
+	var forward: float = signf(source.x - target.x)
+	if forward == 0.0:
+		forward = -_hero_forward if source.team == Combatant.Team.HEROES else _hero_forward
+	var stood: float = target.x * forward
+	var place: float = stood - tiles
+	var wall: float = minf(_left * forward, _right * forward)
+	if place < wall + EPSILON:
+		place = minf(_first_free(target, wall, forward, stood, true), stood)
+	target.x = clampf(place * forward, _left, _right)
 
 
 ## [param source] stands the fallen [param target] up with [param share] of its health, which an
@@ -515,20 +524,32 @@ func _station(c: Combatant, goal: float, forward: float) -> float:
 	var high: float = maxf(_left * forward, _right * forward)
 	if place < low - EPSILON:
 		# Against the back wall: take the first free place from the wall forward.
-		place = low
-		pushed = true
-		while pushed:
-			pushed = false
-			for ally: Combatant in allies:
-				if ally == c or not ally.is_alive() or ally.state == Combatant.State.MOVING:
-					continue
-				var at_wall: float = ally.x * forward
-				if absf(at_wall - place) < spacing - EPSILON:
-					place = at_wall + spacing
-					pushed = true
+		place = _first_free(c, low, forward, INF, false)
 	place = clampf(place, low, high)
 	_held_back = place < goal * forward - EPSILON and not bound_by_mover
 	return place * forward
+
+
+## The first place from [param wall] forward that is clear by the spacing of each ally of
+## [param c]'s who keeps one, all as progress [param forward]: those who stand nearer to the wall
+## than [param before], and with [param walking] those who walk there too.
+func _first_free(c: Combatant, wall: float, forward: float, before: float, walking: bool) -> float:
+	var allies: Array[Combatant] = aim.allies_of(c)
+	var spacing: float = _spacing(allies)
+	var place: float = wall
+	var blocked: bool = true
+	while blocked:
+		blocked = false
+		for ally: Combatant in allies:
+			var at: float = ally.x * forward
+			if ally == c or not ally.is_alive() or at >= before:
+				continue
+			if not walking and ally.state == Combatant.State.MOVING:
+				continue
+			if absf(at - place) < spacing - EPSILON:
+				place = at + spacing
+				blocked = true
+	return place
 
 
 ## The spacing one side keeps: MIN_SPACING, or less if its living members cannot fit the span.

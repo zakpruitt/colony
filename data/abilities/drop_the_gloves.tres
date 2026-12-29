@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.4
+delay = 0.2
+repeats = 5
+every = 0.2
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 3.4
+delay = 1.3
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.7
+delay = 1.5
+repeats = 5
+every = 0.2
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"five_for_fighting"
+display_name = "Five for Fighting"
+description = "Five more punches."
+adds = Array[ExtResource("2")]([SubResource("effect_3")])
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 0
+seconds = 1.5
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"over_the_head"
+display_name = "Over the Head"
+description = "Pulls its shirt over its head: it can't strike for a moment."
+adds = Array[ExtResource("2")]([SubResource("effect_4")])
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 0
+does = 4
+status = 9
+seconds = 5.0
+amount = 1.2
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"helmet_off"
+display_name = "Helmet Off"
+description = "The enemy takes more from everybody for a while."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 2.5
+low_health_below = 0.5
+low_multiplier = 2.0
+delay = 2.6
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"missing_tooth"
+display_name = "Missing Tooth"
+description = "One more for the tooth, far harder below half health."
+needs = &"five_for_fighting"
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 8
+does = 0
+multiplier = 0.6
+delay = 1.6
+repeats = 3
+every = 0.2
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"whos_next"
+display_name = "Who's Next?"
+description = "The one beside it gets the rest."
+needs = &"over_the_head"
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[resource]
+script = ExtResource("1")
+id = &"drop_the_gloves"
+display_name = "Drop the Gloves"
+description = "Punches one enemy five times. The sixth sends it up in the air."
+move = &"flourish"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 8.0
+windup = 0.3
+ready_at_start = true
+aim = 0
+anywhere = true

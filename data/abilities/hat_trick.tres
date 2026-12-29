@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="AbilityDef" format=3]
+
+[ext_resource type="Script" path="res://sim/defs/ability_def.gd" id="1"]
+[ext_resource type="Script" path="res://sim/defs/ability_effect.gd" id="2"]
+[ext_resource type="Script" path="res://sim/defs/augment_def.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("2")
+lands = 0
+does = 0
+multiplier = 0.9
+delay = 0.3
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 1.3
+delay = 0.8
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 2.0
+delay = 1.3
+
+[sub_resource type="Resource" id="effect_4"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.25
+delay = 1.9
+repeats = 4
+every = 0.3
+
+[sub_resource type="Resource" id="effect_5"]
+script = ExtResource("2")
+lands = 5
+does = 0
+multiplier = 4.0
+delay = 1.8
+
+[sub_resource type="Resource" id="augment_1"]
+script = ExtResource("3")
+id = &"overtime"
+display_name = "Overtime"
+description = "It scores a fourth."
+adds = Array[ExtResource("2")]([SubResource("effect_5")])
+
+[sub_resource type="Resource" id="effect_6"]
+script = ExtResource("2")
+lands = 4
+does = 0
+multiplier = 0.4
+delay = 3.1
+repeats = 4
+every = 0.3
+
+[sub_resource type="Resource" id="augment_2"]
+script = ExtResource("3")
+id = &"more_hats"
+display_name = "More Hats"
+description = "It rains hats for twice as long."
+adds = Array[ExtResource("2")]([SubResource("effect_6")])
+
+[sub_resource type="Resource" id="effect_7"]
+script = ExtResource("2")
+lands = 3
+does = 4
+scale = 2
+status = 1
+seconds = 5.0
+amount = 0.08
+delay = 1.9
+
+[sub_resource type="Resource" id="augment_3"]
+script = ExtResource("3")
+id = &"spare_hat"
+display_name = "Spare Hat"
+description = "Every ally gets one, and a small shield with it."
+adds = Array[ExtResource("2")]([SubResource("effect_7")])
+
+[sub_resource type="Resource" id="effect_8"]
+script = ExtResource("2")
+lands = 4
+does = 4
+status = 0
+seconds = 1.0
+delay = 1.8
+
+[sub_resource type="Resource" id="augment_4"]
+script = ExtResource("3")
+id = &"goal_horn"
+display_name = "Goal Horn"
+description = "The horn stuns every enemy."
+needs = &"overtime"
+adds = Array[ExtResource("2")]([SubResource("effect_8")])
+
+[sub_resource type="Resource" id="effect_9"]
+script = ExtResource("2")
+lands = 3
+does = 4
+status = 7
+seconds = 4.0
+amount = 1.2
+delay = 1.3
+
+[sub_resource type="Resource" id="augment_5"]
+script = ExtResource("3")
+id = &"nice_assist"
+display_name = "Nice Assist"
+description = "The whole party shares the goal, and hits harder."
+needs = &"spare_hat"
+adds = Array[ExtResource("2")]([SubResource("effect_9")])
+
+[resource]
+script = ExtResource("1")
+id = &"hat_trick"
+display_name = "Hat Trick"
+description = "Three goals, each harder than the last. Then it rains hats on them all."
+move = &"throw"
+kind = 0
+effects = Array[ExtResource("2")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3"), SubResource("effect_4")])
+augments = Array[ExtResource("3")]([SubResource("augment_1"), SubResource("augment_2"), SubResource("augment_3"), SubResource("augment_4"), SubResource("augment_5")])
+cooldown = 14.0
+windup = 0.4
+ready_at_start = true
+aim = 0
+anywhere = true

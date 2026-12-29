@@ -22,7 +22,8 @@ extends RefCounted
 ##
 ## So is a pose of its class's sheet of poses ([member pose], [HeroPoses]): the parts are drawn from
 ## the figure in that pose, in the colours and the light the hero has. Each is dressed as the figure
-## is, so holding one only hands over textures.
+## is, so holding one only hands over textures. In the light of another area they are dressed one a
+## frame ([method light_next]): all of them at once take longer than a frame has.
 ##
 ## And a hero's effect ([member effect], [HeroEffects]), on its [member beat]: the figure's
 ## material (which its parts, life and hat draw in), its ribbon's and its extras' wear it, set
@@ -93,6 +94,10 @@ var _tone: DeepglowTone
 var _parts: Dictionary[StringName, Sprite2D] = {}
 var _area: StringName = &""
 var _life: HeroLife
+## The poses that have yet to be drawn in the light of that area, and whether the one held last had
+## to be, which was this hero's turn ([method light_next]).
+var _unlit: Array[StringName] = []
+var _had_to_be: bool = false
 var _sprite: Node2D
 var _mirror: Node2D
 ## Rests the sprite's parts as the sheet it is given has them.
@@ -218,19 +223,42 @@ func shine(sprite: Node2D, rig: Node2D, parts: Dictionary[StringName, Sprite2D])
 ## Gives each of [param parts] its texture rimmed in [member rim] and the top light of
 ## [param area] (empty for none), and [param life] (null for none) the same textures.
 ## A hero in a colourway draws from its sheet in the colourway's colours ([method dyed]).
-func draw_rim(parts: Dictionary[StringName, Sprite2D], area: StringName, life: HeroLife) -> void:
+## With [param at_once] false only the pose it is in is drawn in that light now: each of the others
+## waits until [method light_next] draws it, or until it is held.
+func draw_rim(
+	parts: Dictionary[StringName, Sprite2D], area: StringName, life: HeroLife, at_once: bool = true
+) -> void:
 	_parts = parts
 	_area = area
 	_life = life
 	top = Color.BLACK if area.is_empty() else Deepglow.ramp(area)[DeepglowRim.CAVE_STEP]
 	var poses: Dictionary[StringName, PixelSheet] = HeroPoses.of(hero_class, _sheet)
+	_unlit.clear()
 	for other: StringName in poses:
-		if other != pose:
+		if other == pose:
+			continue
+		if at_once:
 			_draw_from(poses[other])  # for its copies, made here and found when it is held
+		else:
+			_unlit.append(other)
 	drawn_sheet = poses[pose]
 	_draw_from(drawn_sheet)
 	rims_drawn += 1
 	_crown_with_hat()
+
+
+## Draws the next of the poses that wait for the area's light in it, for its copies. If one has just
+## had to be, for being held, that was the one. False with none left. [JourneyView] asks one hero a
+## frame.
+func light_next() -> bool:
+	if _had_to_be:
+		_had_to_be = false
+		return true
+	if _unlit.is_empty():
+		return false
+	_draw_from(HeroPoses.of(hero_class, _sheet)[_unlit.pop_front()])
+	_draw_from(drawn_sheet)
+	return true
 
 
 ## Gives the parts, and the life, their textures from [param sheet], the figure's in one of its
@@ -347,6 +375,9 @@ func _hold(id: StringName) -> void:
 	pose = known
 	drawn_sheet = poses[known]
 	_draw_from(drawn_sheet)
+	if _unlit.has(known):
+		_unlit.erase(known)
+		_had_to_be = true
 
 
 ## Puts on effect [param id] (&"" takes it off) at once.
