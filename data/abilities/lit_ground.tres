@@ -55,7 +55,7 @@ amount = 0.03
 script = ExtResource("3")
 id = &"night_light"
 display_name = "Night Light"
-description = "The damage hero mends a little in its light."
+description = "The damage hero mends a little as well."
 adds = Array[ExtResource("2")]([SubResource("effect_4")])
 
 [sub_resource type="Resource" id="effect_5"]

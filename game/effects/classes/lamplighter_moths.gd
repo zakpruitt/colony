@@ -10,7 +10,7 @@ extends LamplighterLook
 ## one's eyes. The Big Moth: one as big as a hero's head goes too ([LamplighterBigMoth]), and dust
 ## flies off its wings where it strikes ("struck"). Moth-Eaten: they eat holes in it, one more each
 ## second. To the Next Light: they fly on to another in place of going home, the first there as that
-## is marked.
+## is marked. If theirs falls before that they are off at once, and fly round that one till then.
 
 
 ## The moths that are out. Times are seconds after the use.
@@ -24,7 +24,7 @@ class Out:
 	## Till when dust falls round the target's eyes, and till when the holes in it are seen.
 	var dust: float = 0.0
 	var holes: float = 0.0
-	## What marks the next enemy, when the first of them are there, and the lot that is on its way.
+	## What marks the next enemy, when the first of them are there, and the lot that is to sit there.
 	var further: AbilityEffect
 	var next: float = INF
 	var onward: LamplighterCloud
@@ -47,6 +47,8 @@ const LONGEST: float = 1.5
 const RESTS: float = 1.3
 const LEVEL: float = 0.55
 const UP: float = 0.75
+## The first is on the next enemy this long after it set off, however late that was.
+const SOONEST: float = 0.1
 ## The dust: how many motes, how wide round its head, how far they fall and in how many seconds.
 const DUST: int = 9
 const DUST_WIDE: float = 9.0
@@ -220,8 +222,7 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 	for index: int in range(out.clouds.size() - 1, -1, -1):
 		var cloud: LamplighterCloud = out.clouds[index]
 		cloud.follow(drawer, delta)
-		var unmarked: bool = out.used and now > 0.0 and cloud.on >= 0 and not cloud.sure
-		if unmarked or cloud.is_home(now):
+		if cloud.is_home(now):
 			out.clouds.remove_at(index)
 		elif cloud.on >= 0 and out.used:
 			_move_on(act, out, index, now, lamp)
@@ -237,25 +238,36 @@ func tick(act: ClassDrawer.Act, delta: float) -> void:
 		_empty_the_lamp(act.source)
 
 
-## The [param index]th lot sets off again once its time is up or whoever it is on has fallen: the
-## first on to the next enemy, if there is one to come, and home else. Where one has fallen it waits
-## for the next.
+## The [param index]th lot sets off again once its time is up, whoever it is on has fallen, or that
+## one was not marked after all: home, or the first on to the next enemy, if there is one to come.
+## Off before it is time for that, they only fly round that one.
 func _move_on(act: ClassDrawer.Act, out: Out, index: int, now: float, lamp: Vector2) -> void:
 	var cloud: LamplighterCloud = out.clouds[index]
-	var goes_on: bool = index == 0 and cloud.on == act.target and out.next < INF
-	var to: int = -1
-	if goes_on and now >= out.next - LamplighterCloud.FIRST:
-		to = one_found(out.further, act.source, act.target)
-	var leaves: bool = now >= cloud.leaves or not (goes_on or drawer.standing(cloud.on))
-	if to < 0 and not leaves:
+	var onward: bool = cloud == out.onward
+	var first: bool = cloud.on == act.target or cloud.waits or onward
+	var left: float = out.next - now
+	var goes_on: bool = out.further != null and first and left > 0.0
+	var marked: bool = now <= 0.0 or cloud.sure or cloud.waits
+	var stays: bool = marked and now < cloud.leaves and drawer.standing(cloud.on)
+	if stays and (onward or not goes_on or left > LamplighterCloud.FIRST):
 		return
-	var sent: LamplighterCloud = cloud.going_on(to, now, lamp)
+	var to: int = one_found(out.further, act.source, act.target) if goes_on else -1
+	if stays and to < 0:
+		return
+	var within: float = clampf(left, SOONEST, LamplighterCloud.FIRST)
+	var sent: LamplighterCloud = cloud.going_on(to, now, lamp, within)
 	out.clouds[index] = sent
-	if to >= 0:
+	if onward:
+		out.onward = null
+	if to < 0:
+		return
+	if left > LamplighterCloud.FIRST:
+		sent.waits = true
+	else:
 		sent.sure = true
 		sent.leaves = out.next + out.further.seconds
-		sent.follow(drawer, 0.0)
 		out.onward = sent
+	sent.follow(drawer, 0.0)
 
 
 ## Those that are out of the lamp already fly home.

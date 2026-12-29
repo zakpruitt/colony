@@ -32,8 +32,10 @@ const TURNS: float = 2.6
 
 ## The fighter they fly to and sit on; -1 when they fly home.
 var on: int = -1
-## True once it is known that they are to sit there; and while they eat holes in it.
+## True once it is known that they are to sit there; while they fly round it till they may; and
+## while they eat holes in it.
 var sure: bool = false
+var waits: bool = false
 var eats: bool = false
 var count: int = 0
 ## When the first sets off, and when they set off from there again.
@@ -66,11 +68,12 @@ static func sent(id: int, moths: int, due: float, salt: int) -> LamplighterCloud
 
 
 ## The same moths, from where they are at [param now], on their way to fighter [param id], the first
-## there [constant FIRST] seconds on; home for -1.
-func going_on(id: int, now: float, lamp: Vector2) -> LamplighterCloud:
+## there [param within] seconds on; home for -1.
+func going_on(id: int, now: float, lamp: Vector2, within: float = FIRST) -> LamplighterCloud:
 	var cloud := LamplighterCloud.new()
 	cloud.on = id
 	cloud.start = now
+	cloud._first = within
 	cloud._salt = _salt
 	cloud._gap = GAP_ON if id >= 0 else GAP_HOME
 	if id < 0:
@@ -117,7 +120,7 @@ func is_home(now: float) -> bool:
 ## True while moth [param index] sits.
 func sits(index: int, now: float) -> bool:
 	var there: bool = now >= start + index * _gap + _flight(index)
-	return on >= 0 and _up <= 0.0 and index < _seats.size() and there
+	return on >= 0 and not waits and _up <= 0.0 and index < _seats.size() and there
 
 
 ## Where moth [param index] is at [param now], [constant GONE] while it is in the lamp, at
@@ -143,7 +146,7 @@ func _flight(index: int) -> float:
 
 ## Where moth [param index] belongs at [param now]: on its seat, or round the monster.
 func _seat(index: int, now: float) -> Vector2:
-	if index < _seats.size():
+	if index < _seats.size() and not waits:
 		return _seats[index]
 	var angle: float = now * TURNS + index * 2.1
 	return _middle + Vector2(cos(angle) * (_half + BESIDE), sin(angle * 1.7) * HOVER - HOVER / 2.0)

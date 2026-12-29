@@ -31,7 +31,8 @@ class Light:
 	var beam: float = 0.0
 	var lent := Lent.new()
 	var for_all: bool = false
-	var at_night: bool = false
+	## Till when its ally mends, for which the motes are big.
+	var mends: float = 0.0
 	## What a spark does, when each of them lands and how many have; when it flares.
 	var spark: AbilityEffect
 	var sparks := PackedFloat32Array()
@@ -84,7 +85,7 @@ const SHADE: float = 0.72
 const SHIMMERS: float = 7.0
 const EDGE_RUNS: float = 16.0
 ## The motes: how many for the pool and for each other ally, in how many seconds the first are up,
-## how high they go, how many seconds that takes, and how much longer at night.
+## how high they go, how many seconds that takes, and how much longer where one mends in it.
 const MOTES: int = 11
 const MOTES_EACH: int = 4
 const MOTES_IN: float = 0.35
@@ -126,7 +127,8 @@ func used(event: SimEvent, ability: AbilityDef) -> void:
 	var longer: AbilityEffect = DrawerEffects.added_by(ability, COME_ALONG)
 	light.beam = longer.seconds if longer != null else 0.0
 	light.for_all = DrawerEffects.added_by(ability, ROOM_FOR_EVERYONE) != null
-	light.at_night = DrawerEffects.added_by(ability, NIGHT_LIGHT) != null
+	var mending: AbilityEffect = DrawerEffects.added_by(ability, NIGHT_LIGHT)
+	light.mends = mending.seconds if mending != null else 0.0
 	var sparks: AbilityEffect = DrawerEffects.added_by(ability, FLYING_SPARKS)
 	light.spark = sparks
 	for i: int in maxi(sparks.repeats, 1) if sparks != null else 0:
@@ -416,8 +418,8 @@ func _draw_motes(act: ClassDrawer.Act, light: Light, open: Vector2, ends: Vector
 	var count: int = MOTES
 	if _lies(act, light) and light.for_all:
 		count += MOTES_EACH * maxi(light.lent.until.size() - 1, 0)
-	var life: float = MOTE_LIFE * (NIGHT_SLOWER if light.at_night else 1.0)
-	var size: int = 2 if light.at_night else 1
+	var life: float = MOTE_LIFE * (NIGHT_SLOWER if light.mends > 0.0 else 1.0)
+	var size: int = 2 if act.age < light.mends else 1
 	for i: int in count:
 		var turn: float = act.age - MOTES_IN * i / count
 		if turn < 0.0:
