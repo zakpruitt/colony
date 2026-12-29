@@ -61,6 +61,12 @@ const BLADE_DOWN: Array[Vector2] = [
 ]
 const BLADE_UP: Array[Vector2] = [Vector2(23, 0), Vector2(24, 0), Vector2(26, 0), Vector2(27, 0)]
 const BLADE_BACK := Vector2(24, 24)
+## Its shaft on the sheet, from the hand to the blade, as it goes back and as it is held up; and how
+## far it is raised before its edge is lit.
+const SHAFT_BACK: Array[Vector2] = [Vector2(9, 16.5), Vector2(18, 24)]
+const SHAFT_UP: Array[Vector2] = [Vector2(21.5, 16), Vector2(21.5, 1)]
+const EDGE: float = 0.7
+const LIT_FROM: float = 0.45
 const WEAPON: NodePath = ^"Mirror/Rig/weapon"
 
 var shots: Array[Shot] = []
@@ -168,6 +174,8 @@ func paint(sprite: CharacterSprite, puck: Vector2, way: float, now: float) -> vo
 			_paint_hit(puck, since, shot.hard)
 		if sprite == null or shot.waits:
 			continue
+		if since < -COMES_DOWN and now >= shot.winds and _raised(shot, now) > LIT_FROM:
+			paint_edge(sprite, SHAFT_BACK, way)
 		if since >= -GLINT_FROM and since < GLINT - GLINT_FROM:
 			_paint_glint(sprite, (since + GLINT_FROM) / GLINT)
 		elif since >= -COMES_DOWN and since < GOES_THROUGH + LAGS:
@@ -193,6 +201,20 @@ func _paint_hit(puck: Vector2, since: float, hard: float) -> void:
 		dashed = DrawerCanvas.dashes(Vector2(wide, wide), 3, 2 if share < 0.7 else 5)
 	var colour: Color = _look.tone().hot if share < 0.3 else _look.lines.colour
 	canvas.ring(puck, Vector2(wide, wide), colour, dashed, DrawerCanvas.RING_POINTS, under)
+
+
+## A line of light along the upper side of the stick, [param shaft] on the sheet, as
+## [param sprite], who faces [param way], holds it up: black before somebody dark, it would not be
+## seen without.
+func paint_edge(sprite: CharacterSprite, shaft: Array[Vector2], way: float) -> void:
+	var aside: Vector2 = (shaft[1] - shaft[0]).orthogonal().normalized() * EDGE
+	var one: Vector2 = _look.on_figure(sprite, WEAPON, shaft[0] + aside)
+	var other: Vector2 = _look.on_figure(sprite, WEAPON, shaft[0] - aside)
+	if (other - one).dot(Vector2(way, -2.0)) > 0.0:
+		one = other
+		aside = -aside
+	var blade: Vector2 = _look.on_figure(sprite, WEAPON, shaft[1] + aside)
+	_look.drawer.line(one, blade, _look.lines.colour)
 
 
 ## A light at the blade as it is at the top, [param share] of its time gone.
