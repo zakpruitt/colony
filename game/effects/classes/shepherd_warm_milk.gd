@@ -30,8 +30,9 @@ class Milk:
 	var spilt: float = INF
 	var puddle: Vector2 = Vector2.ZERO
 	var dries: float = 0.0
-	## The enemies that slip in it, by id: when each did last.
+	## The enemies that slip in it, by id: when each did last; and where they stood as it was spilt.
 	var slips: Dictionary[int, float] = {}
+	var under := PackedFloat32Array()
 
 
 ## A bottle, and whoever it is for.
@@ -98,9 +99,13 @@ const ROLLS_FROM: float = 0.3
 const ROLLS_OVER: float = 3.0
 const ROLLS_ROUND: float = 32.0
 const SHORT_OF: float = 10.0
-## The puddle: how far past the feet it goes, the seconds it takes to run out and to dry up.
+## The puddle: how far past the feet it goes, the seconds it takes to run out and to dry up. Before
+## it has run as far as somebody that one stands in some already, this much at once and all of it so
+## soon.
 const PAST: float = 8.0
 const RUNS_OUT: float = 0.25
+const AT_ONCE: float = 4.0
+const SPLASHES: float = 0.1
 const DRIES: float = 0.6
 const PATCH: int = 3
 ## An enemy that slips: for how long, how far its feet shoot out, how far over it tips, in radians,
@@ -268,6 +273,8 @@ func _spill(act: ClassDrawer.Act, milk: Milk, seconds: float) -> void:
 		from = minf(from, x)
 		to = maxf(to, x)
 		milk.slips[drawer.reached(i)] = act.age
+		milk.under.append(x)
+		_drip(Vector2(x, drawer.floor_row() - 2.0))
 	from = drawer.ground.on_it(from - PAST)
 	to = drawer.ground.on_it(to + PAST)
 	milk.spilt = act.age
@@ -543,14 +550,19 @@ func _spills_at(act: ClassDrawer.Act, milk: Milk, way: float) -> float:
 	return feet_of(nearest_to(act.source), act.at).x - way * SHORT_OF
 
 
-## The milk on the floor, over the feet that stand in it: it runs out from the bottle, glints, and
-## dries up in patches.
+## The milk on the floor, over the feet that stand in it: it splashes up round each and runs out
+## from the bottle, glints, and dries up in patches.
 func _draw_puddle(act: ClassDrawer.Act, milk: Milk) -> void:
-	var out: float = DrawerMath.ease_out((act.age - milk.spilt) / RUNS_OUT)
+	var since: float = act.age - milk.spilt
+	var out: float = DrawerMath.ease_out(since / RUNS_OUT)
 	var end: float = lerpf(milk.puddle.x, milk.puddle.y, out)
 	var from: int = roundi(minf(milk.puddle.x, end))
 	var to: int = roundi(maxf(milk.puddle.x, end))
 	var row: int = roundi(drawer.floor_row()) - 1
+	if since < RUNS_OUT:
+		var half: int = roundi(lerpf(AT_ONCE, PAST, minf(since / SPLASHES, 1.0)))
+		for x: float in milk.under:
+			drawer.px_rect(Rect2i(roundi(x) - half, row, half * 2, 1), Color.WHITE)
 	var dry: float = 1.0 - (milk.dries - act.age) / DRIES
 	if dry <= 0.0:
 		drawer.px_rect(Rect2i(from, row, to - from, 1), Color.WHITE)
