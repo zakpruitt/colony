@@ -5,12 +5,8 @@ extends HeroCardsFixture
 
 const SEED: int = 407
 const FLEECE: StringName = &"fleece"
-const MILK: StringName = &"warm_milk"
-const COUNT: StringName = &"counting_sheep"
-const FLOCK: StringName = &"whole_flock"
 const HIT := SimEvent.Kind.HIT
 const HEALED := SimEvent.Kind.HEALED
-const BEGAN := SimEvent.Kind.STATUS_BEGAN
 ## What its cards promise, second by second, is with its numbers.
 const TABLE := preload("res://tests/support/classes/shepherd.gd")
 
